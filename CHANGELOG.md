@@ -1,3 +1,9 @@
+## v0.1.3 (2026-12-16)
+
+### Fix
+
+- **status**: release claims idle for 30 minutes or held by an ended session
+
 ## v0.1.2 (2026-12-16)
 
 ### Fix
