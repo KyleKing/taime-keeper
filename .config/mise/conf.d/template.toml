@@ -1,3 +1,7 @@
+
+[env]
+GIT_DEFAULT_HASH = "sha256"
+
 [tasks.bench]
 description = "Run benchmarks"
 run = "go test -bench=. -benchmem -run=^$ ./..."
