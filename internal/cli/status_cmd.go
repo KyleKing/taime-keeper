@@ -8,34 +8,9 @@ import (
 	"time"
 
 	"github.com/kyleking/taime-keeper/internal/plan"
+	"github.com/kyleking/taime-keeper/internal/report"
 	"github.com/kyleking/taime-keeper/internal/store"
 )
-
-// report is everything tk status shows, computed once for text, JSON, the
-// SessionStart briefing, and forecast snapshots.
-type report struct {
-	Generated time.Time      `json:"generated"`
-	Forecast  *plan.Forecast `json:"forecast"`
-	Counts    map[string]int `json:"counts"`
-	// Released maps an issue whose claim was just released to why its holder looked gone.
-	Released map[string]string `json:"released_claims,omitempty"`
-	// Merged maps a waiting issue closed because its linked PRs merged to the close reason.
-	Merged map[string]string `json:"closed_merged,omitempty"`
-	// Woken maps a deferred issue reopened because its trigger fired to why.
-	Woken      map[string]string `json:"reopened_deferred,omitempty"`
-	graph      *plan.Graph
-	Project    string           `json:"project"`
-	Goals      []plan.Goal      `json:"goals"`
-	AtRisk     []plan.Goal      `json:"at_risk"`
-	InProgress []store.Issue    `json:"in_progress"`
-	Waiting    []store.Issue    `json:"waiting"`
-	Ready      []store.Issue    `json:"ready"`
-	Blocked    []store.Issue    `json:"blocked"`
-	Questions  []store.Question `json:"open_questions"`
-	Sessions   []store.Session  `json:"live_sessions"`
-	Followups  []store.Issue    `json:"followups_due"`
-	Deferred   []plan.Deferral  `json:"deferred"`
-}
 
 // liveWindow is how recently a session must have been seen to count as a
 // parallel slot.
@@ -137,7 +112,7 @@ func latest(a, b time.Time) time.Time {
 	return a
 }
 
-func (a *app) report(ctx context.Context, slots int) (*report, error) {
+func (a *app) report(ctx context.Context, slots int) (*report.Report, error) {
 	released, err := a.releaseStaleClaims(ctx)
 	if err != nil {
 		return nil, err
@@ -149,7 +124,7 @@ func (a *app) report(ctx context.Context, slots int) (*report, error) {
 	}
 
 	now := a.now()
-	r := &report{Generated: now, Project: a.proj.Key, Counts: map[string]int{}, Released: released, graph: g}
+	r := &report.Report{Generated: now, Project: a.proj.Key, Counts: map[string]int{}, Released: released, Graph: g}
 
 	if r.Sessions, err = a.st.Sessions(ctx, a.proj.Key, now.Add(-liveWindow)); err != nil {
 		return nil, err //nolint:wrapcheck // store errors carry context
@@ -192,33 +167,6 @@ func (a *app) report(ctx context.Context, slots int) (*report, error) {
 	return r, err //nolint:wrapcheck // store errors carry context
 }
 
-func (r *report) releasedIssues() []store.Issue { return r.issuesIn(r.Released) }
-
-func (r *report) mergedIssues() []store.Issue { return r.issuesIn(r.Merged) }
-
-func (r *report) wokenIssues() []store.Issue { return r.issuesIn(r.Woken) }
-
-func (r *report) deferredIssues() []store.Issue {
-	out := make([]store.Issue, 0, len(r.Deferred))
-	for k := range r.Deferred {
-		out = append(out, r.Deferred[k].Issue)
-	}
-
-	return out
-}
-
-func (r *report) issuesIn(ids map[string]string) []store.Issue {
-	var out []store.Issue
-
-	for k := range r.graph.Issues {
-		if _, ok := ids[r.graph.Issues[k].ID]; ok {
-			out = append(out, r.graph.Issues[k])
-		}
-	}
-
-	return out
-}
-
 // defaultStatusRows is how many rows each tk status section shows.
 const defaultStatusRows = 5
 
@@ -257,7 +205,7 @@ func cmdStatus(ctx context.Context, a *app, args []string) error {
 
 // summaryText is the bare tk status: what is late or at risk, the top-level
 // goals, and one line each for what waits on the user and the rest of the work.
-func (a *app) summaryText(r *report) string {
+func (a *app) summaryText(r *report.Report) string {
 	var b strings.Builder
 
 	pf := func(format string, args ...any) { fmt.Fprintf(&b, format, args...) }
@@ -304,7 +252,7 @@ func (a *app) summaryText(r *report) string {
 }
 
 // headerText writes the project line and one line per late or at-risk issue.
-func (*app) headerText(b *strings.Builder, r *report) {
+func (*app) headerText(b *strings.Builder, r *report.Report) {
 	fmt.Fprintf(b, "%s  (%s)\n", r.Project, localTime(r.Generated).Format("2006-01-02 15:04"))
 
 	for k := range r.AtRisk {
@@ -322,7 +270,7 @@ func (*app) headerText(b *strings.Builder, r *report) {
 // goalTitleWidth is how much of a goal's title a status row shows.
 const goalTitleWidth = 48
 
-func goalsText(b *strings.Builder, r *report, goals []plan.Goal) {
+func goalsText(b *strings.Builder, r *report.Report, goals []plan.Goal) {
 	if len(goals) == 0 {
 		return
 	}
@@ -357,7 +305,7 @@ func goalsText(b *strings.Builder, r *report, goals []plan.Goal) {
 
 // humanText writes what waits on the user: issues parked on a human and open
 // questions, as one line each, or in full.
-func (*app) humanText(b *strings.Builder, r *report, full bool) {
+func (*app) humanText(b *strings.Builder, r *report.Report, full bool) {
 	var ids []string
 
 	for k := range r.Waiting {
@@ -399,7 +347,7 @@ func (*app) humanText(b *strings.Builder, r *report, full bool) {
 
 // followupsText writes one line for follow-ups that are due and issues set
 // aside, when there are any.
-func followupsText(b *strings.Builder, r *report) {
+func followupsText(b *strings.Builder, r *report.Report) {
 	if len(r.Followups) == 0 && len(r.Deferred) == 0 {
 		return
 	}
@@ -432,7 +380,7 @@ func etaText(now, eta time.Time) string {
 // dueText names the due day from the end of that day.
 func dueText(end time.Time) string { return end.Add(-time.Minute).Format("Mon Jan 2") }
 
-func (a *app) statusText(r *report, n int) string {
+func (a *app) statusText(r *report.Report, n int) string {
 	var b strings.Builder
 
 	a.headerText(&b, r)
@@ -451,17 +399,17 @@ func (a *app) statusText(r *report, n int) string {
 
 		return strings.TrimSpace("by " + shortActor(i.Assignee) + " in " + where)
 	})
-	a.section(&b, "Released stale claims", r.releasedIssues(), n, func(i *store.Issue) string {
+	a.section(&b, "Released stale claims", r.ReleasedIssues(), n, func(i *store.Issue) string {
 		return r.Released[i.ID]
 	})
-	a.section(&b, "Closed: linked PRs merged", r.mergedIssues(), n, func(i *store.Issue) string {
+	a.section(&b, "Closed: linked PRs merged", r.MergedIssues(), n, func(i *store.Issue) string {
 		return r.Merged[i.ID]
 	})
-	a.section(&b, "Reopened: trigger fired", r.wokenIssues(), n, func(i *store.Issue) string {
+	a.section(&b, "Reopened: trigger fired", r.WokenIssues(), n, func(i *store.Issue) string {
 		return r.Woken[i.ID]
 	})
 	a.section(&b, "Follow-ups due", r.Followups, n, func(i *store.Issue) string {
-		if from := r.graph.DiscoveredFrom(i.ID); from != "" {
+		if from := r.Graph.DiscoveredFrom(i.ID); from != "" {
 			return "from " + from
 		}
 
@@ -472,9 +420,9 @@ func (a *app) statusText(r *report, n int) string {
 	})
 	a.section(&b, "Ready", r.Ready, n, nil)
 	a.section(&b, "Blocked", r.Blocked, n, func(i *store.Issue) string {
-		return "by " + strings.Join(r.graph.OpenBlockers(i.ID), ", ")
+		return "by " + strings.Join(r.Graph.OpenBlockers(i.ID), ", ")
 	})
-	a.section(&b, "Deferred", r.deferredIssues(), n, nil)
+	a.section(&b, "Deferred", r.DeferredIssues(), n, nil)
 
 	return b.String()
 }

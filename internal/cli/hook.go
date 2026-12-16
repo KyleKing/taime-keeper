@@ -11,6 +11,7 @@ import (
 	"strings"
 
 	"github.com/kyleking/taime-keeper/internal/project"
+	"github.com/kyleking/taime-keeper/internal/report"
 	"github.com/kyleking/taime-keeper/internal/store"
 )
 
@@ -474,8 +475,8 @@ const briefHandoffs = 3
 
 // handoffsText writes the handoffs this session should read first: on issues it
 // holds (after a compact or resume), then on ready ones.
-func (a *app) handoffsText(ctx context.Context, b *strings.Builder, r *report) {
-	hs := r.graph.Handoffs(a.actor)
+func (a *app) handoffsText(ctx context.Context, b *strings.Builder, r *report.Report) {
+	hs := r.Graph.Handoffs(a.actor)
 	if len(hs) == 0 {
 		return
 	}
@@ -514,7 +515,7 @@ func (a *app) prime(ctx context.Context, merged, woken map[string]string) (strin
 
 	fmt.Fprintf(&b, "# taime-keeper: %s (you are %s)\n", a.proj.Key, shortActor(a.actor))
 
-	if len(r.graph.Issues) == 0 {
+	if len(r.Graph.Issues) == 0 {
 		b.WriteString(noPlanBrief)
 		b.WriteString(primeRules)
 
