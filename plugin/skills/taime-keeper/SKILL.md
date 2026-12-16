@@ -85,6 +85,15 @@ materially; the history keeps the old value.
 - `tk sessions` shows other live sessions and what they hold, so you do not
   claim the same issue twice. `tk status` shows the whole picture.
 
+## Coordinated work across repositories
+
+The plan belongs to a project key (the git origin by default), so a subagent
+working in another repository's checkout sees a different, empty plan. When a
+coordinator dispatches work into other repositories, read the key with
+`tk where` and have each subagent export `TK_PROJECT=<that key>` before any
+`tk` command. Subagents share the coordinator's session, so `tk status` counts
+them as parallel slots by the distinct checkouts holding in-progress work.
+
 ## Ending a turn or session
 
 Before you stop after real work: close what is done, park what waits, file

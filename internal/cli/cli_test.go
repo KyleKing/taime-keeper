@@ -319,3 +319,34 @@ func TestStopHook_NoPlan(t *testing.T) { //nolint:paralleltest // newHarness use
 		t.Errorf("blocked after recording: %s", out)
 	}
 }
+
+func TestCoordinatorBetaDefects(t *testing.T) { //nolint:paralleltest // newHarness uses t.Setenv
+	h := newHarness(t)
+
+	a := strings.TrimSpace(h.ok("create", "Repo A", "--priority", "0", "--active", "1h", "-q"))
+	b := strings.TrimSpace(h.ok("create", "Repo B", "--active", "1h", "-q"))
+	c := strings.TrimSpace(h.ok("create", "Repo C", "--active", "1h", "-q"))
+	h.contains(h.ok("show", a), "P0")
+
+	h.ok("start", a)
+	h.contains(h.ok("status", "--json"), `"slots": 1`)
+
+	h.ok("start", b)
+	h.ok("start", c)
+	h.contains(h.ok("status", "--json"), `"slots": 3`)
+	h.contains(h.ok("status", "--slots", "2", "--json"), `"slots": 2`)
+
+	out, err := h.run("create", "x", "--nope")
+	if err == nil {
+		t.Fatal("unknown flag succeeded")
+	}
+
+	h.contains(err.Error(), "flag provided but not defined", "run tk create -h")
+
+	if strings.Contains(out, "Usage:") {
+		t.Errorf("flag error printed full usage:\n%s", out)
+	}
+
+	help, _ := h.run("create", "-h") //nolint:errcheck // -h exits with a usage error by design
+	h.contains(help, "Usage: tk create", "-priority")
+}

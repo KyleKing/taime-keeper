@@ -233,8 +233,9 @@ func (a *app) graph(ctx context.Context, all bool) (*plan.Graph, error) {
 // flags builds a FlagSet that reports errors instead of exiting.
 func (a *app) flags(name, usage string) *flag.FlagSet {
 	fs := flag.NewFlagSet("tk "+name, flag.ContinueOnError)
-	fs.SetOutput(a.env.Stderr)
+	fs.SetOutput(io.Discard)
 	fs.Usage = func() {
+		fs.SetOutput(a.env.Stderr)
 		fmt.Fprintf(a.env.Stderr, "Usage: tk %s %s\n\nFlags:\n", name, usage) //nolint:errcheck // best effort
 		fs.PrintDefaults()
 	}
@@ -247,9 +248,18 @@ func (a *app) flags(name, usage string) *flag.FlagSet {
 func parse(fs *flag.FlagSet, args []string) ([]string, error) {
 	var pos []string
 
+	printUsage := fs.Usage
+	fs.Usage = func() {}
+
 	for {
 		if err := fs.Parse(args); err != nil {
-			return nil, fmt.Errorf("%w: %w", ErrUsage, err)
+			if errors.Is(err, flag.ErrHelp) {
+				printUsage()
+
+				return nil, fmt.Errorf("%w: %w", ErrUsage, err)
+			}
+
+			return nil, fmt.Errorf("%w: %w (run %s -h)", ErrUsage, err, fs.Name())
 		}
 
 		args = fs.Args()

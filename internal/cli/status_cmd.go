@@ -32,6 +32,22 @@ type report struct {
 // parallel slot.
 const liveWindow = 30 * time.Minute
 
+// claimHolders counts the distinct (actor, checkout) pairs holding in-progress
+// work, so subagents sharing one session still count when they work apart.
+func claimHolders(issues []store.Issue) int {
+	type holder struct{ actor, worktree string }
+
+	held := map[holder]bool{}
+
+	for k := range issues {
+		if i := &issues[k]; i.Status == store.StatusInProgress {
+			held[holder{i.Assignee, i.Worktree}] = true
+		}
+	}
+
+	return len(held)
+}
+
 func (a *app) report(ctx context.Context, slots int) (*report, error) {
 	g, err := a.graph(ctx, false)
 	if err != nil {
@@ -54,7 +70,7 @@ func (a *app) report(ctx context.Context, slots int) (*report, error) {
 	}
 
 	if slots <= 0 {
-		slots = max(1, live)
+		slots = max(1, live, claimHolders(g.Issues))
 	}
 
 	r.Forecast = g.Forecast(now, slots)
@@ -88,7 +104,7 @@ const defaultStatusRows = 5
 
 func cmdStatus(ctx context.Context, a *app, args []string) error {
 	fs := a.flags("status", "[--slots N] [-n 5] [--json]")
-	slots := fs.Int("slots", 0, "parallel agents to assume (default: live sessions, at least 1)")
+	slots := fs.Int("slots", 0, "parallel agents (default: live sessions or in-progress claimers, min 1)")
 	n := fs.Int("n", defaultStatusRows, "rows per section")
 	asJSON := fs.Bool("json", false, "JSON output")
 

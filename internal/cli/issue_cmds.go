@@ -23,6 +23,7 @@ func cmdCreate(ctx context.Context, a *app, args []string) error {
 	fs := a.flags("create", `"title" [flags]`)
 	typ := fs.String("t", "goal", "type: milestone, goal, checkpoint, bug, chore")
 	prio := fs.String("p", "2", "priority 0-4 (0 highest)")
+	fs.StringVar(prio, "priority", "2", "same as -p")
 	desc := fs.String("d", "", "description")
 	acc := fs.String("acceptance", "", "acceptance criteria")
 	parent := fs.String("parent", "", "parent milestone or goal id")
@@ -124,6 +125,7 @@ func cmdUpdate(ctx context.Context, a *app, args []string) error {
 	notes := fs.String("notes", "", "replace notes")
 	appendNotes := fs.String("append-notes", "", "append a line to notes")
 	prio := fs.String("p", "", "priority 0-4")
+	fs.StringVar(prio, "priority", "", "same as -p")
 	typ := fs.String("t", "", "type")
 	parent := fs.String("parent", "", "move under this parent")
 	assignee := fs.String("assignee", "", "assignee")
@@ -158,7 +160,7 @@ func cmdUpdate(ctx context.Context, a *app, args []string) error {
 	p.Notes, p.AppendNotes, p.Assignee = strFlag("notes", notes), strFlag("append-notes", appendNotes),
 		strFlag("assignee", assignee)
 
-	if set["p"] {
+	if set["p"] || set["priority"] {
 		n, err := parsePriority(*prio)
 		if err != nil {
 			return err
