@@ -38,6 +38,10 @@ func (m *Model) key(msg tea.KeyPressMsg) tea.Cmd {
 		return m.pal.Update(msg)
 	case m.answer != nil && k != "ctrl+c":
 		return m.answer.field.Update(msg)
+	case m.logf.typing:
+		m.typeFilter(msg)
+
+		return nil
 	}
 
 	if match := m.match.Feed(keys.List, k); match.Action != "" {
@@ -87,6 +91,8 @@ func (m *Model) run(action string, pressed []string) tea.Cmd {
 		m.say("reloading", false)
 
 		return m.cmds.sync()
+	case keys.ActionSearch:
+		m.logf.typing = true
 	case actionSelect:
 		return m.enter()
 	case actionAnswer:
@@ -129,6 +135,10 @@ func (m *Model) gate() keys.Gate {
 		case actionAnswer:
 			if it := m.selectedItem(); it == nil || it.kind != kindQuestion {
 				return keys.Refuse("select a question first")
+			}
+		case keys.ActionSearch:
+			if m.tab != tabLog {
+				return keys.Refuse("only the log filters")
 			}
 		case actionChartEarlier, actionChartLater, actionChartReset, actionChartZoomIn, actionChartZoomOut:
 			if !m.chartShown() {
@@ -195,12 +205,21 @@ func (m *Model) back() {
 		m.open = false
 	case m.sel[m.tab] != "":
 		m.sel[m.tab] = ""
+	case m.tab == tabLog && m.logf.query != "":
+		m.logf = logFilter{}
+		m.reselect(tabLog)
 	default:
 		m.say("q quits", false)
 	}
 }
 
 func (m *Model) enter() tea.Cmd {
+	if m.tab == tabWork && m.sel[tabWork] == closedToggleID {
+		m.closedOpen = !m.closedOpen
+
+		return nil
+	}
+
 	if !m.paneShown() {
 		m.open = true
 

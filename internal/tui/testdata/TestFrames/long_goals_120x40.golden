@@ -1,4 +1,4 @@
-tk   Inbox   Goals  8    Work   Sessions   Log                             acme/rocket  3 live  ETA Tue 21:54  0 at risk
+tk   Inbox   Goals  8    Work  60    Sessions  3    Log  328               acme/rocket  3 live  ETA Tue 21:54  0 at risk
 ─────────────━━━━━━━━━──────────────────────────────────────────────────────────────────────────────────────────────────
    Launch readiness for the first orbital        │ rk-5usv Launch readiness for the first orbital attempt, covering ever
    attempt, covering every safety, range, and …  │ Due       ·                                                          
@@ -13,7 +13,7 @@ tk   Inbox   Goals  8    Work   Sessions   Log                             acme/
          and its validation against recorded f…  │           feature/guidance-navigation-control-experimental-kalman-fi…
          rk-ytzr   3/32   Mon 28  ETA Tue 03:01  │                                                                      
            Sensor fusion bias models for the     │     17m/cell                   09:00      12:00      15:00     18:00 
-           gyroscope, accelerometer, magnetome…  │ ───────────────────────────────|──────────┊──────────|─────────|─────
+           gyroscope, accelerometer, magnetome…  │ ───────────────────────────────┬──────────┊──────────┬─────────┬─────
            rk-657v   1/16   ·       ETA Mon 21…  │ ▌>  Launch readiness for t… ◂  ██████▒█████░░░░░░░░░░░░░░░░░░░░░░░░░░
              遥测与姿态估计的联合标定：在三种…   │  >    Flight software, fro… ◂  ██████▒█████░░░░░░░░░░░░░░░░░░░░░░░░░░
              rk-mh97   1/8    ·       ETA Mon …  │  >      Guidance, navigati… ◂  ██████▒█████░░░░░░░░░░░░░░░░░░░░░░░░░░

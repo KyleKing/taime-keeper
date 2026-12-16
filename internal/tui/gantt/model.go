@@ -44,4 +44,6 @@ type Chart struct {
 	Summary string
 	Rows    []Row
 	Focus   bool // the window fits the open leaves, see Options.Focus
+	// Window, when set, fixes the chart to that long before Options.Now, plus a margin after it.
+	Window time.Duration
 }

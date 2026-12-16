@@ -14,9 +14,16 @@ import (
 	"github.com/kyleking/taime-keeper/internal/tui/gantt"
 )
 
+const windowMargin = 24 // a fixed window runs this fraction of itself past now
+
 type fact struct{ label, value string }
 
-const labelDue = "Due"
+const (
+	labelDue  = "Due"
+	labelHeld = "Held by"
+	whatInbox = "inbox"
+	wordAsked = "asked"
+)
 
 const factLabelWidth = 9
 
@@ -107,6 +114,10 @@ func (m *Model) renderChart(c gantt.Chart, w, h int, v chartView) []string {
 
 	in := m.ganttInput()
 	o := gantt.Options{Now: in.Now, Summary: c.Summary, Width: w, Focus: c.Focus}
+	if c.Window > 0 {
+		o.From, o.To = in.Now.Add(-c.Window), in.Now.Add(c.Window/windowMargin)
+	}
+
 	from, to := gantt.Window(c.Rows, o)
 	from, to = gantt.Zoom(from, to, v.zoom, v.shift)
 	o.From, o.To = from.In(m.loc), to.In(m.loc)
@@ -246,7 +257,7 @@ func (m *Model) waitingFacts(it *item) []fact {
 	return []fact{
 		{"Waiting", "on " + i.WaitOn + " for " + ago(m.snap.Report.Generated, it.at)},
 		{"Blocks", m.blocks(i.ID)},
-		{"Held by", holder(i)},
+		{labelHeld, holder(i)},
 		{labelDue, dueLabel(i.Due)},
 	}
 }

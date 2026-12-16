@@ -1,7 +1,7 @@
-tk   Inbox   Goals  8    Work   Sessions   Log                             acme/rocket  3 live  ETA Tue 21:54  0 at risk
+tk   Inbox   Goals  8    Work  60    Sessions  3    Log  328               acme/rocket  3 live  ETA Tue 21:54  0 at risk
 ─────────────━━━━━━━━━──────────────────────────────────────────────────────────────────────────────────────────────────
    Launch readiness for the first orbital        │     13h13m/cell                        Dec 14       Dec 21           
-   attempt, covering every safety, range, and …  │ ───────────────────────────────────────|┊───────────|────────────────
+   attempt, covering every safety, range, and …  │ ────────────────────────────────────────┊───────────┬────────────────
    rk-5usv   6/66   ·       ETA Tue 21:54        │  >  Launch readiness for t… ◂  █  █  ██ █░░░                         
      Flight software, from the guidance loop to  │  >    Flight software, fro… ◂     █  ██ █░░                          
      the failover logic and the flight data re…  │  >      Guidance, navigati… ◂     █     █░░                          

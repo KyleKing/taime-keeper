@@ -1,0 +1,40 @@
+tk   Inbox   Goals  8    Work  60    Sessions  3    Log  328               acme/rocket  3 live  ETA Tue 21:54  0 at risk
+─────────────────────────━━━━━━━━━──────────────────────────────────────────────────────────────────────────────────────
+── In progress 6 ─────────────────────────────── │ rk-k7dt 地上局コンソールのカウントダウン表示がサマータイム切り替え時 
+ ▸ 地上局コンソールのカウントダウン表示がサマ…   │ Status    in progress for 1h                                         
+   (48)                                          │ Held by   d5a2f8e1                                                   
+   rk-k7dt   d5a2f8e1    1h14m/1h30m  ·          │           feature/guidance-navigation-control-experimental-kalman-fi…
+ ▸ Pin the toolchain                             │ Estimate  1h30m active                                               
+   rk-a1ri   81f6d3a4    1h05m/20m  ·            │ Actual    active 1h14m · wait 0m                                     
+ ▸ 비행 컴퓨터 이중화 전환 시간을 측정하고       │ Due       ·                                                          
+   목표값 50밀리초 이내로 줄이기 위한 하드웨어…  │ Labels    avionics,                                                  
+   rk-mgrv   2c9e5b07    56m/1h50m  ·            │           needs-hardware-in-the-loop-validation-before-the-launch-re…
+ ▸ Add retries                                   │                                                                      
+   rk-fr8u   81f6d3a4    47m/20m    ·            │     4m/cell                        11:00           12:00             
+ ▸ Investigate why the hardware-in-the-loop      │ ───────────────────────────────────┬───────────────┊─────────────────
+   simulation drifts by more than half a degre…  │ ▌   地上局コンソールのカウ…    █████████████████████░░░░░░░░░░░░░░   
+   rk-tsqj   2c9e5b07    38m/50m    ·            │ ETA Mon 12:53                                                        
+ ▸ ＦＬＩＧＨＴ ＳＯＦＴＷＡＲＥ                 │                                                                      
+   ＣＨＥＣＫＬＩＳＴ ＦＯＲ ＴＨＥ ＰＲＥ－Ｌ…  │ ── Similar closed ───────────────────────────────────────────────────
+   rk-0k24   d5a2f8e1    29m/2h30m  ·            │ rk-we5p Reconcile downlink frame sequence numbers across the primary…
+── Waiting 12 ────────────────────────────────── │ rk-uq8v 飛行制御ソフトウェアの姿勢推定フィルタを拡張カルマンフィルタ…
+ ▒ Reconcile downlink frame sequence numbers     │ rk-eedi 遥测数据帧解析器：在校验和错误时执行重传与降级处理，并将每个…
+   across the primary and redundant radio link…  │                                                                      
+   rk-t30w   ci          2h44m      ·            │                                                                      
+ ▒ Investigate why the hardware-in-the-loop      │                                                                      
+   simulation drifts by more than half a degre…  │                                                                      
+   rk-i9fg   review      2h34m      ·            │                                                                      
+ ▒ Fix typo in the abort log line                │                                                                      
+   rk-mhv7   ci          2h26m      ·            │                                                                      
+ ▒ ＦＬＩＧＨＴ ＳＯＦＴＷＡＲＥ                 │                                                                      
+   ＣＨＥＣＫＬＩＳＴ ＦＯＲ ＴＨＥ ＰＲＥ－Ｌ…  │                                                                      
+   rk-bzrn   review      2h25m      ·            │                                                                      
+ ▒ 遥测数据帧解析器：在校验和错误时执行重传与…   │                                                                      
+   rk-ack5   ci          2h17m      ·            │                                                                      
+ ▒ Reconcile downlink frame sequence numbers     │                                                                      
+   across the primary and redundant radio link…  │                                                                      
+   rk-pdge   review      2h16m      ·            │                                                                      
+ ▒ Add retries (9)                               │                                                                      
+   rk-j99g   ci          2h08m      ·            │                                                                      
+ ▒ 地上局コンソールのカウントダウン表示がサマ…   │                                                                      
+? keys   j/k select   esc overview   tab next tab   : command   ctrl+l reload   q quit                                  

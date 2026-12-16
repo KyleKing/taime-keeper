@@ -28,7 +28,20 @@ type Snapshot struct {
 	Report *report.Report
 	// Events are the claimed, status, closed, and reopened transitions the timeline draws.
 	Events []store.Event
+	// Detail holds the issues DetailIDs names with their links and comments loaded, by id.
+	Detail map[string]store.Issue
+	// Sessions are the sessions seen within SessionWindow, most recently seen first.
+	Sessions []store.Session
+	// Log is the newest LogEvents events of every kind, oldest first.
+	Log []store.Event
 }
+
+const (
+	// SessionWindow is how far back the Sessions tab and the Log histogram look.
+	SessionWindow = 24 * time.Hour
+	// LogEvents is how many of the newest events the Log tab reads.
+	LogEvents = 2000
+)
 
 // Ticker schedules fn after d, as tea.Tick does.
 type Ticker func(d time.Duration, fn func(time.Time) tea.Msg) tea.Cmd

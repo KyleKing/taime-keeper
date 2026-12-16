@@ -1,4 +1,4 @@
-tk   Inbox  12    Goals  1    Work   Sessions   Log    acme/rocket  2 live  ETA Mon 18:27  0 at risk
+tk   Inbox  12    Goals  1    Work  12    Sessions  2    Log  87 
 ─────━━━━━━━━━━─────────────────────────────────────────────────────────────────────────────────────
  ? Does the pilot include the console seats or   │ ── Needs you 12 ─────────────────────────────────
    only API access?                              │                                                  
@@ -12,7 +12,7 @@ tk   Inbox  12    Goals  1    Work   Sessions   Log    acme/rocket  2 live  ETA 
  ? The load test shows 600 requests a minute     │ weekly reports use, theirs or UTC? · 4d          
    per key is safe. Do we publish 300 to leave…  │                                                  
    rk-j6zb   asked       1h    ·                 │     10h21m/cell                  Dec 14          
- ? Is 99.5 percent monthly uptime a number we    │ ─────────────────────────────────|┊──────────────
+ ? Is 99.5 percent monthly uptime a number we    │ ──────────────────────────────────┊──────────────
    can promise, or should the SLA only commit …  │  >  Pilot onboarding █ █ █ █  ███▒█░           ▲ 
    rk-8wwe   asked       3h    ·                 │ 1 goals · 0 late · 0 at risk · 9 open · ETA Mon …
  ? Do pilot operators need SCIM provisioning on  │                                                  

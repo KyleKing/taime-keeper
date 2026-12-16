@@ -104,7 +104,7 @@ func (it *item) state() string {
 			return "parked"
 		}
 
-		return "asked"
+		return wordAsked
 	case kindWaiting:
 		return "wait:" + it.issue.WaitOn
 	case kindFollowup:

@@ -11,11 +11,13 @@ import (
 	"github.com/kyleking/aragonite/tui/launch"
 	"github.com/kyleking/aragonite/tui/palette"
 	"github.com/kyleking/aragonite/tui/vimtext"
+
+	"github.com/kyleking/taime-keeper/internal/store"
 )
 
 type tabID int
 
-// Tabs, in strip order. Only the first two are built.
+// Tabs, in strip order.
 const (
 	tabInbox tabID = iota
 	tabGoals
@@ -67,18 +69,26 @@ type Model struct {
 	view      chartView
 	items     []item
 	goals     []goalNode
-	early     launch.Keys
-	idx       [tabCount]int
-	off       [tabCount]int
-	width     int
-	refresh   time.Duration
-	height    int
-	tab       tabID
-	ap        Appearance
-	loadErr   bool
-	statusErr bool
-	loading   bool
-	open      bool
+	work      []workItem
+	sessions  []sessionNode
+	logEvents []store.Event
+	// actorEvents are the last day's events by actor, oldest first.
+	actorEvents map[string][]store.Event
+	logf        logFilter
+	early       launch.Keys
+	idx         [tabCount]int
+	off         [tabCount]int
+	width       int
+	refresh     time.Duration
+	height      int
+	tab         tabID
+	ap          Appearance
+	loadErr     bool
+	statusErr   bool
+	loading     bool
+	open        bool
+	// closedOpen is whether the Work tab lists its recently closed issues.
+	closedOpen bool
 }
 
 // DefaultKeymap is the app's keymap, the one New takes.
@@ -222,6 +232,9 @@ func (m *Model) apply(s Snapshot) {
 	m.snap = &s
 	m.items = buildInbox(s)
 	m.goals = buildGoals(s)
+	m.work = buildWork(s.Report)
+	m.sessions = buildSessions(s)
+	m.logEvents, m.actorEvents = buildLog(s)
 
 	for t := range tabCount {
 		m.reselect(t)
@@ -239,11 +252,18 @@ func (m *Model) rows(t tabID) []row {
 		return nil
 	}
 
-	switch t { //nolint:exhaustive // the other tabs hold no list yet
+	switch t {
 	case tabInbox:
 		return m.inboxRows()
 	case tabGoals:
 		return m.goalRows()
+	case tabWork:
+		return m.workRows()
+	case tabSessions:
+		return m.sessionRows()
+	case tabLog:
+		return m.logRows()
+	case tabCount:
 	}
 
 	return nil

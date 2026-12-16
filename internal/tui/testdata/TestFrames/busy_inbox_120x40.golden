@@ -1,4 +1,4 @@
-tk   Inbox  5    Goals  3    Work   Sessions   Log                         acme/rocket  3 live  ETA Wed 16:05  1 at risk
+tk   Inbox  5    Goals  3    Work  22    Sessions  4    Log  226           acme/rocket  3 live  ETA Wed 16:05  1 at risk
 ─────━━━━━━━━━──────────────────────────────────────────────────────────────────────────────────────────────────────────
  ? Is the launch window fixed to the range slot  │ ── Needs you 5 ──────────────────────────────────────────────────────
    on the 14th, or can we slip a week? It chan…  │                                                                      
@@ -11,7 +11,7 @@ tk   Inbox  5    Goals  3    Work   Sessions   Log                         acme/
    rk-lig6   parked      2h    Thu 17            │ ↻ Rotate the ground station API token before the demo · 3h           
  ↻ Rotate the ground station API token before    │                                                                      
    the demo                                      │     12h36m/cell                   Dec 14       Dec 21        Dec 28  
-   rk-paoo   fired       3h    ·                 │ ──────────────────────────────────|┊───────────|─────────────|───────
+   rk-paoo   fired       3h    ·                 │ ───────────────────────────────────┊───────────┬─────────────┬───────
  ! Flight software                               │  >  Launch readiness  ◂  ██    █▒▒██░░·░             ▲               
    rk-m9u0   at risk     ·     Tue 15            │  >!   Flight software ◂  ██    █▒▒██░·▲░                             
                                                  │     Ground control    ◂      █     █░                             ▲  

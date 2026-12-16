@@ -10,6 +10,7 @@ import (
 
 	"github.com/kyleking/taime-keeper/internal/scenario"
 	"github.com/kyleking/taime-keeper/internal/store"
+	"github.com/kyleking/taime-keeper/internal/tui"
 	"github.com/kyleking/taime-keeper/internal/tui/tuitest"
 )
 
@@ -109,6 +110,57 @@ func TestRefresh_KeepsTheCursorOnItsItem(t *testing.T) {
 
 	if !strings.Contains(frame, "A question that arrived") {
 		t.Errorf("the reload did not list the new question:\n%s", frame)
+	}
+}
+
+// TestLogFilter_KeepsWhatTheQueryNames types a query on the Log tab, keeps it, and clears it with esc.
+func TestLogFilter_KeepsWhatTheQueryNames(t *testing.T) {
+	t.Parallel()
+
+	const busyActor = "0b9f2a6d-4e17-4c83-a5d0-91e7f3c28b64"
+
+	tests := []struct {
+		query string
+		want  store.EventFilter
+	}{
+		{"kind:closed", store.EventFilter{Kinds: []string{"closed"}}},
+		{"kind:status actor:0b9f2a6d", store.EventFilter{Kinds: []string{"status"}, Actor: busyActor}},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.query, func(t *testing.T) {
+			t.Parallel()
+
+			f := open(t, "busy")
+			ctx := context.Background()
+
+			tt.want.Project, tt.want.Limit = scenario.ProjectKey, tui.LogEvents
+
+			kept, err := f.st.Events(ctx, tt.want)
+			if err != nil {
+				t.Fatal(err)
+			}
+
+			all, err := f.st.Events(ctx, store.EventFilter{Project: scenario.ProjectKey, Limit: tui.LogEvents})
+			if err != nil {
+				t.Fatal(err)
+			}
+
+			f.run(t, 120, 40, "5", "/")
+			f.model = tuitest.Send(t, f.model, tuitest.Text(tt.query)...)
+			f.model = tuitest.Send(t, f.model, tuitest.Keys("enter")...)
+
+			frame := tuitest.Frame(f.model)
+			if want := fmt.Sprintf("%d of %d", len(kept), len(all)); !strings.Contains(frame, want) {
+				t.Errorf("want the filter line to say %q:\n%s", want, frame)
+			}
+
+			f.model = tuitest.Send(t, f.model, tuitest.Keys("esc")...)
+
+			if frame := tuitest.Frame(f.model); strings.Contains(frame, " of ") {
+				t.Errorf("esc should clear the filter:\n%s", frame)
+			}
+		})
 	}
 }
 

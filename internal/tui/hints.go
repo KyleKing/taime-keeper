@@ -22,12 +22,21 @@ func (m *Model) hints() []keyhint.Hint {
 		return m.answer.field.Hints()
 	}
 
+	if m.logf.typing {
+		return []keyhint.Hint{
+			{Key: keyEnter, What: "keep", Priority: prioEnter, Pin: true},
+			{Key: keyEsc, What: "clear", Priority: prioEnter, Pin: true},
+		}
+	}
+
 	gate := m.gate()
 	h := []keyhint.Hint{{Key: "j/k", What: "select", Priority: prioMove}}
 
 	switch it := m.selectedItem(); {
 	case it != nil && it.kind == kindQuestion:
 		h = append(h, keyhint.Hint{Key: "⏎", What: "answer", Priority: prioEnter})
+	case m.tab == tabWork && m.sel[tabWork] == closedToggleID:
+		h = append(h, keyhint.Hint{Key: "⏎", What: "toggle closed", Priority: prioEnter})
 	case !m.paneShown():
 		h = append(h, keyhint.Hint{Key: "⏎", What: "detail", Priority: prioEnter})
 	}
@@ -45,6 +54,10 @@ func (m *Model) hints() []keyhint.Hint {
 		if v := m.viewOf(m.chartKey()); v.zoom != 0 || v.shift != 0 {
 			h = append(h, keyhint.Hint{Key: "0", What: "fit", Priority: prioChart})
 		}
+	}
+
+	if m.tab == tabLog {
+		h = append(h, keyhint.Hint{Key: "/", What: "filter", Priority: prioAnswer})
 	}
 
 	if m.tab == tabInbox {

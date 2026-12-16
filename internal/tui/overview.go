@@ -5,6 +5,7 @@ import (
 	"strconv"
 	"strings"
 
+	"charm.land/lipgloss/v2"
 	"github.com/kyleking/aragonite/tui/glyph"
 	"github.com/kyleking/aragonite/tui/palette"
 
@@ -34,9 +35,9 @@ func (m *Model) inboxOverview(w, h int) []string {
 	for k := range kindCount {
 		filled := (n[k]*bw + peak - 1) / peak
 		label := fmt.Sprintf("%s %-*s", kindGlyphs[k], barLabelWidth-labelGlyphCells, kindNames[k])
-		bar := sk.Accent.Render(strings.Repeat("█", filled)) + sk.Muted.Render(strings.Repeat("░", max(bw-filled, 0)))
 
-		out = append(out, sk.Body.Render(label)+" "+bar+" "+sk.Body.Render(fmt.Sprintf("%2d", n[k])))
+		count := sk.Body.Render(fmt.Sprintf("%2d", n[k]))
+		out = append(out, sk.Body.Render(label)+" "+m.bar(filled, bw, sk.Accent)+" "+count)
 	}
 
 	if it := oldest(m.items); it != nil {
@@ -55,4 +56,11 @@ func (m *Model) inboxOverview(w, h int) []string {
 	}
 
 	return out
+}
+
+// bar draws filled of bw cells in face, the rest as track.
+func (m *Model) bar(filled, bw int, face lipgloss.Style) string {
+	filled = max(min(filled, bw), 0)
+
+	return face.Render(strings.Repeat("█", filled)) + m.st.skin.Muted.Render(strings.Repeat("░", max(bw-filled, 0)))
 }

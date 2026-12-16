@@ -95,7 +95,7 @@ func (m *Model) goalFacts(g *plan.Goal) []fact {
 		{"Risk", risk},
 		{"Progress", progress},
 		{"Critical", m.criticalNote(i.ID)},
-		{"Held by", m.holders(i.ID)},
+		{labelHeld, m.holders(i.ID)},
 		{"Handoff", handoffNote(i)},
 	}
 }

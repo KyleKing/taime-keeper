@@ -1,0 +1,40 @@
+tk   Inbox  5    Goals  3    Work  22    Sessions  4    Log  226           acme/rocket  3 live  ETA Wed 16:05  1 at risk
+─────────────────────────────━━━━━━━━━──────────────────────────────────────────────────────────────────────────────────
+── In progress 3 ─────────────────────────────── │ rk-wfdx IMU drift compensation                                       
+ ▸ NaN in quaternion normalize at high roll      │ Status    in progress for 2h                                         
+   rate                                          │ Held by   0b9f2a6d fix/imu-drift                                     
+   rk-pd2u   5a8e1c97    2h18m/45m  ·            │ Estimate  3h00m active · padded for the bias estimator tuning        
+ ▸ IMU drift compensation                        │ Actual    active 3h20m · wait 20m                                    
+   rk-wfdx   0b9f2a6d    3h20m/3h00m  ·          │ Due       ·                                                          
+ ▸ Hardware-in-the-loop sim run at three launch  │ Labels    avionics                                                   
+   azimuths                                      │ Blocks    rk-o4wv Redundant flight computer failover                 
+   rk-uur8   7c1e4b52    28m/1h30m  ·            │                                                                      
+── Waiting 4 ─────────────────────────────────── │     9m/cell                08:00         10:00        12:00          
+ ▒ Barometer offset calibration                  │ ───────────────────────────┬─────────────┬────────────┊──────────────
+   rk-tbnv   external    1d23h      ·            │ ▌   IMU drift compensation    █████████▒▒██████████▄▄▄▄░░░░░░░░░░░░  
+ ▒ Abort sequencing state machine                │ ETA Mon 13:52                                                        
+   rk-8zf9   review      3h40m      ·            │                                                                      
+ ▒ Range safety review packet                    │ ── Similar closed ───────────────────────────────────────────────────
+   rk-lig6   human       2h35m      Thu 17       │ rk-16xv UART driver for the GNSS module · est 3h00m → 5h30m          
+ ▒ Hardware watchdog timer configuration         │ rk-ulfn Ring-buffer flight logger · est 2h30m → 4h20m                
+   rk-0f31   ci          30m        ·            │ rk-7t9v Tune the PID gain table for stage one · est 1h00m → 1h25m    
+── Ready 6 ───────────────────────────────────── │                                                                      
+ ○ Fuzz corpus for the frame parser              │ ── Comments ─────────────────────────────────────────────────────────
+   rk-5bka   P1          est 1h00m  ·            │ dana · 5d ago                                                        
+ ○ Countdown clock is off by one hour across     │ Start with a constant-bias model. Temperature compensation can wait  
+   the DST change                                │ for the thermal campaign.                                            
+   rk-lkji   P1          est 40m    Sun 20       │                                                                      
+ ○ Operator login and roles                      │                                                                      
+   rk-7zi8   P2          est 3h20m  ·            │                                                                      
+ ○ Per-channel error counters                    │                                                                      
+   rk-a2kb   P2          est 45m    ·            │                                                                      
+ ○ Draft the pre-launch checklist                │                                                                      
+   rk-lpth   P2          est 1h30m  ·            │                                                                      
+ ○ Enable clippy pedantic on the flight crate    │                                                                      
+   rk-7k6z   P3          est 25m    ·            │                                                                      
+── Blocked 5 ─────────────────────────────────── │                                                                      
+ ✗ Redundant flight computer failover            │                                                                      
+   rk-o4wv  by rk-8zf9, rk-wfdx                  │                                                                      
+ ✗ Add control-surface rate limits               │                                                                      
+   rk-7kty  by rk-uur8                           │                                                                      
+? keys   j/k select   esc overview   tab next tab   : command   ctrl+l reload   q quit                                  

@@ -36,6 +36,7 @@ func toolBindings() []keys.Binding {
 		b(keys.GroupGeneral, keys.ActionPalette, "command", ":"),
 		b(keys.GroupGeneral, keys.ActionBack, "clear the selection and show the overview", keyEsc),
 		b(keys.GroupGeneral, keys.ActionReload, "reload the plan and check GitHub", "ctrl+l"),
+		b(keys.GroupFind, keys.ActionSearch, "filter the log by words, kind:, or actor:", "/"),
 		b(keys.GroupMove, keys.ActionLineUp, "select the row above", "k", "up"),
 		b(keys.GroupMove, keys.ActionLineDown, "select the row below", "j", "down"),
 		b(keys.GroupMove, keys.ActionTop, "first row", "g g", "home"),
@@ -48,7 +49,7 @@ func toolBindings() []keys.Binding {
 		b(keys.GroupView, actionChartEarlier, "scroll the chart earlier", "h", "left"),
 		b(keys.GroupView, actionChartLater, "scroll the chart later", "l", "right"),
 		b(keys.GroupView, actionChartReset, "fit the chart to the open work", "0"),
-		b(keys.GroupWrite, actionSelect, "open the item, or answer a question", keyEnter),
+		b(keys.GroupWrite, actionSelect, "open the item, answer a question, or expand the closed issues", keyEnter),
 		b(keys.GroupWrite, actionAnswer, "answer the selected question", "r"),
 	}
 }

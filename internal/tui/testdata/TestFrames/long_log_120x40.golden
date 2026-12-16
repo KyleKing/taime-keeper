@@ -1,0 +1,40 @@
+tk   Inbox   Goals  8    Work  60    Sessions  3    Log  328               acme/rocket  3 live  ETA Tue 21:54  0 at risk
+────────────────────────────────────────────────────━━━━━━━━━───────────────────────────────────────────────────────────
+── Today 37 ──────────────────────────────────── │ #328 claimed                                                         
+ ▸ ＦＬＩＧＨＴ ＳＯＦＴＷＡＲＥ                 │ When      Mon Dec 14 11:31:00 · 29m ago                              
+   ＣＨＥＣＫＬＩＳＴ ＦＯＲ ＴＨＥ ＰＲＥ－Ｌ…  │ Actor     d5a2f8e1                                                   
+   11:31  claimed        d5a2f8e1                │           feature/guidance-navigation-control-experimental-kalman-fi…
+ ▸ Investigate why the hardware-in-the-loop      │ Issue     rk-0k24 ＦＬＩＧＨＴ ＳＯＦＴＷＡＲＥ ＣＨＥＣＫＬＩＳＴ   
+   simulation drifts by more than half a degre…  │           ＦＯＲ ＴＨＥ ＰＲＥ－ＬＡＵＮＣＨ ＲＥＶＩＥＷ (15)       
+   11:22  claimed        2c9e5b07                │ Old       open                                                       
+ ▸ Add retries · open → in_progress              │ New       in_progress                                                
+   11:13  claimed        81f6d3a4                │                                                                      
+ ▸ 비행 컴퓨터 이중화 전환 시간을 측정하고       │ ── Data ─────────────────────────────────────────────────────────────
+   목표값 50밀리초 이내로 줄이기 위한 하드웨어…  │ {                                                                    
+   11:04  claimed        2c9e5b07                │   "active_sec": 0,                                                   
+ ▸ Pin the toolchain · open → in_progress        │   "branch": "feature/guidance-navigation-control-experimental-kalman…
+   10:55  claimed        81f6d3a4                │   "wait_sec": 0,                                                     
+ ▸ 地上局コンソールのカウントダウン表示がサマ…   │   "worktree": "/Users/someone-with-a-rather-long-username/Developer/…
+   (48) · open → in_progress                     │ }                                                                    
+   10:46  claimed        d5a2f8e1                │                                                                      
+ · Add retries ·                                 │                                                                      
+   https://github.com/acme/rocket/pull/349       │                                                                      
+   10:40  linked         2c9e5b07                │                                                                      
+ · Pin the toolchain ·                           │                                                                      
+   https://github.com/acme/rocket/pull/316       │                                                                      
+   10:22  linked         2c9e5b07                │                                                                      
+ → Add retries · in_progress → waiting           │                                                                      
+   10:20  status         2c9e5b07                │                                                                      
+ · 地上局コンソールのカウントダウン表示がサマ…   │                                                                      
+   · https://github.com/acme/rocket/pull/338     │                                                                      
+   10:13  linked         81f6d3a4                │                                                                      
+ → 飛行制御ソフトウェアの姿勢推定フィルタを拡…   │                                                                      
+   (42) · in_progress → waiting                  │                                                                      
+   10:10  status         d5a2f8e1                │                                                                      
+ · Reconcile downlink frame sequence numbers     │                                                                      
+   across the primary and redundant radio link…  │                                                                      
+   10:04  linked         d5a2f8e1                │                                                                      
+ → Pin the toolchain · in_progress → waiting     │                                                                      
+   10:02  status         2c9e5b07                │                                                                      
+ → 비행 컴퓨터 이중화 전환 시간을 측정하고       │                                                                      
+? keys   j/k select   esc overview   / filter   tab next tab   : command   ctrl+l reload   q quit                       

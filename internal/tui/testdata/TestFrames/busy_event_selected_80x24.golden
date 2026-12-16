@@ -1,0 +1,24 @@
+tk   Inbox  5    Goals  3    Work  22    Sessions  4    Log  226 
+────────────────────────────────────────────────────────━━━━━━━━━───────────────
+── Today 34 ────────────────────────────────────────────────────────────────────
+ ▸ Hardware-in-the-loop sim run at three launch azimuths · open → in_progress   
+   11:32  claimed        7c1e4b52                                               
+ · Hardware watchdog timer configuration ·                                      
+   https://github.com/acme/rocket/actions/runs/9120451                          
+   11:30  linked         7c1e4b52                                               
+ → Hardware watchdog timer configuration · in_progress → waiting                
+   11:30  status         7c1e4b52                                               
+ ? Is the launch window fixed to the range slot on the 14th, or can we slip a   
+   week? It changes whether the failover work can wait.                         
+   11:20  asked          5a8e1c97                                               
+── detail ──────────────────────────────────────────────────────────────────────
+#226 claimed                                                                    
+When      Mon Dec 14 11:32:00 · 28m ago                                         
+Actor     7c1e4b52 feat/ascent-guidance                                         
+Issue     rk-uur8 Hardware-in-the-loop sim run at three launch azimuths         
+Old       open                                                                  
+New       in_progress                                                           
+                                                                                
+── Data ────────────────────────────────────────────────────────────────────────
+{                                                                               
+? keys   j/k select   esc overview   / filter   : command   q quit              

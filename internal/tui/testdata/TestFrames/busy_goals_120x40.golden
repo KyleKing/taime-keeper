@@ -1,7 +1,7 @@
-tk   Inbox  5    Goals  3    Work   Sessions   Log                         acme/rocket  3 live  ETA Wed 16:05  1 at risk
+tk   Inbox  5    Goals  3    Work  22    Sessions  4    Log  226           acme/rocket  3 live  ETA Wed 16:05  1 at risk
 ─────────────────━━━━━━━━━──────────────────────────────────────────────────────────────────────────────────────────────
    Launch readiness                              │     12h36m/cell                   Dec 14       Dec 21        Dec 28  
-   rk-7jtd   4/17   Wed 23  ETA Wed 16:05        │ ──────────────────────────────────|┊───────────|─────────────|───────
+   rk-7jtd   4/17   Wed 23  ETA Wed 16:05        │ ───────────────────────────────────┊───────────┬─────────────┬───────
  ▲   Flight software                             │  >  Launch readiness  ◂  ██    █▒▒██░░·░             ▲               
      rk-m9u0   4/13   Tue 15  ETA Wed 16:05      │  >!   Flight software ◂  ██    █▒▒██░·▲░                             
    Ground control                                │     Ground control    ◂      █     █░                             ▲  

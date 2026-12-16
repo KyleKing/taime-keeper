@@ -1,5 +1,5 @@
-tk   Inbox  5    Goals  3    Work   Sessions   Log     acme/rocket  3 live  ETA Wed 16:05  1 at risk
-─────────────────────────────━━━━───────────────────────────────────────────────────────────────────
+tk   Inbox   Goals   Work   Sessions   Log                            acme/rocket  0 live  0 at risk
+────────────────────────────━━━━━━━━────────────────────────────────────────────────────────────────
                                                                                                     
                                                                                                     
                                                                                                     
@@ -10,12 +10,12 @@ tk   Inbox  5    Goals  3    Work   Sessions   Log     acme/rocket  3 live  ETA 
                                                                                                     
                                                                                                     
                                                                                                     
-                                                                                                    
-                                    ╭─ Work ───────────────────╮                                    
-                                    │ Coming next.             │                                    
-                                    │                          │                                    
-                                    │ 1 inbox  2 goals  q quit │                                    
-                                    ╰──────────────────────────╯                                    
+                  ╭─ No sessions ────────────────────────────────────────────────╮                  
+                  │ No Claude Code session has touched this plan in the last     │                  
+                  │ day.                                                         │                  
+                  │                                                              │                  
+                  │ 1 inbox  q quit                                              │                  
+                  ╰──────────────────────────────────────────────────────────────╯                  
                                                                                                     
                                                                                                     
                                                                                                     

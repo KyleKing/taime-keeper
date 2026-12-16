@@ -16,8 +16,12 @@ type row struct {
 	mark     string
 	title    string
 	meta     string
-	depth    int
-	recede   bool
+	// section, when set, is the heading drawn above this row, the first of its section.
+	section string
+	// note is the section heading's count.
+	note   string
+	depth  int
+	recede bool
 }
 
 const (
@@ -41,7 +45,14 @@ func (r *row) titleLines(w int) []string {
 	return lines
 }
 
-func (r *row) height(w int) int { return len(r.titleLines(w)) + 1 }
+func (r *row) height(w int) int {
+	h := len(r.titleLines(w)) + 1
+	if r.section != "" {
+		h++
+	}
+
+	return h
+}
 
 // lines draws the row into exactly height(w) lines of w cells.
 func (m *Model) rowLines(r *row, w int, selected bool) []string {
@@ -77,6 +88,10 @@ func (m *Model) rowLines(r *row, w int, selected bool) []string {
 		}
 
 		out[k] = fit(out[k], w)
+	}
+
+	if r.section != "" {
+		out = append([]string{fit(sk.Rule(r.section, r.note, w), w)}, out...)
 	}
 
 	return out

@@ -1,0 +1,40 @@
+tk   Inbox  5    Goals  3    Work  22    Sessions  4    Log  226           acme/rocket  3 live  ETA Wed 16:05  1 at risk
+────────────────────────────────────────────────────────━━━━━━━━━───────────────────────────────────────────────────────
+── Today 34 ──────────────────────────────────── │ ── Events per hour 34 in 24h ────────────────────────────────────────
+ ▸ Hardware-in-the-loop sim run at three launch  │                                                                      
+   azimuths · open → in_progress                 │ all                             ▁  ▆█▂▃  34                          
+   11:32  claimed        7c1e4b52                │ claimed                         ▃  ██▃▃   9                          
+ · Hardware watchdog timer configuration ·       │ status                             ██ ▃   7                          
+   https://github.com/acme/rocket/actions/runs…  │ linked                             █▃ ▃   5                          
+   11:30  linked         7c1e4b52                │ asked                               ███   3                          
+ → Hardware watchdog timer configuration ·       │ commented                          █ █    2                          
+   in_progress → waiting                         │ handoff                            ██     2                          
+   11:30  status         7c1e4b52                │                -24h                 now                              
+ ? Is the launch window fixed to the range slot  │                                                                      
+   on the 14th, or can we slip a week? It chan…  │                                                                      
+   11:20  asked          5a8e1c97                │                                                                      
+ # NaN in quaternion normalize at high roll      │                                                                      
+   rate · Repro above 240 deg/s roll. Clamping…  │                                                                      
+   11:00  commented      5a8e1c97                │                                                                      
+ ? IMU drift compensation · Do we standardize    │                                                                      
+   on NED or ENU for the body-frame axes? The …  │                                                                      
+   10:50  asked          0b9f2a6d                │                                                                      
+ ▸ Hardware watchdog timer configuration · open  │                                                                      
+   → in_progress                                 │                                                                      
+   10:45  claimed        7c1e4b52                │                                                                      
+ ▸ IMU drift compensation · waiting →            │                                                                      
+   in_progress                                   │                                                                      
+   10:00  claimed        0b9f2a6d                │                                                                      
+ · session ended · other                         │                                                                      
+   09:55  session_end    c92f7e08                │                                                                      
+ → Fuzz corpus for the frame parser ·            │                                                                      
+   in_progress → open                            │                                                                      
+   09:52  status         c92f7e08                │                                                                      
+ · Fuzz corpus for the frame parser · Minimize   │                                                                      
+   the crashers and add them as regression tes…  │                                                                      
+   09:52  handoff        c92f7e08                │                                                                      
+ · NaN in quaternion normalize at high roll      │                                                                      
+   rate · https://github.com/acme/rocket/issue…  │                                                                      
+   09:50  linked         5a8e1c97                │                                                                      
+ ▸ NaN in quaternion normalize at high roll      │                                                                      
+? keys   j/k select   / filter   tab next tab   : command   ctrl+l reload   q quit                                      

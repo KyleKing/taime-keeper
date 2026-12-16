@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/kyleking/taime-keeper/internal/project"
+	"github.com/kyleking/taime-keeper/internal/report"
 	"github.com/kyleking/taime-keeper/internal/store"
 	"github.com/kyleking/taime-keeper/internal/tui"
 )
@@ -31,7 +32,7 @@ func NewSource(st *store.Store, proj project.Context, actor string, offline bool
 	}}
 }
 
-// Load reads the plan and the history the timeline draws.
+// Load reads the plan, the history the timeline draws, the last day's sessions, and the newest events.
 func (s Source) Load(ctx context.Context) (tui.Snapshot, error) {
 	r, err := s.a.buildReport(ctx, 0, nil)
 	if err != nil {
@@ -45,7 +46,38 @@ func (s Source) Load(ctx context.Context) (tui.Snapshot, error) {
 		return tui.Snapshot{}, fmt.Errorf("reading history: %w", err)
 	}
 
-	return tui.Snapshot{Report: r, Events: events}, nil
+	sessions, err := s.a.st.Sessions(ctx, s.a.proj.Key, r.Generated.Add(-tui.SessionWindow))
+	if err != nil {
+		return tui.Snapshot{}, err //nolint:wrapcheck // store errors carry context
+	}
+
+	log, err := s.a.st.Events(ctx, store.EventFilter{Project: s.a.proj.Key, Limit: tui.LogEvents})
+	if err != nil {
+		return tui.Snapshot{}, fmt.Errorf("reading the log: %w", err)
+	}
+
+	detail, err := s.detail(ctx, r)
+	if err != nil {
+		return tui.Snapshot{}, err
+	}
+
+	return tui.Snapshot{Report: r, Events: events, Sessions: sessions, Log: log, Detail: detail}, nil
+}
+
+// detail loads the issues the TUI shows links and comments for.
+func (s Source) detail(ctx context.Context, r *report.Report) (map[string]store.Issue, error) {
+	out := map[string]store.Issue{}
+
+	for _, id := range tui.DetailIDs(r) {
+		i, err := s.a.st.GetIssue(ctx, id)
+		if err != nil {
+			return nil, err //nolint:wrapcheck // store errors carry context
+		}
+
+		out[id] = i
+	}
+
+	return out, nil
 }
 
 // Reconcile does what tk status does before it reads: close merged work, wake deferred issues, release stale claims.

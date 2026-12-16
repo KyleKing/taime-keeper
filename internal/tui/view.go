@@ -70,14 +70,23 @@ func (m *Model) settle() {
 
 	g := m.geometry()
 
-	for _, t := range []tabID{tabInbox, tabGoals} {
+	for t := range tabCount {
 		rows := m.rows(t)
-		m.off[t] = reveal(rows, m.idx[t], m.off[t], g.mainW, g.mainH)
+		m.off[t] = reveal(rows, m.idx[t], m.off[t], g.mainW, m.listRows(t, g.mainH))
 
 		if m.sel[t] == "" {
 			m.off[t] = max(min(m.off[t], len(rows)-1), 0)
 		}
 	}
+}
+
+// listRows is the lines a tab's list has, less the filter prompt above the Log list.
+func (m *Model) listRows(t tabID, h int) int {
+	if t == tabLog && m.logf.on() {
+		return h - 1
+	}
+
+	return h
 }
 
 // View draws the screen.
@@ -128,6 +137,12 @@ func (m *Model) tabs() []frame.Tab {
 			tab.Count, tab.Alert = strconv.Itoa(inbox), alert
 		case t == tabGoals && len(m.goals) > 0:
 			tab.Count = strconv.Itoa(len(m.goals))
+		case t == tabWork && m.workChip() > 0:
+			tab.Count = strconv.Itoa(m.workChip())
+		case t == tabSessions && m.sessionChip() > 0:
+			tab.Count = strconv.Itoa(m.sessionChip())
+		case t == tabLog && m.logChip() > 0:
+			tab.Count = strconv.Itoa(m.logChip())
 		}
 
 		tabs = append(tabs, tab)
@@ -176,26 +191,8 @@ func liveSessions(r *report.Report) int {
 }
 
 func (m *Model) body(rows int) []string {
-	switch {
-	case m.snap == nil && m.loadErr:
-		return m.card(empty.Empty{Title: "Cannot read the plan", Why: m.status}, rows)
-	case m.snap == nil:
-		return m.card(empty.Empty{Title: "Loading", Why: "Reading the plan."}, rows)
-	case m.tab == tabInbox && len(m.items) == 0:
-		return m.card(empty.Empty{
-			Title: "Nothing needs you", Why: "No questions, waits, fired follow-ups, or goals at risk.",
-			Hints: []keyhint.Hint{{Key: "2", What: "goals"}, {Key: "q", What: whatQuit}},
-		}, rows)
-	case m.tab == tabGoals && len(m.goals) == 0:
-		return m.card(empty.Empty{
-			Title: "No goals", Why: "Agents add them with tk create -t milestone.",
-			Hints: []keyhint.Hint{{Key: "1", What: "inbox"}, {Key: "q", What: whatQuit}},
-		}, rows)
-	case m.tab > tabGoals:
-		return m.card(empty.Empty{
-			Title: tabNames[m.tab], Why: "Coming next.",
-			Hints: []keyhint.Hint{{Key: "1", What: "inbox"}, {Key: "2", What: "goals"}, {Key: "q", What: whatQuit}},
-		}, rows)
+	if e, ok := m.emptyState(); ok {
+		return m.card(e, rows)
 	}
 
 	g := m.geometry()
@@ -204,10 +201,56 @@ func (m *Model) body(rows int) []string {
 	}
 
 	sel := m.sel[m.tab]
-	list := func(w, h int) []string { return m.renderList(m.rows(m.tab), sel, m.off[m.tab], w, h) }
+	list := func(w, h int) []string { return m.list(sel, w, h) }
 	pane := func(w, h int) []string { return m.pane(g.place, w, h) }
 
 	return listSpec.Render(g.place, m.st.split(), m.width, rows, list, pane)
+}
+
+// list draws the tab's rows, under the filter prompt on the Log tab.
+func (m *Model) list(sel string, w, h int) []string {
+	if m.tab != tabLog || !m.logf.on() {
+		return m.renderList(m.rows(m.tab), sel, m.off[m.tab], w, h)
+	}
+
+	return append([]string{m.filterLine(w)}, m.renderList(m.rows(m.tab), sel, m.off[m.tab], w, h-1)...)
+}
+
+// emptyState is the card a tab shows in place of its list, when there is none to show.
+func (m *Model) emptyState() (empty.Empty, bool) {
+	switch {
+	case m.snap == nil && m.loadErr:
+		return empty.Empty{Title: "Cannot read the plan", Why: m.status}, true
+	case m.snap == nil:
+		return empty.Empty{Title: "Loading", Why: "Reading the plan."}, true
+	case m.tab == tabInbox && len(m.items) == 0:
+		return empty.Empty{
+			Title: "Nothing needs you", Why: "No questions, waits, fired follow-ups, or goals at risk.",
+			Hints: []keyhint.Hint{{Key: "2", What: "goals"}, {Key: "q", What: whatQuit}},
+		}, true
+	case m.tab == tabGoals && len(m.goals) == 0:
+		return empty.Empty{
+			Title: "No goals", Why: "Agents add them with tk create -t milestone.",
+			Hints: []keyhint.Hint{{Key: "1", What: whatInbox}, {Key: "q", What: whatQuit}},
+		}, true
+	case m.tab == tabWork && m.workChip() == 0:
+		return empty.Empty{
+			Title: "No open work", Why: "Agents add issues with tk create.",
+			Hints: []keyhint.Hint{{Key: "1", What: whatInbox}, {Key: "q", What: whatQuit}},
+		}, true
+	case m.tab == tabSessions && len(m.sessions) == 0:
+		return empty.Empty{
+			Title: "No sessions", Why: "No Claude Code session has touched this plan in the last day.",
+			Hints: []keyhint.Hint{{Key: "1", What: whatInbox}, {Key: "q", What: whatQuit}},
+		}, true
+	case m.tab == tabLog && len(m.logEvents) == 0:
+		return empty.Empty{
+			Title: "No events", Why: "Every change to the plan lands here.",
+			Hints: []keyhint.Hint{{Key: "1", What: whatInbox}, {Key: "q", What: whatQuit}},
+		}, true
+	}
+
+	return empty.Empty{}, false
 }
 
 func (m *Model) card(e empty.Empty, rows int) []string {
@@ -224,11 +267,18 @@ func (m *Model) pane(p split.Placement, w, h int) []string {
 
 	room := h - len(out)
 
-	switch m.tab { //nolint:exhaustive // the other tabs have no pane
+	switch m.tab {
 	case tabInbox:
 		out = append(out, m.inboxPane(w, room)...)
 	case tabGoals:
 		out = append(out, m.goalsPane(w, room)...)
+	case tabWork:
+		out = append(out, m.workPane(w, room)...)
+	case tabSessions:
+		out = append(out, m.sessionsPane(w, room)...)
+	case tabLog:
+		out = append(out, m.logPane(w, room)...)
+	case tabCount:
 	}
 
 	return out
