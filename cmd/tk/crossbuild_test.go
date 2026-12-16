@@ -135,6 +135,7 @@ func TestEveryReleaseTargetBuilds(t *testing.T) {
 	// cross-compiles starved other packages' timed tests when hk ran ci and
 	// verify-released together, and a slower guard costs less than a flaky suite.
 	for _, target := range targets {
+		//nolint:gosec // G204: the go binary with GOOS/GOARCH read from this repo's .goreleaser.yml
 		cmd := exec.CommandContext(t.Context(), "go", "build", "-o", os.DevNull, ".")
 		cmd.Env = append(os.Environ(), "GOOS="+target.goos, "GOARCH="+target.goarch, "CGO_ENABLED=0")
 
