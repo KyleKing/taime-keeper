@@ -99,15 +99,16 @@ func (m *Model) bodyLines(text string, w, limit int) []string {
 	return out
 }
 
-// renderChart draws a timeline into at most h lines of w cells.
-func (m *Model) renderChart(c gantt.Chart, w, h int) []string {
+// renderChart draws a timeline into at most h lines of w cells, its window moved and scaled by v.
+func (m *Model) renderChart(c gantt.Chart, w, h int, v chartView) []string {
 	if len(c.Rows) == 0 || h < 1 {
 		return nil
 	}
 
 	in := m.ganttInput()
-	o := gantt.Options{Now: in.Now, Summary: c.Summary, Width: w}
+	o := gantt.Options{Now: in.Now, Summary: c.Summary, Width: w, Focus: c.Focus}
 	from, to := gantt.Window(c.Rows, o)
+	from, to = gantt.Zoom(from, to, v.zoom, v.shift)
 	o.From, o.To = from.In(m.loc), to.In(m.loc)
 
 	lines := gantt.Render(c.Rows, o)
@@ -270,8 +271,11 @@ func (m *Model) goalDetail(g *plan.Goal, w, h int) []string {
 	sk := &m.st.skin
 	head := sk.Heading.Render(g.Issue.ID) + " " + sk.Body.Render(glyph.Settle(g.Issue.Title))
 	out := []string{fit(head, w)}
-	out = append(out, m.factLines(m.goalFacts(g), w)...)
+	facts := m.factLines(m.goalFacts(g), w)
+	out = append(out, facts[:min(len(facts), max(h-max(h-h/chartShareDiv, chartMin)-len(out)-1, 0))]...)
 	out = append(out, "")
 
-	return append(out, m.renderChart(gantt.Selected(m.ganttInput(), g.Issue.ID), w, h-len(out))...)
+	chart := gantt.Selected(m.ganttInput(), g.Issue.ID)
+
+	return append(out, m.renderChart(chart, w, h-len(out), m.viewOf(g.Issue.ID))...)
 }

@@ -35,6 +35,7 @@ type Row struct {
 	AtRisk      bool
 	Done        bool
 	Selected    bool
+	Leaf        bool
 	Unestimated bool
 }
 
@@ -42,4 +43,5 @@ type Row struct {
 type Chart struct {
 	Summary string
 	Rows    []Row
+	Focus   bool // the window fits the open leaves, see Options.Focus
 }

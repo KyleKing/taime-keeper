@@ -91,7 +91,7 @@ func Selected(in Input, id string) Chart {
 
 	top := b.row(root, 0)
 	top.Selected = true
-	c := Chart{Rows: []Row{top}}
+	c := Chart{Rows: []Row{top}, Focus: true}
 
 	var walk func(parent string, depth int)
 
@@ -135,6 +135,7 @@ func (b *builder) row(i *store.Issue, depth int) Row {
 	}
 
 	if g.Leaf(i) {
+		r.Leaf = true
 		r.Spans = b.leafSpans(i)
 		r.Unestimated = b.in.Forecast.Remaining[i.ID].Filled && !r.Done
 
@@ -271,12 +272,11 @@ func (b *builder) forecast(i *store.Issue) []Span {
 func minutes(m float64) time.Duration { return time.Duration(m * float64(time.Minute)) }
 
 // rollup merges the leaves under i: their actual and forecast spans as they are,
-// the estimates as one envelope, and the forecast extended to the goal's ETA.
+// and the forecast extended to the goal's ETA. Estimates stay on the leaf rows.
 func (b *builder) rollup(i *store.Issue, eta time.Time) []Span {
 	var (
-		spans    []Span
-		estimate Span
-		lastEnd  time.Time
+		spans   []Span
+		lastEnd time.Time
 	)
 
 	for _, d := range b.in.Graph.Descendants(i.ID) {
@@ -286,8 +286,6 @@ func (b *builder) rollup(i *store.Issue, eta time.Time) []Span {
 
 		for _, s := range b.leafSpans(d) {
 			if s.Kind == KindEstimate {
-				estimate = envelope(estimate, s)
-
 				continue
 			}
 
@@ -297,10 +295,6 @@ func (b *builder) rollup(i *store.Issue, eta time.Time) []Span {
 				lastEnd = s.To
 			}
 		}
-	}
-
-	if estimate.Kind == KindEstimate && !estimate.To.IsZero() {
-		spans = append(spans, estimate)
 	}
 
 	if i.Status == store.StatusClosed {
@@ -316,20 +310,4 @@ func (b *builder) rollup(i *store.Issue, eta time.Time) []Span {
 	}
 
 	return spans
-}
-
-func envelope(acc, s Span) Span {
-	if acc.To.IsZero() {
-		return s
-	}
-
-	if s.From.Before(acc.From) {
-		acc.From = s.From
-	}
-
-	if s.To.After(acc.To) {
-		acc.To = s.To
-	}
-
-	return acc
 }

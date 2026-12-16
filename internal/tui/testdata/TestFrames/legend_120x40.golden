@@ -1,4 +1,4 @@
-tk   Inbox  5    Goals  3    Work   Sessions   Log    ╭─ keys · 16 of 16 ──────────────────────────────────────────────╮
+tk   Inbox  5    Goals  3    Work   Sessions   Log    ╭─ keys · 21 of 21 ──────────────────────────────────────────────╮
 ─────━━━━━━━━━────────────────────────────────────────│ a key explains itself · / filters                              │
  ? Is the launch window fixed to the range slot  │ ── │ ── General ─────────────────────────────────────────────────── │
    on the 14th, or can we slip a week? It chan…  │    │ ▌ q          quit                                              │
@@ -16,16 +16,16 @@ tk   Inbox  5    Goals  3    Work   Sessions   Log    ╭─ keys · 16 of 16 �
    rk-m9u0   at risk     ·     Tue 15            │  >!│   tab        next tab                                          │
                                                  │    │   shift+tab  previous tab                                      │
                                                  │ 3 g│   1/2/3/4/5  go to a tab                                       │
+                                                 │    │ ── View ────────────────────────────────────────────────────── │
+                                                 │    │   +/=        zoom the chart in · open the goals chart first    │
+                                                 │    │   _          zoom the chart out · open the goals chart first   │
+                                                 │    │   h/left     scroll the chart earlier · open the goals chart … │
+                                                 │    │   l/right    scroll the chart later · open the goals chart fi… │
+                                                 │    │   0          fit the chart to the open work · open the goals … │
                                                  │    │ ── Write ───────────────────────────────────────────────────── │
                                                  │    │   enter      open the item, or answer a question               │
                                                  │    │   r          answer the selected question · select a question… │
                                                  │    │ ── General · q  quit ───────────────────────────────────────── │
-                                                 │    │                                                                │
-                                                 │    │                                                                │
-                                                 │    │                                                                │
-                                                 │    │                                                                │
-                                                 │    │                                                                │
-                                                 │    │                                                                │
                                                  │    │                                                                │
                                                  │    │                                                                │
                                                  │    │                                                                │

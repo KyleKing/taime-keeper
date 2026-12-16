@@ -239,7 +239,7 @@ func (m *Model) goalsPane(w, h int) []string {
 		return m.goalDetail(&g.goal, w, h)
 	}
 
-	return m.renderChart(gantt.Overview(m.ganttInput()), w, h)
+	return m.renderChart(gantt.Overview(m.ganttInput()), w, h, m.viewOf(""))
 }
 
 func (m *Model) inboxPane(w, h int) []string {
@@ -257,13 +257,17 @@ func (m *Model) inboxPane(w, h int) []string {
 	out := m.inboxDetail(it, w, h)
 
 	if it.issue != nil && h-len(out) > chartMin {
-		out = append(append(out, ""), m.renderChart(gantt.Selected(m.ganttInput(), it.issue.ID), w, h-len(out)-1)...)
+		chart := gantt.Selected(m.ganttInput(), it.issue.ID)
+		out = append(append(out, ""), m.renderChart(chart, w, h-len(out)-1, chartView{})...)
 	}
 
 	return out
 }
 
-const chartMin = 4
+const (
+	chartMin      = 4
+	chartShareDiv = 3 // a goal's facts leave its chart at least two thirds of the pane
+)
 
 const whatQuit = "quit"
 

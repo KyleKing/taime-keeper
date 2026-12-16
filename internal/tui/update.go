@@ -91,6 +91,8 @@ func (m *Model) run(action string, pressed []string) tea.Cmd {
 		return m.enter()
 	case actionAnswer:
 		return m.startAnswer()
+	case actionChartEarlier, actionChartLater, actionChartReset, actionChartZoomIn, actionChartZoomOut:
+		m.steer(action)
 	default:
 		m.navigate(action, pressed)
 	}
@@ -127,6 +129,10 @@ func (m *Model) gate() keys.Gate {
 		case actionAnswer:
 			if it := m.selectedItem(); it == nil || it.kind != kindQuestion {
 				return keys.Refuse("select a question first")
+			}
+		case actionChartEarlier, actionChartLater, actionChartReset, actionChartZoomIn, actionChartZoomOut:
+			if !m.chartShown() {
+				return keys.Refuse("open the goals chart first")
 			}
 		case keys.ActionLineDown, keys.ActionLineUp, keys.ActionTop, keys.ActionBottom:
 			if len(m.rows(m.tab)) == 0 {

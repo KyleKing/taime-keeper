@@ -11,6 +11,7 @@ const (
 	prioReload = 1
 	prioTab    = 3
 	prioMove   = 4
+	prioChart  = 5
 	prioBack   = 6
 	prioAnswer = 7
 	prioEnter  = 8
@@ -33,6 +34,17 @@ func (m *Model) hints() []keyhint.Hint {
 
 	if m.sel[m.tab] != "" || m.open {
 		h = append(h, keyhint.Hint{Key: keyEsc, What: "overview", Priority: prioBack})
+	}
+
+	if m.chartShown() {
+		h = append(h,
+			keyhint.Hint{Key: "+/_", What: "zoom", Priority: prioChart},
+			keyhint.Hint{Key: "h/l", What: "scroll", Priority: prioChart},
+		)
+
+		if v := m.viewOf(m.chartKey()); v.zoom != 0 || v.shift != 0 {
+			h = append(h, keyhint.Hint{Key: "0", What: "fit", Priority: prioChart})
+		}
 	}
 
 	if m.tab == tabInbox {

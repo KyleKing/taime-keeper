@@ -139,7 +139,8 @@ func TestGolden(t *testing.T) {
 					chart = gantt.Selected(in, tc.selected)
 				}
 
-				lines := gantt.Render(chart.Rows, gantt.Options{Width: width, Now: now, Summary: chart.Summary})
+				opts := gantt.Options{Width: width, Now: now, Summary: chart.Summary, Focus: chart.Focus}
+				lines := gantt.Render(chart.Rows, opts)
 				got := renderText(lines)
 
 				for n, l := range lines {

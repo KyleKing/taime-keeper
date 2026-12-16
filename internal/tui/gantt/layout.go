@@ -1,6 +1,7 @@
 package gantt
 
 import (
+	"fmt"
 	"math"
 	"slices"
 	"strings"
@@ -19,6 +20,7 @@ const (
 	ClassCritical       Class = "critical"
 	ClassDone           Class = "done"
 	ClassDue            Class = "due"
+	ClassEdge           Class = "edge"
 	ClassEstimate       Class = "estimate"
 	ClassForecastActive Class = "forecast-active"
 	ClassForecastWait   Class = "forecast-wait"
@@ -38,6 +40,8 @@ const (
 	glyphAxis           = '─'
 	glyphDue            = '▲'
 	glyphDone           = '✓'
+	glyphEdgeLeft       = '◂'
+	glyphEdgeRight      = '▸'
 	glyphEstimate       = '▀'
 	glyphForecastActive = '░'
 	glyphForecastWait   = '·'
@@ -48,13 +52,14 @@ const (
 	glyphWait           = '▒'
 )
 
-// Run is a stretch of text with one style. Critical marks the critical path
-// and Over marks time spent past the estimate.
+// Run is a stretch of text with one style. Critical marks the critical path,
+// Over marks time spent past the estimate, and Now marks a filled cell that holds the current time.
 type Run struct {
 	Text     string
 	Class    Class
 	Critical bool
 	Over     bool
+	Now      bool
 }
 
 // Line is one rendered row of exactly the requested width.
@@ -78,7 +83,8 @@ type Options struct {
 	Summary    string        // a last line, cut to the width
 	Width      int           // display cells per line
 	LabelWidth int           // cells for labels; 0 fits the longest label, at most a third of Width
-	Lookback   time.Duration // furthest the automatic window reaches back; 0 is 7 days
+	Lookback   time.Duration // furthest the automatic window reaches back; 0 is 7 days, or 1 day when Focus is set
+	Focus      bool          // fit the window to the open leaves' work instead of every row
 }
 
 const (
@@ -91,48 +97,6 @@ const (
 	marginDivisor  = 20
 	epsilon        = 1e-9
 )
-
-// Window answers the time window Render uses: Options.From and To when set,
-// else from the earliest start (no further back than Lookback) to the latest
-// forecast end or due day, with a margin.
-func Window(rows []Row, o Options) (time.Time, time.Time) {
-	if !o.From.IsZero() && !o.To.IsZero() {
-		return o.From, o.To
-	}
-
-	lo, hi := o.Now, o.Now.Add(minPast)
-
-	for k := range rows {
-		for _, s := range rows[k].Spans {
-			if s.Kind == KindWait || s.Kind == KindActive || s.Kind == KindEstimate {
-				lo = minTime(lo, s.From)
-			}
-
-			hi = maxTime(hi, s.To)
-		}
-
-		hi = maxTime(hi, rows[k].Due)
-	}
-
-	lookback := o.Lookback
-	if lookback <= 0 {
-		lookback = defaultLookbck
-	}
-
-	lo = maxTime(lo, o.Now.Add(-lookback))
-	lo = minTime(lo, o.Now.Add(-max(hi.Sub(o.Now)/pastDivisor, minPast)))
-	hi = hi.Add(hi.Sub(lo) / marginDivisor)
-
-	if !o.From.IsZero() {
-		lo = o.From
-	}
-
-	if !o.To.IsZero() {
-		hi = o.To
-	}
-
-	return lo, hi
-}
 
 func minTime(a, b time.Time) time.Time {
 	if b.Before(a) {
@@ -157,9 +121,8 @@ type frame struct {
 	width    int
 }
 
-func newFrame(rows []Row, o Options) frame {
-	f := frame{width: max(o.Width, 0)}
-	f.from, f.to = Window(rows, o)
+func widths(rows []Row, o Options) (int, int) {
+	width := max(o.Width, 0)
 
 	labelW := o.LabelWidth
 	if labelW <= 0 {
@@ -167,11 +130,18 @@ func newFrame(rows []Row, o Options) frame {
 			labelW = max(labelW, rows[k].Depth*indentCells+TextWidth(rows[k].Label))
 		}
 
-		labelW = min(labelW, f.width/3) //nolint:mnd // labels take at most a third
+		labelW = min(labelW, width/3) //nolint:mnd // labels take at most a third
 	}
 
-	f.labelW = max(min(labelW, f.width-markerCells-2-minBar), 0)
-	f.barW = max(f.width-f.gutter(), 0)
+	labelW = max(min(labelW, width-markerCells-2-minBar), 0)
+
+	return labelW, max(width-(markerCells+1+labelW+1), 0)
+}
+
+func newFrame(rows []Row, o Options) frame {
+	f := frame{width: max(o.Width, 0)}
+	f.labelW, f.barW = widths(rows, o)
+	f.from, f.to = Window(rows, o)
 
 	return f
 }
@@ -231,6 +201,7 @@ type cell struct {
 	class Class
 	r     rune
 	over  bool
+	now   bool
 }
 
 func rowLine(r *Row, f frame, now time.Time) Line {
@@ -330,7 +301,11 @@ func barCells(r *Row, f frame, now time.Time) []cell {
 	}
 
 	if c := f.col(now); c >= 0 && c < len(cells) {
-		cells[c] = cell{r: glyphNow, class: ClassNow}
+		if cells[c].r == ' ' {
+			cells[c] = cell{r: glyphNow, class: ClassNow}
+		} else {
+			cells[c].now = true
+		}
 	}
 
 	if !r.Due.IsZero() {
@@ -339,7 +314,48 @@ func barCells(r *Row, f frame, now time.Time) []cell {
 		}
 	}
 
+	markEdges(cells, r, f)
+
 	return cells
+}
+
+// markEdges flags work that lies wholly outside the window at the edge it lies beyond.
+func markEdges(cells []cell, r *Row, f frame) {
+	if len(cells) < 2 { //nolint:mnd // one cell for each edge
+		return
+	}
+
+	var before, after, dueBefore, dueAfter bool
+
+	for _, s := range r.Spans {
+		if s.Kind == KindEstimate {
+			continue
+		}
+
+		before = before || !s.To.After(f.from)
+		after = after || !s.From.Before(f.to)
+	}
+
+	if !r.Due.IsZero() {
+		end := r.Due.Add(-time.Minute)
+		dueBefore, dueAfter = end.Before(f.from), !end.Before(f.to)
+	}
+
+	if (before && !r.Done) || dueBefore {
+		cells[0] = cell{r: glyphEdgeLeft, class: edgeClass(dueBefore)}
+	}
+
+	if after || dueAfter {
+		cells[len(cells)-1] = cell{r: glyphEdgeRight, class: edgeClass(dueAfter)}
+	}
+}
+
+func edgeClass(due bool) Class {
+	if due {
+		return ClassDue
+	}
+
+	return ClassEdge
 }
 
 func paint(cells []cell, f frame, s Span, estEnd time.Time) {
@@ -376,8 +392,8 @@ func (f frame) colStart(c int) time.Time {
 	return f.from.Add(time.Duration(float64(f.to.Sub(f.from)) * float64(c) / float64(f.barW)))
 }
 
-func sameStyle(r *Run, class Class, critical, over bool) bool {
-	return r.Class == class && r.Critical == critical && r.Over == over
+func sameStyle(r *Run, c cell, critical bool) bool {
+	return r.Class == c.class && r.Critical == critical && r.Over == c.over && r.Now == c.now
 }
 
 func mergeCells(cells []cell, critical bool) []Run {
@@ -386,13 +402,13 @@ func mergeCells(cells []cell, critical bool) []Run {
 	for _, c := range cells {
 		crit := critical && c.class != ClassNow && c.class != ClassDue && c.class != ClassPlain
 
-		if n := len(runs); n > 0 && sameStyle(&runs[n-1], c.class, crit, c.over) {
+		if n := len(runs); n > 0 && sameStyle(&runs[n-1], c, crit) {
 			runs[n-1].Text += string(c.r)
 
 			continue
 		}
 
-		runs = append(runs, Run{Text: string(c.r), Class: c.class, Critical: crit, Over: c.over})
+		runs = append(runs, Run{Text: string(c.r), Class: c.class, Critical: crit, Over: c.over, Now: c.now})
 	}
 
 	return runs
@@ -415,9 +431,36 @@ func axisLines(f frame, now time.Time) []Line {
 	nowCol := f.col(now)
 
 	return []Line{
-		{Runs: []Run{{Text: spaces(f.gutter())}, {Text: string(labels), Class: ClassAxis}}},
+		{Runs: []Run{
+			{Text: fitText(spaces(markerCells+1)+f.scale(), f.gutter()), Class: ClassAxis},
+			{Text: string(labels), Class: ClassAxis},
+		}},
 		{Runs: append([]Run{{Text: strings.Repeat(string(glyphAxis), f.gutter()), Class: ClassAxis}},
 			rulerRuns(ruler, nowCol)...)},
+	}
+}
+
+// scale says how much time one bar cell holds.
+func (f frame) scale() string {
+	if f.barW <= 0 {
+		return ""
+	}
+
+	return cellSpan(f.to.Sub(f.from)/time.Duration(f.barW)) + "/cell"
+}
+
+func cellSpan(d time.Duration) string {
+	switch {
+	case d < time.Hour:
+		return fmt.Sprintf("%dm", max(int(d.Round(time.Minute)/time.Minute), 1))
+	case d < day:
+		if m := int(d.Round(time.Minute)/time.Minute) % 60; m != 0 { //nolint:mnd // minutes in an hour
+			return fmt.Sprintf("%dh%02dm", int(d/time.Hour), m)
+		}
+
+		return fmt.Sprintf("%dh", int(d.Round(time.Minute)/time.Hour))
+	default:
+		return fmt.Sprintf("%.1fd", float64(d)/float64(day))
 	}
 }
 

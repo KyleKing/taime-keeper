@@ -62,13 +62,17 @@ func (st *styles) ganttFace(r gantt.Run) lipgloss.Style {
 		face = s.Accent
 	case gantt.ClassAxis:
 		face = s.Hairline
-	case gantt.ClassDone, gantt.ClassEstimate, gantt.ClassForecastActive, gantt.ClassForecastWait,
+	case gantt.ClassDone, gantt.ClassEdge, gantt.ClassEstimate, gantt.ClassForecastActive, gantt.ClassForecastWait,
 		gantt.ClassUnestimated:
 		face = s.Muted
 	}
 
 	if r.Over {
 		face = s.Warning
+	}
+
+	if r.Now {
+		face = s.Accent
 	}
 
 	if r.Critical {

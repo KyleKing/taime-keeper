@@ -22,6 +22,7 @@ var fixedNow = time.Date(2026, 12, 14, 12, 0, 0, 0, time.UTC)
 
 type fixture struct {
 	st    *store.Store
+	src   tui.Source
 	model tea.Model
 	// fire delivers the refresh timer's message, as if refresh had passed.
 	fire func() tea.Msg
@@ -63,6 +64,7 @@ func open(t *testing.T, name string) *fixture {
 
 	proj := project.Context{Key: scenario.ProjectKey, Prefix: scenario.ProjectPrefix}
 	src := cli.NewSource(st, proj, "user:kyle", true)
+	f.src = src
 	f.model = tui.New(ctx, src, km, tui.Appearance{Dark: true, Profile: colorprofile.TrueColor},
 		tui.Options{Ticker: ticker})
 

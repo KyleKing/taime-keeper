@@ -64,6 +64,7 @@ type Model struct {
 	loc       *time.Location
 	sel       [tabCount]string
 	status    string
+	view      chartView
 	items     []item
 	goals     []goalNode
 	early     launch.Keys

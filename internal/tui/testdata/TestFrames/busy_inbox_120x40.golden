@@ -10,11 +10,11 @@ tk   Inbox  5    Goals  3    Work   Sessions   Log                         acme/
    analysis. Do we reuse the vendor's FTS stud…  │ Oldest                                                               
    rk-lig6   parked      2h    Thu 17            │ ↻ Rotate the ground station API token before the demo · 3h           
  ↻ Rotate the ground station API token before    │                                                                      
-   the demo                                      │                                   Dec 14       Dec 21        Dec 28  
+   the demo                                      │     12h36m/cell                   Dec 14       Dec 21        Dec 28  
    rk-paoo   fired       3h    ·                 │ ──────────────────────────────────|┊───────────|─────────────|───────
- ! Flight software                               │  >  Launch readiness  █▀▀██▀▀▀▀█▒▒█┊░░·░             ▲               
-   rk-m9u0   at risk     ·     Tue 15            │  >!   Flight software █▀▀██▀▀▀▀█▒▒█┊░·▲░                             
-                                                 │     Ground control    ▀▀▀▀▀▀▀█▀▀▀▀▀┊░                             ▲  
+ ! Flight software                               │  >  Launch readiness  ◂  ██    █▒▒██░░·░             ▲               
+   rk-m9u0   at risk     ·     Tue 15            │  >!   Flight software ◂  ██    █▒▒██░·▲░                             
+                                                 │     Ground control    ◂      █     █░                             ▲  
                                                  │ 3 goals · 0 late · 1 at risk · 20 open · ETA Wed 16 16:05            
                                                  │                                                                      
                                                  │                                                                      

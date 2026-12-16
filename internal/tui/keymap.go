@@ -6,10 +6,15 @@ import (
 
 // Actions the app adds to aragonite's shared vocabulary.
 const (
-	actionAnswer  = "answer"
-	actionPrevTab = "prev-tab"
-	actionSelect  = "select"
-	actionTab     = "tab"
+	actionAnswer       = "answer"
+	actionChartEarlier = "chart-earlier"
+	actionChartLater   = "chart-later"
+	actionChartReset   = "chart-reset"
+	actionChartZoomIn  = "chart-zoom-in"
+	actionChartZoomOut = "chart-zoom-out"
+	actionPrevTab      = "prev-tab"
+	actionSelect       = "select"
+	actionTab          = "tab"
 )
 
 const (
@@ -38,6 +43,11 @@ func toolBindings() []keys.Binding {
 		b(keys.GroupMove, keys.ActionSwitchPane, "next tab", "tab"),
 		b(keys.GroupMove, actionPrevTab, "previous tab", "shift+tab"),
 		b(keys.GroupMove, actionTab, "go to a tab", "1", "2", "3", "4", "5"),
+		b(keys.GroupView, actionChartZoomIn, "zoom the chart in", "+", "="),
+		b(keys.GroupView, actionChartZoomOut, "zoom the chart out", "_"),
+		b(keys.GroupView, actionChartEarlier, "scroll the chart earlier", "h", "left"),
+		b(keys.GroupView, actionChartLater, "scroll the chart later", "l", "right"),
+		b(keys.GroupView, actionChartReset, "fit the chart to the open work", "0"),
 		b(keys.GroupWrite, actionSelect, "open the item, or answer a question", keyEnter),
 		b(keys.GroupWrite, actionAnswer, "answer the selected question", "r"),
 	}

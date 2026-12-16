@@ -10,31 +10,31 @@ tk   Inbox  5    Goals  3    Work   Sessions   Log                         acme/
                                                  │           rk-wfdx, 7c1e4b52 feat/ascent-guidance rk-uur8             
                                                  │ Handoff   ·                                                          
                                                  │                                                                      
-                                                 │                                            Dec 14          Dec 21    
-                                                 │ ───────────────────────────────────────────|┊──────────────|─────────
-                                                 │ ▌>  Launch readiness        █▀▀▀██▀▀▀▀▀██▒▒█┊░░··░                 ▲ 
-                                                 │  >!   Flight software       █▀▀▀██▀▀▀▀▀██▒▒█┊░··▲░                   
-                                                 │         Ascent guidance lo…            ██▀▀▀┊                        
-                                                 │   ✓       Tune the PID gai…            █▄   ┊                        
-                                                 │           Hardware-in-the-…                 ┊                        
-                                                 │           Add control-surf…                 ┊                        
-                                                 │   ✓     UART driver for th…                 ┊                        
-                                                 │   ✓     Ring-buffer flight… █               ┊                        
-                                                 │         IMU drift compensa…                 ┊                        
-                                                 │         Abort sequencing s…                █┊                        
-                                                 │         Redundant flight c…                 ┊░                       
-                                                 │   ✓     Deadlock between t…     █▄          ┊                        
-                                                 │  >      Barometer offset c…            █▒▒▒▒┊····░                   
-                                                 │         Hardware watchdog …                 ┊                        
-                                                 │         Enable clippy peda…                 ┊                        
-                                                 │         NaN in quaternion …                 ┊                        
-                                                 │       Range safety review …                 ┊       ▲                
-                                                 │       Environmental test c…                 ┊░░·                     
-                                                 │       Fairing separation t…                 ┊                        
-                                                 │       Draft the pre-launch…                 ┊                        
+                                                 │     1h42m/cell                        Mon 14        Tue 15           
+                                                 │ ──────────────────────────────────────|──────┊──────|────────────────
+                                                 │ ▌>  Launch readiness        ◂▒▒▒▒▒▒▒▒▒▒▒▒▒████░░░░░░░░░░░░░░░·······▸
+                                                 │  >!   Flight software       ◂▒▒▒▒▒▒▒▒▒▒▒▒▒████░░░░░░░··············▲▸
+                                                 │         Ascent guidance lo… ◂                █░░                     
+                                                 │   ✓       Tune the PID gai…                  ┊                       
+                                                 │           Hardware-in-the-…                  █░                      
+                                                 │           Add control-surf…                  ┊░░                     
+                                                 │   ✓     UART driver for th…                  ┊                       
+                                                 │   ✓     Ring-buffer flight…                  ┊                       
+                                                 │         IMU drift compensa…                ███░                      
+                                                 │         Abort sequencing s…               ██▒▒░                      
+                                                 │         Redundant flight c…                  ┊░░░░░░░                
+                                                 │   ✓     Deadlock between t…                  ┊                       
+                                                 │  >      Barometer offset c… ◂▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒······················▸
+                                                 │         Hardware watchdog …                  █░                      
+                                                 │         Enable clippy peda…                  ░░                      
+                                                 │         NaN in quaternion …                 █▄                       
+                                                 │       Range safety review …                 █▒░░                    ▸
+                                                 │       Environmental test c…                  ┊      ░░░░░░░░░···     
+                                                 │       Fairing separation t…                  ░░░                     
+                                                 │       Draft the pre-launch…                █▀░░                      
                                                  │ Launch readiness · 4/17 done · ETA Wed 16 16:05                      
                                                  │                                                                      
                                                  │                                                                      
                                                  │                                                                      
                                                  │                                                                      
-? keys   j/k select   esc overview   tab next tab   : command   ctrl+l reload   q quit                                  
+? keys   j/k select   esc overview   +/_ zoom   h/l scroll   tab next tab   : command   ctrl+l reload   q quit          

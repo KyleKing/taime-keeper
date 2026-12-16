@@ -1,10 +1,10 @@
 tk   Inbox  5    Goals  3    Work   Sessions   Log                         acme/rocket  3 live  ETA Wed 16:05  1 at risk
 ─────────────────━━━━━━━━━──────────────────────────────────────────────────────────────────────────────────────────────
-   Launch readiness                              │                                   Dec 14       Dec 21        Dec 28  
+   Launch readiness                              │     12h36m/cell                   Dec 14       Dec 21        Dec 28  
    rk-7jtd   4/17   Wed 23  ETA Wed 16:05        │ ──────────────────────────────────|┊───────────|─────────────|───────
- ▲   Flight software                             │  >  Launch readiness  █▀▀██▀▀▀▀█▒▒█┊░░·░             ▲               
-     rk-m9u0   4/13   Tue 15  ETA Wed 16:05      │  >!   Flight software █▀▀██▀▀▀▀█▒▒█┊░·▲░                             
-   Ground control                                │     Ground control    ▀▀▀▀▀▀▀█▀▀▀▀▀┊░                             ▲  
+ ▲   Flight software                             │  >  Launch readiness  ◂  ██    █▒▒██░░·░             ▲               
+     rk-m9u0   4/13   Tue 15  ETA Wed 16:05      │  >!   Flight software ◂  ██    █▒▒██░·▲░                             
+   Ground control                                │     Ground control    ◂      █     █░                             ▲  
    rk-kpk5   3/10   Wed 30  ETA Tue 00:13        │ 3 goals · 0 late · 1 at risk · 20 open · ETA Wed 16 16:05            
                                                  │                                                                      
                                                  │                                                                      
@@ -37,4 +37,4 @@ tk   Inbox  5    Goals  3    Work   Sessions   Log                         acme/
                                                  │                                                                      
                                                  │                                                                      
                                                  │                                                                      
-? keys   j/k select   tab next tab   : command   ctrl+l reload   q quit                                                 
+? keys   j/k select   +/_ zoom   h/l scroll   tab next tab   : command   ctrl+l reload   q quit                         
