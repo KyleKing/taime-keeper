@@ -250,7 +250,7 @@ func TestSessions(t *testing.T) {
 	}
 
 	for range 3 {
-		if err := s.SessionToolCall(ctx, "s1"); err != nil {
+		if err := s.SessionToolCall(ctx, "s1", false); err != nil {
 			t.Fatal(err)
 		}
 	}

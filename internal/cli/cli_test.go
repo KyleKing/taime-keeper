@@ -279,6 +279,8 @@ func TestStopHook(t *testing.T) { //nolint:paralleltest // newHarness uses t.Set
 
 	h.stdin = `{"session_id":"sess-two"}`
 	h.ok("hook", "user-prompt")
+
+	h.stdin = `{"session_id":"sess-two","tool_name":"Edit"}`
 	h.ok("hook", "post-tool")
 	h.ok("hook", "post-tool")
 
@@ -334,6 +336,8 @@ func TestStopHook_NoPlan(t *testing.T) { //nolint:paralleltest // newHarness use
 	h.stdin = `{"session_id":"sess-three"}`
 	h.ok("hook", "user-prompt")
 
+	h.stdin = `{"session_id":"sess-three","tool_name":"Write"}`
+
 	for range 2 {
 		h.ok("hook", "post-tool")
 	}
@@ -387,4 +391,107 @@ func TestCoordinatorBetaDefects(t *testing.T) { //nolint:paralleltest // newHarn
 
 	help, _ := h.run("create", "-h") //nolint:errcheck // -h exits with a usage error by design
 	h.contains(help, "Usage: tk create", "-priority")
+}
+
+// coordinator starts a session holding one goal and returns the goal's id.
+func coordinator(t *testing.T) (*harness, string) {
+	t.Helper()
+
+	h := newHarness(t)
+	goal := strings.TrimSpace(h.ok("create", "Goal", "--active", "1h", "-q"))
+
+	h.stdin = `{"session_id":"coord","source":"startup"}`
+	h.ok("hook", "session-start")
+
+	return h, goal
+}
+
+func TestStopHook_IgnoresTurnsThatOnlyWaitOrRelay(t *testing.T) { //nolint:paralleltest // newHarness uses t.Setenv
+	h, _ := coordinator(t)
+	h.env["TK_STOP_MIN_TOOLS"] = "2"
+	h.stdin = `{"session_id":"coord"}`
+	h.ok("hook", "user-prompt")
+
+	for _, call := range []string{
+		`"tool_name":"Read"`,
+		`"tool_name":"Bash","tool_input":{"command":"sleep 60"}`,
+		`"tool_name":"Bash","tool_input":{"command":"gh pr view 3"}`,
+	} {
+		h.stdin = `{"session_id":"coord",` + call + `}`
+		h.ok("hook", "post-tool")
+	}
+
+	h.stdin = `{"session_id":"coord"}`
+	if out := h.ok("hook", "stop"); out != "" {
+		t.Errorf("blocked a turn with no edits: %s", out)
+	}
+
+	h.stdin = `{"session_id":"coord","tool_name":"Bash","tool_input":{"command":"git commit -m x"}}`
+	h.ok("hook", "post-tool")
+	h.stdin = `{"session_id":"coord","tool_name":"Edit"}`
+	h.ok("hook", "post-tool")
+
+	h.stdin = `{"session_id":"coord"}`
+	h.contains(h.ok("hook", "stop"), `"decision": "block"`, "2 edits or commits")
+}
+
+func TestAnswersNameWhoGaveThem(t *testing.T) { //nolint:paralleltest // newHarness uses t.Setenv
+	h, goal := coordinator(t)
+	h.ok("ask", goal, "Which", "DB?")
+	h.ok("ask", goal, "Which", "port?")
+	h.env["TK_ACTOR"] = "9f2c4a7e-1111-2222-3333-444455556666"
+	h.ok("answer", "1", "SQLite")
+	h.env["TK_ACTOR"] = "user:kyle"
+	h.ok("answer", "2", "8080")
+
+	h.stdin = `{"session_id":"sess-one"}`
+	out := h.ok("hook", "user-prompt")
+	h.contains(out, "A (from agent 9f2c4a7e): SQLite", "A (from the user): 8080")
+
+	if strings.Contains(out, "the user answered") {
+		t.Errorf("an agent's answer reads as the user's: %s", out)
+	}
+}
+
+func TestHooks_SessionKeepsItsProjectAfterCdIntoANestedRepository(t *testing.T) {
+	h, _ := coordinator(t)
+	h.env["TK_STOP_MIN_TOOLS"] = "1"
+	h.env["TK_STOP_NOPLAN_MIN_TOOLS"] = "1"
+	h.advance(time.Minute)
+	t.Setenv("TK_PROJECT", "nested/repo")
+
+	nested := t.TempDir()
+	h.stdin = `{"session_id":"coord","cwd":"` + nested + `"}`
+	h.ok("hook", "user-prompt")
+
+	h.stdin = `{"session_id":"coord","cwd":"` + nested + `","tool_name":"Edit"}`
+	h.ok("hook", "post-tool")
+
+	h.stdin = `{"session_id":"coord","cwd":"` + nested + `"}`
+	out := h.ok("hook", "stop")
+	h.contains(out, "recorded nothing in tk")
+
+	if strings.Contains(out, "no tk plan") {
+		t.Errorf("hook read the nested repository's empty plan: %s", out)
+	}
+}
+
+func TestStatus_FlagsClaimsHeldByFinishedWork(t *testing.T) { //nolint:paralleltest // newHarness uses t.Setenv
+	h, goal := coordinator(t)
+	h.env["TK_ACTOR"] = "worker"
+	h.ok("start", goal)
+
+	h.env["TK_ACTOR"] = "coord"
+	if out := h.ok("status"); strings.Contains(out, "stale claim") {
+		t.Errorf("fresh claim flagged: %s", out)
+	}
+
+	h.advance(time.Hour)
+	h.contains(h.ok("status"), "stale claim: no activity for 1h", "tk open "+goal)
+	h.contains(h.ok("status", "--json"), `"stale_claims"`)
+
+	h.stdin = `{"session_id":"worker"}`
+	h.ok("hook", "session-start")
+	h.ok("hook", "session-end")
+	h.contains(h.ok("status"), "stale claim: session ended")
 }

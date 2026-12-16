@@ -42,14 +42,17 @@ func cmdHook(ctx context.Context, a *app, args []string) error {
 		in.SessionID = a.actor
 	}
 
+	a.actor = in.SessionID
+
 	if in.Cwd != "" && in.Cwd != a.env.Dir {
 		a.proj = project.Detect(ctx, in.Cwd)
-		if p, err := a.st.EnsureProject(ctx, a.proj.Key, a.proj.Prefix, false); err == nil {
-			a.proj.Prefix = p.Prefix
-		}
 	}
 
-	a.actor = in.SessionID
+	a.keepSessionProject(ctx)
+
+	if p, err := a.st.EnsureProject(ctx, a.proj.Key, a.proj.Prefix, false); err == nil {
+		a.proj.Prefix = p.Prefix
+	}
 
 	handlers := map[string]func(context.Context, *hookInput) error{
 		"session-start": a.hookSessionStart,
@@ -69,6 +72,14 @@ func cmdHook(ctx context.Context, a *app, args []string) error {
 	}
 
 	return nil
+}
+
+// keepSessionProject pins a known session to the project it started in, so a
+// cd into a nested repository does not move its plan.
+func (a *app) keepSessionProject(ctx context.Context) {
+	if sess, err := a.st.GetSession(ctx, a.actor); err == nil && sess.Project != "" {
+		a.proj.Key, a.proj.Prefix = sess.Project, project.DefaultPrefix(sess.Project)
+	}
 }
 
 func (a *app) emitContext(event, text string) error {
@@ -136,6 +147,16 @@ func (a *app) hookUserPrompt(ctx context.Context, _ *hookInput) error {
 	return a.emitContext("UserPromptSubmit", a.deliverAnswers(ctx))
 }
 
+// answerer names who gave an answer, so an agent's own `tk answer` does not
+// read as user input.
+func answerer(by string) string {
+	if by == "user" || strings.HasPrefix(by, "user:") {
+		return "the user"
+	}
+
+	return "agent " + shortActor(by)
+}
+
 // deliverAnswers renders answered questions this session should see and marks
 // them delivered: its own, and orphans whose asker is no longer live.
 func (a *app) deliverAnswers(ctx context.Context) string {
@@ -159,10 +180,11 @@ func (a *app) deliverAnswers(ctx context.Context) string {
 		}
 
 		if b.Len() == 0 {
-			b.WriteString("taime-keeper: the user answered queued questions:\n")
+			b.WriteString("taime-keeper: answers to queued questions:\n")
 		}
 
-		fmt.Fprintf(&b, "- #%d %s Q: %s\n  A: %s\n", q.ID, q.IssueID, q.Question, q.Answer)
+		fmt.Fprintf(&b, "- #%d %s Q: %s\n  A (from %s): %s\n", q.ID, q.IssueID, q.Question, answerer(q.AnsweredBy),
+			q.Answer)
 		ids = append(ids, q.ID)
 	}
 
@@ -200,7 +222,7 @@ func (a *app) hookPostTool(ctx context.Context, in *hookInput) error {
 		return err
 	}
 
-	if err := a.st.SessionToolCall(ctx, a.actor); err != nil {
+	if err := a.st.SessionToolCall(ctx, a.actor, changesWork(in)); err != nil {
 		return err //nolint:wrapcheck // store errors carry context
 	}
 
@@ -221,6 +243,24 @@ func (a *app) hookPostTool(ctx context.Context, in *hookInput) error {
 	}
 
 	return a.emitContext("PostToolUse", strings.Join(notes, "\n"))
+}
+
+var (
+	editTools = map[string]bool{"Edit": true, "MultiEdit": true, "NotebookEdit": true, "Write": true}
+	workRE    = regexp.MustCompile(`\b(?:git|jj)\s+(?:commit|push|merge|rebase|describe)\b|\bjj\s+git\s+push\b|` +
+		`\bgh\s+pr\s+(?:create|edit|merge|ready)\b`)
+)
+
+// changesWork reports whether a tool call edited files or touched commits or
+// PRs, as opposed to reading, waiting, or relaying.
+func changesWork(in *hookInput) bool {
+	if editTools[in.ToolName] {
+		return true
+	}
+
+	cmd := string(in.ToolInput)
+
+	return in.ToolName == "Bash" && (workRE.MatchString(cmd) || prCreateRE.MatchString(cmd))
 }
 
 func (a *app) autoLink(ctx context.Context, kind, url string) string {
@@ -272,11 +312,11 @@ func uniq(v []string) []string {
 	return out
 }
 
-// stopMinTools is how many tool calls a turn needs before the Stop hook
+// stopMinTools is how many work calls (edits, commits, PRs) a turn needs before the Stop hook
 // expects the plan to have been touched.
 const stopMinTools = 5
 
-// stopNoPlanMinTools is how many tool calls a turn in a project with no open
+// stopNoPlanMinTools is how many work calls a turn in a project with no open
 // plan needs before the Stop hook asks for the work to be recorded. Higher
 // than stopMinTools so quick one-off tasks are left alone.
 const stopNoPlanMinTools = 10
@@ -292,7 +332,7 @@ func envInt(getenv func(string) string, key string, def int) int {
 // noPlanReason asks a session that did substantial work with no plan to
 // record it, so planless sessions still show up in tk status and history.
 func (a *app) noPlanReason(ctx context.Context, sess *store.Session, minTools int) string {
-	if sess.ToolCalls < minTools {
+	if sess.WorkCalls < minTools {
 		return ""
 	}
 
@@ -301,11 +341,11 @@ func (a *app) noPlanReason(ctx context.Context, sess *store.Session, minTools in
 		return ""
 	}
 
-	return fmt.Sprintf("taime-keeper: this turn made %d tool calls with no tk plan for this project. Before "+
+	return fmt.Sprintf("taime-keeper: this turn made %d edits or commits with no tk plan for this project. Before "+
 		"stopping, record the work so the user can see it: create a goal per deliverable with an estimate "+
 		"(tk create \"...\" --active <m> --basis \"...\" -q), close finished ones (tk close <id> --reason \"...\"), "+
 		"link any PR (tk link <id> <url>), and leave remaining work open. Set TK_STOP_HOOK=off to disable.",
-		sess.ToolCalls)
+		sess.WorkCalls)
 }
 
 func (a *app) hookStop(ctx context.Context, in *hookInput) error {
@@ -344,7 +384,7 @@ func (a *app) stopReason(ctx context.Context, sess *store.Session, minTools int)
 		Project: a.proj.Key, Assignee: a.actor, Statuses: []store.Status{store.StatusInProgress},
 	})
 
-	if sess.ToolCalls >= minTools {
+	if sess.WorkCalls >= minTools {
 		n, err := a.st.CountEventsSince(ctx, a.actor, *sess.LastPromptAt)
 		if err == nil && n == 0 {
 			ids := make([]string, 0, len(mine))
@@ -352,11 +392,11 @@ func (a *app) stopReason(ctx context.Context, sess *store.Session, minTools int)
 				ids = append(ids, mine[k].ID)
 			}
 
-			return fmt.Sprintf("taime-keeper: this turn made %d tool calls but recorded nothing in tk. Before "+
+			return fmt.Sprintf("taime-keeper: this turn made %d edits or commits but recorded nothing in tk. Before "+
 				"stopping, update the plan: close finished work (tk close <id> --reason ...), park work that waits "+
 				"(tk wait <id> --on review|ci|human), log progress (tk comment <id> ...), or file discovered work "+
 				"(tk create ... --parent <id>). Your in-progress issues: %s. Set TK_STOP_HOOK=off to disable.",
-				sess.ToolCalls, strings.Join(ids, ", "))
+				sess.WorkCalls, strings.Join(ids, ", "))
 		}
 	}
 

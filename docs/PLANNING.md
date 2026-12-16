@@ -114,8 +114,8 @@ mode for automatic transitions.
    (sys-guardian style) instead of counting live sessions; record waits on
    `resource` when the machine is saturated.
 5. **Claims**: compare-and-swap on `start` so two sessions cannot take the
-   same issue; stale-claim detection for sessions idle with work in progress
-   (already shown by `tk sessions`).
+   same issue. `tk status` already flags claims whose holder ended or went idle,
+   but nothing releases them.
 6. **Interop**: `tk import` for beads JSONL and Claude Code Tasks; optional
    GitHub Issues or Linear sync for milestones.
 7. **Publishing**: `tk status --format md|html` for a Claude artifact or

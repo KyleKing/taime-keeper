@@ -217,6 +217,7 @@ CREATE TABLE IF NOT EXISTS sessions (
   last_seen       TEXT NOT NULL,
   last_prompt_at  TEXT,
   tool_calls      INTEGER NOT NULL DEFAULT 0,
+  work_calls      INTEGER NOT NULL DEFAULT 0,
   ended_at        TEXT
 );
 `
@@ -226,11 +227,35 @@ func (s *Store) migrate(ctx context.Context) error {
 		return fmt.Errorf("migrating schema: %w", err)
 	}
 
+	if err := s.addColumn(ctx, "sessions", "work_calls", "INTEGER NOT NULL DEFAULT 0"); err != nil {
+		return err
+	}
+
 	_, err := s.db.ExecContext(ctx,
 		`INSERT INTO meta(key, value) VALUES ('schema_version', ?)
 		 ON CONFLICT(key) DO UPDATE SET value = excluded.value`, strconv.Itoa(schemaVersion))
 	if err != nil {
 		return fmt.Errorf("recording schema version: %w", err)
+	}
+
+	return nil
+}
+
+// addColumn adds a column that databases created before it lack.
+func (s *Store) addColumn(ctx context.Context, table, column, definition string) error {
+	var n int
+
+	err := s.db.QueryRowContext(ctx, `SELECT count(*) FROM pragma_table_info(?) WHERE name = ?`, table, column).Scan(&n)
+	if err != nil {
+		return fmt.Errorf("reading %s columns: %w", table, err)
+	}
+
+	if n > 0 {
+		return nil
+	}
+
+	if _, err := s.db.ExecContext(ctx, "ALTER TABLE "+table+" ADD COLUMN "+column+" "+definition); err != nil {
+		return fmt.Errorf("adding %s.%s: %w", table, column, err)
 	}
 
 	return nil

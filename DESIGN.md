@@ -33,7 +33,7 @@ Based on beads, ported to SQLite (beads itself now runs on Dolt).
 | `labels`, `comments`, `links` | annotations; links are typed (`pr`, `ci`, `artifact`, `commit`, `doc`) |
 | `events` | append-only audit log (see below) |
 | `questions` | async question queue with delivery tracking |
-| `sessions` | hook-observed agent sessions: worktree, branch, last seen, tool calls this turn |
+| `sessions` | hook-observed agent sessions: worktree, branch, last seen, tool and work calls this turn |
 
 Types are `milestone`, `goal`, `checkpoint`, `bug`, `chore` (`task`,
 `feature`, and `epic` are accepted as aliases). Statuses are `open`,

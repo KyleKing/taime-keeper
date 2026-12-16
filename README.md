@@ -24,12 +24,11 @@ questions.
 ## Install
 
 ```bash
-go install github.com/kyleking/taime-keeper/cmd/tk@latest
+brew install --cask kyleking/tap/taime-keeper
 ```
 
 Or download a binary from the
-[releases](https://github.com/kyleking/taime-keeper/releases), or
-`brew install --cask kyleking/tap/taime-keeper` once a release is cut.
+[releases](https://github.com/kyleking/taime-keeper/releases).
 
 ### Claude Code plugin (hooks + skill)
 
@@ -63,8 +62,8 @@ a project's `.claude/settings.json`) and copy
 | --- | --- |
 | `SessionStart` | Registers the session (worktree, branch). Injects a briefing: the working rules plus current status, scoped to the project. Exports `TK_ACTOR` so the agent's `tk` commands are attributed to the session. Records a forecast snapshot. |
 | `UserPromptSubmit` | Starts a turn and delivers answers to queued questions. |
-| `PostToolUse` | Heartbeat and tool counter. After `gh pr create` (or an artifact publish), links the URL to the session's in-progress issue and suggests `tk wait --on review`. Delivers answers mid-turn. |
-| `Stop` | If the turn made several tool calls (`TK_STOP_MIN_TOOLS`, default 5) and recorded nothing in tk, blocks once and asks the agent to update the plan. `TK_STOP_NUDGE=1` also nudges a session holding nothing toward ready work. `TK_STOP_HOOK=off` disables it. |
+| `PostToolUse` | Heartbeat, tool counter, and a work counter for edits, commits, and PR changes. After `gh pr create` (or an artifact publish), links the URL to the session's in-progress issue and suggests `tk wait --on review`. Delivers answers mid-turn. |
+| `Stop` | If the turn made several edits, commits, or PR changes (`TK_STOP_MIN_TOOLS`, default 5) and recorded nothing in tk, blocks once and asks the agent to update the plan. `TK_STOP_NUDGE=1` also nudges a session holding nothing toward ready work. `TK_STOP_HOOK=off` disables it. |
 | `SessionEnd` | Marks the session ended. |
 
 ## Quick start

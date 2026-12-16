@@ -98,7 +98,7 @@ them as parallel slots by the distinct checkouts holding in-progress work.
 
 Before you stop after real work: close what is done, park what waits, file
 what you discovered, and note anything partial. The Stop hook reminds you if
-a turn with several tool calls recorded nothing (set `TK_STOP_HOOK=off` to
+a turn with several edits or commits recorded nothing (set `TK_STOP_HOOK=off` to
 disable it for a session).
 
 ## Reference

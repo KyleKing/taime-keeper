@@ -14,18 +14,20 @@ import (
 // report is everything tk status shows, computed once for text, JSON, the
 // SessionStart briefing, and forecast snapshots.
 type report struct {
-	Generated  time.Time      `json:"generated"`
-	Forecast   *plan.Forecast `json:"forecast"`
-	Counts     map[string]int `json:"counts"`
-	graph      *plan.Graph
-	Project    string           `json:"project"`
-	Milestones []plan.Progress  `json:"milestones"`
-	InProgress []store.Issue    `json:"in_progress"`
-	Waiting    []store.Issue    `json:"waiting"`
-	Ready      []store.Issue    `json:"ready"`
-	Blocked    []store.Issue    `json:"blocked"`
-	Questions  []store.Question `json:"open_questions"`
-	Sessions   []store.Session  `json:"live_sessions"`
+	Generated time.Time      `json:"generated"`
+	Forecast  *plan.Forecast `json:"forecast"`
+	Counts    map[string]int `json:"counts"`
+	// StaleClaims maps an in-progress issue to why its holder looks gone.
+	StaleClaims map[string]string `json:"stale_claims,omitempty"`
+	graph       *plan.Graph
+	Project     string           `json:"project"`
+	Milestones  []plan.Progress  `json:"milestones"`
+	InProgress  []store.Issue    `json:"in_progress"`
+	Waiting     []store.Issue    `json:"waiting"`
+	Ready       []store.Issue    `json:"ready"`
+	Blocked     []store.Issue    `json:"blocked"`
+	Questions   []store.Question `json:"open_questions"`
+	Sessions    []store.Session  `json:"live_sessions"`
 }
 
 // liveWindow is how recently a session must have been seen to count as a
@@ -46,6 +48,64 @@ func claimHolders(issues []store.Issue) int {
 	}
 
 	return len(held)
+}
+
+// staleClaims finds in-progress issues whose holder has not touched tk within
+// liveWindow, or whose session ended. A claim never expires on its own, so
+// this is the only sign that a finished agent still holds one.
+func (a *app) staleClaims(ctx context.Context, held []store.Issue) map[string]string {
+	now := a.now()
+	byHolder := map[string]string{}
+	stale := map[string]string{}
+
+	for k := range held {
+		i := &held[k]
+		if i.Assignee == a.actor {
+			continue
+		}
+
+		why, seen := byHolder[i.Assignee]
+		if !seen {
+			why = a.holderIdle(ctx, i, now)
+			byHolder[i.Assignee] = why
+		}
+
+		if why != "" {
+			stale[i.ID] = why
+		}
+	}
+
+	return stale
+}
+
+func (a *app) holderIdle(ctx context.Context, i *store.Issue, now time.Time) string {
+	last, _ := a.st.LastEventAt(ctx, i.Assignee) //nolint:errcheck // an unreadable log reads as no activity
+
+	if sess, err := a.st.GetSession(ctx, i.Assignee); err == nil {
+		if sess.EndedAt != nil {
+			return "session ended " + plan.Ago(now, *sess.EndedAt) + " ago"
+		}
+
+		last = latest(last, sess.LastSeen)
+	}
+
+	if last.IsZero() {
+		last = i.StateSince
+	}
+
+	if now.Sub(last) < liveWindow {
+		return ""
+	}
+
+	return "no activity for " + plan.Ago(now, last)
+}
+
+func latest(a, b time.Time) time.Time {
+	if b.After(a) {
+		return b
+	}
+
+	return a
 }
 
 func (a *app) report(ctx context.Context, slots int) (*report, error) {
@@ -91,6 +151,7 @@ func (a *app) report(ctx context.Context, slots int) (*report, error) {
 		}
 	}
 
+	r.StaleClaims = a.staleClaims(ctx, r.InProgress)
 	r.Ready, r.Blocked = g.Ready(), g.BlockedIssues()
 	r.Counts["ready"], r.Counts["blocked"] = len(r.Ready), len(r.Blocked)
 
@@ -154,7 +215,12 @@ func (a *app) statusText(r *report, n int) string {
 			where = i.Worktree
 		}
 
-		return strings.TrimSpace("by " + shortActor(i.Assignee) + " in " + where)
+		line := strings.TrimSpace("by " + shortActor(i.Assignee) + " in " + where)
+		if why := r.StaleClaims[i.ID]; why != "" {
+			line += " · stale claim: " + why + "; tk open " + i.ID + " to release"
+		}
+
+		return line
 	})
 	a.section(&b, "Waiting", r.Waiting, n, func(i *store.Issue) string {
 		return fmt.Sprintf("on %s for %s", i.WaitOn, plan.Ago(r.Generated, i.StateSince))
