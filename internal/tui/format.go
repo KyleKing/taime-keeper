@@ -1,0 +1,85 @@
+package tui
+
+import (
+	"fmt"
+	"strings"
+	"time"
+
+	"github.com/kyleking/taime-keeper/internal/store"
+)
+
+// missing stands where a fact has no value yet, so a row keeps its columns when data lands.
+const missing = "·"
+
+const (
+	hoursPerDay = 24
+	etaWeek     = 6 * hoursPerDay * time.Hour
+)
+
+func ago(now, t time.Time) string {
+	d := max(now.Sub(t), 0)
+
+	switch {
+	case d < time.Minute:
+		return "now"
+	case d < time.Hour:
+		return fmt.Sprintf("%dm", int(d.Minutes()))
+	case d < 2*hoursPerDay*time.Hour:
+		return fmt.Sprintf("%dh", int(d.Hours()))
+	default:
+		return fmt.Sprintf("%dd", int(d.Hours()/hoursPerDay))
+	}
+}
+
+// dueLabel names a YYYY-MM-DD due day, or missing.
+func dueLabel(due string) string {
+	d, err := time.Parse(time.DateOnly, due)
+	if err != nil {
+		return missing
+	}
+
+	return d.Format("Mon 02")
+}
+
+func etaLabel(now, eta time.Time, loc *time.Location) string {
+	if eta.IsZero() {
+		return missing
+	}
+
+	if eta.Sub(now) < etaWeek {
+		return eta.In(loc).Format("Mon 15:04")
+	}
+
+	return eta.In(loc).Format("Mon Jan 2")
+}
+
+// shortActor shortens a session id to what `tk status` shows.
+func shortActor(s string) string {
+	if strings.HasPrefix(s, "user:") || len(s) <= 12 {
+		return s
+	}
+
+	return s[:8]
+}
+
+// holder names who holds an issue: the session, and the branch or worktree it works in.
+func holder(i *store.Issue) string {
+	if i.Assignee == "" {
+		return missing
+	}
+
+	where := i.Branch
+	if where == "" {
+		where = i.Worktree
+	}
+
+	return strings.TrimSpace(shortActor(i.Assignee) + " " + where)
+}
+
+func orMissing(s string) string {
+	if s == "" {
+		return missing
+	}
+
+	return s
+}

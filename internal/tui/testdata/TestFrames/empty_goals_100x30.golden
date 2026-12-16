@@ -1,0 +1,30 @@
+tk   Inbox   Goals   Work   Sessions   Log                            acme/rocket  0 live  0 at risk
+─────────────━━━━━──────────────────────────────────────────────────────────────────────────────────
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                          ╭─ No goals ───────────────────────────────────╮                          
+                          │ Agents add them with tk create -t milestone. │                          
+                          │                                              │                          
+                          │ 1 inbox  q quit                              │                          
+                          ╰──────────────────────────────────────────────╯                          
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+? keys   j/k select   tab next tab   : command   ctrl+l reload   q quit                             

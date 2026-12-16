@@ -1,0 +1,40 @@
+tk   Inbox  5    Goals  3    Work   Sessions   Log                         acme/rocket  3 live  ETA Wed 16:05  1 at risk
+─────────────────━━━━━━━━━──────────────────────────────────────────────────────────────────────────────────────────────
+   Launch readiness                              │ rk-7jtd Launch readiness                                             
+   rk-7jtd   4/17   Wed 23  ETA Wed 16:05        │ Due       Wed 23                                                     
+ ▲   Flight software                             │ ETA       Wed 16:05                                                  
+     rk-m9u0   4/13   Tue 15  ETA Wed 16:05      │ Risk      on track                                                   
+   Ground control                                │ Progress  4 of 17 done                                               
+   rk-kpk5   3/10   Wed 30  ETA Tue 00:13        │ Critical  on the critical path                                       
+                                                 │ Held by   5a8e1c97 fix/quat-nan rk-pd2u, 0b9f2a6d fix/imu-drift      
+                                                 │           rk-wfdx, 7c1e4b52 feat/ascent-guidance rk-uur8             
+                                                 │ Handoff   ·                                                          
+                                                 │                                                                      
+                                                 │                                            Dec 14          Dec 21    
+                                                 │ ───────────────────────────────────────────|┊──────────────|─────────
+                                                 │ ▌>  Launch readiness        █▀▀▀██▀▀▀▀▀██▒▒█┊░░··░                 ▲ 
+                                                 │  >!   Flight software       █▀▀▀██▀▀▀▀▀██▒▒█┊░··▲░                   
+                                                 │         Ascent guidance lo…            ██▀▀▀┊                        
+                                                 │   ✓       Tune the PID gai…            █▄   ┊                        
+                                                 │           Hardware-in-the-…                 ┊                        
+                                                 │           Add control-surf…                 ┊                        
+                                                 │   ✓     UART driver for th…                 ┊                        
+                                                 │   ✓     Ring-buffer flight… █               ┊                        
+                                                 │         IMU drift compensa…                 ┊                        
+                                                 │         Abort sequencing s…                █┊                        
+                                                 │         Redundant flight c…                 ┊░                       
+                                                 │   ✓     Deadlock between t…     █▄          ┊                        
+                                                 │  >      Barometer offset c…            █▒▒▒▒┊····░                   
+                                                 │         Hardware watchdog …                 ┊                        
+                                                 │         Enable clippy peda…                 ┊                        
+                                                 │         NaN in quaternion …                 ┊                        
+                                                 │       Range safety review …                 ┊       ▲                
+                                                 │       Environmental test c…                 ┊░░·                     
+                                                 │       Fairing separation t…                 ┊                        
+                                                 │       Draft the pre-launch…                 ┊                        
+                                                 │ Launch readiness · 4/17 done · ETA Wed 16 16:05                      
+                                                 │                                                                      
+                                                 │                                                                      
+                                                 │                                                                      
+                                                 │                                                                      
+? keys   j/k select   esc overview   tab next tab   : command   ctrl+l reload   q quit                                  

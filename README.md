@@ -20,7 +20,8 @@ the agent estimates relative to similar closed work, and tk calibrates.
 [docs/PLANNING.md](docs/PLANNING.md) has the comparison, roadmap, and open
 questions.
 
-> Status: MVP. CLI, hooks, and skill only. A TUI is planned next.
+> Status: MVP. CLI, hooks, and skill, plus a TUI (bare `tk` in a terminal)
+> where you answer queued questions and see which goals land on time.
 
 ## Install
 
@@ -121,7 +122,8 @@ before or after arguments, and most commands accept `--json`.
 `$TK_DB`, else `$XDG_DATA_HOME/taime-keeper/tk.db`, else
 `~/.local/share/taime-keeper/tk.db`. Projects are keyed by the normalized
 `origin` URL, so SSH and HTTPS clones and every worktree share a plan.
-`TK_PROJECT` overrides the key. `tk export` writes JSONL for backup.
+`TK_PROJECT` overrides the key. `TK_OFFLINE=1` skips every GitHub query
+(status, session start, and the TUI). `tk export` writes JSONL for backup.
 
 ## Development
 

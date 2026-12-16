@@ -76,6 +76,20 @@ func (g *Graph) OpenBlockers(id string) []string {
 	return out
 }
 
+// Blocking answers the unfinished issues that id directly blocks.
+func (g *Graph) Blocking(id string) []string {
+	var out []string
+
+	for k := range g.Issues {
+		i := &g.Issues[k]
+		if i.Status != store.StatusClosed && slices.Contains(g.blockers[i.ID], id) {
+			out = append(out, i.ID)
+		}
+	}
+
+	return out
+}
+
 // Blocked reports whether id has an open blocker, itself or through any
 // ancestor: a blocked milestone blocks the goals under it, as in beads.
 func (g *Graph) Blocked(id string) bool {

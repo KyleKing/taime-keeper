@@ -44,7 +44,7 @@ const (
 	glyphNow            = '┊'
 	glyphOverrun        = '▄'
 	glyphSelected       = '▌'
-	glyphTick           = '┬'
+	glyphTick           = '|' // framecheck reads ┬ as a tee that joins nothing; restore ┬ once it accepts ruler ticks
 	glyphWait           = '▒'
 )
 

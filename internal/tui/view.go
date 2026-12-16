@@ -1,0 +1,282 @@
+package tui
+
+import (
+	"fmt"
+	"strconv"
+	"strings"
+
+	tea "charm.land/bubbletea/v2"
+	"github.com/kyleking/aragonite/tui/coach"
+	"github.com/kyleking/aragonite/tui/empty"
+	"github.com/kyleking/aragonite/tui/frame"
+	"github.com/kyleking/aragonite/tui/keyhint"
+	"github.com/kyleking/aragonite/tui/split"
+
+	"github.com/kyleking/taime-keeper/internal/report"
+	"github.com/kyleking/taime-keeper/internal/tui/gantt"
+)
+
+const (
+	minWidth  = 60
+	minHeight = 14
+)
+
+// listSpec places the reading pane beside the list from 100 columns, and beneath it once opened below that.
+var listSpec = split.Spec{
+	SideMin: sideMin, MainMax: listMax, MinWidth: minWidth, MinHeight: minHeight,
+	BelowPercent: belowPercent, Pad: rulePad,
+}
+
+const (
+	sideMin      = 100
+	listMax      = 48
+	belowPercent = 50
+	rulePad      = 1
+	ruleCells    = 1
+	ruleSides    = 2
+	ownerRepo    = 2
+)
+
+type geometry struct {
+	place   split.Placement
+	mainW   int
+	mainH   int
+	detailW int
+	rows    int
+}
+
+func (m *Model) geometry() geometry {
+	rows := frame.Rows(frame.Frame{Strip: true}, m.height)
+	p := listSpec.Place(m.width, rows, m.open)
+	g := geometry{place: p, rows: rows, mainW: listSpec.MainWidth(p, m.width), detailW: m.width}
+
+	switch p {
+	case split.Side:
+		g.mainH, g.detailW = rows, m.width-g.mainW-ruleCells-ruleSides*rulePad
+	case split.Below:
+		g.mainH = rows - listSpec.DetailHeight(p, rows)
+	case split.None:
+		g.mainH = rows
+	}
+
+	return g
+}
+
+// settle scrolls each list so its cursor row is on screen, after anything that moved it or resized the screen.
+func (m *Model) settle() {
+	if m.snap == nil || m.width == 0 {
+		return
+	}
+
+	g := m.geometry()
+
+	for _, t := range []tabID{tabInbox, tabGoals} {
+		rows := m.rows(t)
+		m.off[t] = reveal(rows, m.idx[t], m.off[t], g.mainW, g.mainH)
+
+		if m.sel[t] == "" {
+			m.off[t] = max(min(m.off[t], len(rows)-1), 0)
+		}
+	}
+}
+
+// View draws the screen.
+func (m *Model) View() tea.View {
+	v := tea.NewView(m.render())
+	v.AltScreen = true
+
+	return v
+}
+
+func (m *Model) render() string {
+	switch {
+	case m.width == 0:
+		return ""
+	case m.width < minWidth || m.height < minHeight:
+		return fmt.Sprintf("the terminal is too small: %dx%d is the minimum", minWidth, minHeight)
+	}
+
+	f := frame.Frame{
+		Title: "tk", Strip: true, Facts: m.facts(), Tabs: m.tabs(), Hints: m.hints(), Status: m.status,
+	}
+	f.Body = m.body(frame.Rows(f, m.height))
+
+	lines := strings.Split(frame.Render(m.st.skin, f, m.width, m.height), "\n")
+	lines = m.pal.Over(lines, m.width)
+
+	if m.welcome.Showing() {
+		if coach.WelcomeFits(m.width, m.height) {
+			lines = m.welcome.Over(m.st.skin, lines, m.width, m.height)
+		} else {
+			lines[len(lines)-1] = frame.Lit(m.welcome.Line(m.st.skin, m.width-1), m.width, m.st.skin.Panel)
+		}
+	}
+
+	return strings.Join(lines, "\n")
+}
+
+func (m *Model) tabs() []frame.Tab {
+	tabs := make([]frame.Tab, 0, tabCount)
+	inbox, alert := m.inboxChip()
+
+	for t := range tabCount {
+		tab := frame.Tab{Label: tabNames[t], Active: t == m.tab}
+
+		switch {
+		case m.snap == nil:
+		case t == tabInbox && inbox > 0:
+			tab.Count, tab.Alert = strconv.Itoa(inbox), alert
+		case t == tabGoals && len(m.goals) > 0:
+			tab.Count = strconv.Itoa(len(m.goals))
+		}
+
+		tabs = append(tabs, tab)
+	}
+
+	return tabs
+}
+
+func (m *Model) facts() []frame.Fact {
+	if m.snap == nil {
+		return nil
+	}
+
+	r := m.snap.Report
+	out := []frame.Fact{{Text: projectName(r.Project)}, {Text: fmt.Sprintf("%d live", liveSessions(r))}}
+
+	if r.Forecast.Open > 0 {
+		out = append(out, frame.Fact{Text: "ETA " + etaLabel(r.Generated, r.Forecast.ETA, m.loc), Tone: frame.Accent})
+	}
+
+	tone := frame.Muted
+	if len(r.AtRisk) > 0 {
+		tone = frame.Warning
+	}
+
+	return append(out, frame.Fact{Text: fmt.Sprintf("%d at risk", len(r.AtRisk)), Tone: tone})
+}
+
+// projectName is the last two segments of a project key: owner/repo.
+func projectName(key string) string {
+	parts := strings.Split(strings.TrimSuffix(key, "/"), "/")
+
+	return strings.Join(parts[max(len(parts)-ownerRepo, 0):], "/")
+}
+
+func liveSessions(r *report.Report) int {
+	live := 0
+
+	for k := range r.Sessions {
+		if r.Sessions[k].EndedAt == nil {
+			live++
+		}
+	}
+
+	return live
+}
+
+func (m *Model) body(rows int) []string {
+	switch {
+	case m.snap == nil && m.loadErr:
+		return m.card(empty.Empty{Title: "Cannot read the plan", Why: m.status}, rows)
+	case m.snap == nil:
+		return m.card(empty.Empty{Title: "Loading", Why: "Reading the plan."}, rows)
+	case m.tab == tabInbox && len(m.items) == 0:
+		return m.card(empty.Empty{
+			Title: "Nothing needs you", Why: "No questions, waits, fired follow-ups, or goals at risk.",
+			Hints: []keyhint.Hint{{Key: "2", What: "goals"}, {Key: "q", What: whatQuit}},
+		}, rows)
+	case m.tab == tabGoals && len(m.goals) == 0:
+		return m.card(empty.Empty{
+			Title: "No goals", Why: "Agents add them with tk create -t milestone.",
+			Hints: []keyhint.Hint{{Key: "1", What: "inbox"}, {Key: "q", What: whatQuit}},
+		}, rows)
+	case m.tab > tabGoals:
+		return m.card(empty.Empty{
+			Title: tabNames[m.tab], Why: "Coming next.",
+			Hints: []keyhint.Hint{{Key: "1", What: "inbox"}, {Key: "2", What: "goals"}, {Key: "q", What: whatQuit}},
+		}, rows)
+	}
+
+	g := m.geometry()
+	if m.answer != nil && g.place != split.Side {
+		return m.pane(split.None, m.width, rows)
+	}
+
+	sel := m.sel[m.tab]
+	list := func(w, h int) []string { return m.renderList(m.rows(m.tab), sel, m.off[m.tab], w, h) }
+	pane := func(w, h int) []string { return m.pane(g.place, w, h) }
+
+	return listSpec.Render(g.place, m.st.split(), m.width, rows, list, pane)
+}
+
+func (m *Model) card(e empty.Empty, rows int) []string {
+	return empty.Card(m.st.skin, e, m.width, rows)
+}
+
+// pane is the reading pane: the overview with nothing selected, else the selected item.
+func (m *Model) pane(p split.Placement, w, h int) []string {
+	var out []string
+
+	if p == split.Below {
+		out = append(out, m.st.skin.Rule("detail", "", w))
+	}
+
+	room := h - len(out)
+
+	switch m.tab { //nolint:exhaustive // the other tabs have no pane
+	case tabInbox:
+		out = append(out, m.inboxPane(w, room)...)
+	case tabGoals:
+		out = append(out, m.goalsPane(w, room)...)
+	}
+
+	return out
+}
+
+func (m *Model) goalsPane(w, h int) []string {
+	if g := m.selectedGoal(); g != nil {
+		return m.goalDetail(&g.goal, w, h)
+	}
+
+	return m.renderChart(gantt.Overview(m.ganttInput()), w, h)
+}
+
+func (m *Model) inboxPane(w, h int) []string {
+	it := m.selectedItem()
+	if it == nil {
+		return m.inboxOverview(w, h)
+	}
+
+	if m.answer != nil && m.answer.itemID == it.id {
+		box := m.answerBox(w)
+
+		return append(m.inboxDetail(it, w, h-len(box)), box...)
+	}
+
+	out := m.inboxDetail(it, w, h)
+
+	if it.issue != nil && h-len(out) > chartMin {
+		out = append(append(out, ""), m.renderChart(gantt.Selected(m.ganttInput(), it.issue.ID), w, h-len(out)-1)...)
+	}
+
+	return out
+}
+
+const chartMin = 4
+
+const whatQuit = "quit"
+
+func (m *Model) answerBox(w int) []string {
+	a := m.answer
+	inner := w - 2 - 2 //nolint:mnd // the card's border and padding
+
+	body := strings.Split(a.field.View(inner), "\n")
+	out := m.renderCard("your answer", a.field.Badge(), body, w)
+
+	if msg, _ := a.field.Status(); msg != "" {
+		out = append(out, m.st.skin.Warning.Render(msg))
+	}
+
+	return out
+}

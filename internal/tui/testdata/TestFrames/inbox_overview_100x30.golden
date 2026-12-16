@@ -1,0 +1,30 @@
+tk   Inbox  12    Goals  1    Work   Sessions   Log    acme/rocket  2 live  ETA Mon 18:27  0 at risk
+─────━━━━━━━━━━─────────────────────────────────────────────────────────────────────────────────────
+ ? Does the pilot include the console seats or   │ ── Needs you 12 ─────────────────────────────────
+   only API access?                              │                                                  
+   ·         asked       5m    ·                 │ ? questions    ████████████████████████ 10       
+ ? Should a 4xx from the customer's webhook      │ ▒ wait on you  ░░░░░░░░░░░░░░░░░░░░░░░░  0       
+   stop retries, or retry with backoff for a d…  │ ↻ follow-ups   █████░░░░░░░░░░░░░░░░░░░  2       
+   rk-64xn   asked       12m   ·                 │ ! at risk      ░░░░░░░░░░░░░░░░░░░░░░░░  0       
+ ? CSV for the pilot, or Parquet? Their          │                                                  
+   analysts asked for Parquet but the ops team…  │ Oldest                                           
+   rk-6dp7   parked      25m   ·                 │ ? Which timezone should the pilot customer's     
+ ? The load test shows 600 requests a minute     │ weekly reports use, theirs or UTC? · 4d          
+   per key is safe. Do we publish 300 to leave…  │                                                  
+   rk-j6zb   asked       1h    ·                 │                                  Dec 14          
+ ? Is 99.5 percent monthly uptime a number we    │ ─────────────────────────────────|┊──────────────
+   can promise, or should the SLA only commit …  │  >  Pilot onboarding █▀█▀█▀█▀▀███▒┊░           ▲ 
+   rk-8wwe   asked       3h    ·                 │ 1 goals · 0 late · 0 at risk · 9 open · ETA Mon …
+ ? Do pilot operators need SCIM provisioning on  │                                                  
+   day one, or is manual invite enough?          │                                                  
+   rk-w64e   parked      5h    ·                 │                                                  
+ ? Okta or Google Workspace first? The pilot     │                                                  
+   customer has both.                            │                                                  
+   rk-w64e   parked      7h    ·                 │                                                  
+ ? How long do we keep raw telemetry? Thirty     │                                                  
+   days is cheap, one year is what the range w…  │                                                  
+   rk-t19d   parked      30h   ·                 │                                                  
+ ? We have three candidates for the              │                                                  
+   customer-facing status page. The choice cha…  │                                                  
+   rk-tymm   parked      2d    ·                 │                                                  
+? keys   j/k select   r reply   tab next tab   : command   ctrl+l reload   q quit                   

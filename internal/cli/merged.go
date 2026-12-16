@@ -19,7 +19,8 @@ const ghTimeout = 10 * time.Second
 
 // reconcile applies what changed outside tk: it closes waiting issues whose
 // linked PRs have all merged, then reopens deferred issues whose trigger fired.
-// Offline, it skips the GitHub query, so only time and tk-issue triggers fire.
+// Offline, or with TK_OFFLINE set, it skips the GitHub query, so only time and
+// tk-issue triggers fire.
 // It answers the close reasons and the wake reasons by issue id; a failed query
 // is a warning, so status still renders offline.
 func (a *app) reconcile(ctx context.Context, online bool) (map[string]string, map[string]string) {
@@ -27,7 +28,7 @@ func (a *app) reconcile(ctx context.Context, online bool) (map[string]string, ma
 
 	var states map[plan.Ref]string
 
-	if online {
+	if online && !a.offline {
 		refs := slices.Concat(slices.Concat(mapValues(prs)...), a.deferredRefs(ctx))
 		if len(refs) > 0 {
 			var err error

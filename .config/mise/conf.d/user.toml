@@ -11,11 +11,11 @@ dir=$(mktemp -d)
 trap 'rm -rf "$dir"' EXIT
 exports=$(go run ./cmd/tkseed -db "$dir/tk.db" "${SCENARIO:-busy}")
 eval "$exports"
-go run ./cmd/tk
+TK_OFFLINE=1 go run ./cmd/tk
 '''
 
 [tasks."tui:check"]
-description = "Seed $SCENARIO (default busy), run tk in tmux at $SIZE (default 100x30), print the screen. KEYS=\"j enter\" sends keys first, ANSI=1 keeps color"
+description = "Seed $SCENARIO (default busy), run tk in tmux at $SIZE (default 100x30), print the screen. KEYS=\"j enter\" sends keys first, ANSI=1 keeps color, WELCOME=1 shows the first-run card"
 shell = "bash -c"
 run = '''
 set -euo pipefail
@@ -34,8 +34,12 @@ fi
 exports=$(go run ./cmd/tkseed -db "$dir/tk.db" "${SCENARIO:-busy}")
 eval "$exports"
 go build -o "$dir/tk" ./cmd/tk
+mkdir -p "$dir/state/taime-keeper"
+if [ "${WELCOME:-}" != 1 ]; then
+  echo '{"first":"2026-01-01T00:00:00Z","welcomed":"2026-01-01T00:00:00Z"}' >"$dir/state/taime-keeper/coach.json"
+fi
 tmux new-session -d -s "$session" -x "${size%x*}" -y "${size#*x}" \
-  "env TK_DB=$(printf %q "$TK_DB") TK_PROJECT=$(printf %q "$TK_PROJECT") $dir/tk" \; \
+  "env XDG_STATE_HOME=$dir/state TK_OFFLINE=1 TK_DB=$(printf %q "$TK_DB") TK_PROJECT=$(printf %q "$TK_PROJECT") $dir/tk" \; \
   set-option -t "$session" remain-on-exit on
 sleep 1
 if [ -n "${KEYS:-}" ]; then

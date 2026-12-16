@@ -1,0 +1,66 @@
+package tui
+
+import (
+	"slices"
+
+	"github.com/kyleking/aragonite/tui/keyhint"
+)
+
+// Footer priorities: the lowest hint is shed first when the line runs out of room.
+const (
+	prioReload = 1
+	prioTab    = 3
+	prioMove   = 4
+	prioBack   = 6
+	prioAnswer = 7
+	prioEnter  = 8
+)
+
+func (m *Model) hints() []keyhint.Hint {
+	if m.answer != nil {
+		return m.answer.field.Hints()
+	}
+
+	gate := m.gate()
+	h := []keyhint.Hint{{Key: "j/k", What: "select", Priority: prioMove}}
+
+	switch it := m.selectedItem(); {
+	case it != nil && it.kind == kindQuestion:
+		h = append(h, keyhint.Hint{Key: "⏎", What: "answer", Priority: prioEnter})
+	case !m.paneShown():
+		h = append(h, keyhint.Hint{Key: "⏎", What: "detail", Priority: prioEnter})
+	}
+
+	if m.sel[m.tab] != "" || m.open {
+		h = append(h, keyhint.Hint{Key: keyEsc, What: "overview", Priority: prioBack})
+	}
+
+	if m.tab == tabInbox {
+		h = append(h, gate.Mark(keyhint.Hint{Key: "r", What: "reply", Priority: prioAnswer}, actionAnswer))
+	}
+
+	h = append(h,
+		keyhint.Hint{Key: "tab", What: "next tab", Priority: prioTab},
+		keyhint.Hint{Key: ":", What: "command", Priority: prioMove},
+		keyhint.Hint{Key: "ctrl+l", What: "reload", Priority: prioReload},
+		keyhint.Hint{Key: "?", What: "keys", Priority: prioEnter, Pin: true},
+		keyhint.Hint{Key: "q", What: whatQuit, Priority: prioEnter, Pin: true},
+	)
+
+	return pinHelpFirst(h)
+}
+
+// pinHelpFirst puts help first, so it stays on the line whatever else is shed.
+func pinHelpFirst(h []keyhint.Hint) []keyhint.Hint {
+	slices.SortStableFunc(h, func(a, b keyhint.Hint) int { return boolRank(b.Key == "?") - boolRank(a.Key == "?") })
+
+	return h
+}
+
+func boolRank(b bool) int {
+	if b {
+		return 1
+	}
+
+	return 0
+}

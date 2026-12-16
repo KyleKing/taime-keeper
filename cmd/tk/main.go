@@ -9,6 +9,8 @@ import (
 	"io"
 	"os"
 
+	"github.com/charmbracelet/x/term"
+
 	"github.com/kyleking/taime-keeper/internal/cli"
 )
 
@@ -57,5 +59,12 @@ func run(args []string, stdin io.Reader, stdout, stderr io.Writer) error {
 
 	return cli.Run(context.Background(), args, cli.Env{ //nolint:wrapcheck // cli errors carry context
 		Stdin: stdin, Stdout: stdout, Stderr: stderr, Getenv: os.Getenv, Dir: dir,
+		Interactive: isTerminal(stdin) && isTerminal(stdout),
 	})
+}
+
+func isTerminal(v any) bool {
+	f, ok := v.(*os.File)
+
+	return ok && term.IsTerminal(f.Fd())
 }

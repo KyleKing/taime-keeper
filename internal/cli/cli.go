@@ -31,14 +31,17 @@ type Env struct {
 	Getenv func(string) string
 	Now    func() time.Time
 	Dir    string
+	// Interactive is whether stdin and stdout are terminals, so bare tk can open the TUI.
+	Interactive bool
 }
 
 // app is one invocation's state.
 type app struct {
-	env   Env
-	st    *store.Store
-	proj  project.Context
-	actor string
+	st      *store.Store
+	proj    project.Context
+	actor   string
+	env     Env
+	offline bool
 }
 
 type command struct {
@@ -103,6 +106,7 @@ func Usage() string {
 	b.WriteString(`tk - plan, estimate, and track AI coding-agent work across sessions and worktrees
 
 Usage:
+  tk                        open the TUI (when run in a terminal)
   tk <command> [args] [flags]
 
 Commands:
@@ -120,6 +124,7 @@ Environment:
   TK_DB        database path (default $XDG_DATA_HOME/taime-keeper/tk.db)
   TK_PROJECT   override the project key (default: normalized git origin)
   TK_ACTOR     who is acting (default: $CLAUDE_CODE_SESSION_ID, else user:$USER)
+  TK_OFFLINE   set to skip GitHub queries (status, session start, and the TUI)
 `)
 
 	return b.String()
@@ -127,6 +132,10 @@ Environment:
 
 // Run executes one tk command.
 func Run(ctx context.Context, args []string, env Env) error {
+	if len(args) == 0 && env.Interactive {
+		return runTUI(ctx, env)
+	}
+
 	if len(args) == 0 || args[0] == "-h" || args[0] == "--help" || args[0] == "help" {
 		_, err := io.WriteString(env.Stdout, Usage())
 
@@ -170,7 +179,10 @@ func newApp(ctx context.Context, env Env) (*app, error) {
 		return nil, err //nolint:wrapcheck // already wrapped
 	}
 
-	a := &app{env: env, st: st, proj: project.Detect(ctx, env.Dir), actor: actorFrom(env.Getenv)}
+	a := &app{
+		env: env, st: st, proj: project.Detect(ctx, env.Dir), actor: actorFrom(env.Getenv),
+		offline: env.Getenv("TK_OFFLINE") != "",
+	}
 
 	p, err := st.EnsureProject(ctx, a.proj.Key, a.proj.Prefix, false)
 	if err != nil {
@@ -182,6 +194,17 @@ func newApp(ctx context.Context, env Env) (*app, error) {
 	a.proj.Prefix = p.Prefix
 
 	return a, nil
+}
+
+// humanActor is who answers in the TUI: the person, even from a shell that inherited an agent's session id.
+func humanActor(getenv func(string) string) string {
+	return actorFrom(func(k string) string {
+		if strings.HasPrefix(k, "CLAUDE_") {
+			return ""
+		}
+
+		return getenv(k)
+	})
 }
 
 func actorFrom(getenv func(string) string) string {

@@ -118,6 +118,11 @@ func (a *app) report(ctx context.Context, slots int) (*report.Report, error) {
 		return nil, err
 	}
 
+	return a.buildReport(ctx, slots, released)
+}
+
+// buildReport reads the plan without writing to it.
+func (a *app) buildReport(ctx context.Context, slots int, released map[string]string) (*report.Report, error) {
 	g, err := a.graph(ctx, false)
 	if err != nil {
 		return nil, err

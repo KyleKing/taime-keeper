@@ -1,0 +1,40 @@
+tk   Inbox  5    Goals  3    Work   Sessions   Log    ╭─ keys · 16 of 16 ──────────────────────────────────────────────╮
+─────━━━━━━━━━────────────────────────────────────────│ a key explains itself · / filters                              │
+ ? Is the launch window fixed to the range slot  │ ── │ ── General ─────────────────────────────────────────────────── │
+   on the 14th, or can we slip a week? It chan…  │    │ ▌ q          quit                                              │
+   ·         asked       40m   ·                 │ ? q│   ctrl+c     quit                                              │
+ ? Do we standardize on NED or ENU for the       │ ▒ w│   ?          keys                                              │
+   body-frame axes? The drift fix differs by a…  │ ↻ f│   :          command                                           │
+   rk-wfdx   asked       1h    ·                 │ ! a│   esc        clear the selection and show the overview         │
+ ? The packet needs a flight termination         │    │   ctrl+l     reload the plan and check GitHub                  │
+   analysis. Do we reuse the vendor's FTS stud…  │ Old│              show the welcome card again                       │
+   rk-lig6   parked      2h    Thu 17            │ ↻ R│ ── Move ────────────────────────────────────────────────────── │
+ ↻ Rotate the ground station API token before    │    │   k/up       select the row above                              │
+   the demo                                      │    │   j/down     select the row below                              │
+   rk-paoo   fired       3h    ·                 │ ───│   gg/home    first row                                         │
+ ! Flight software                               │  > │   G/end      last row                                          │
+   rk-m9u0   at risk     ·     Tue 15            │  >!│   tab        next tab                                          │
+                                                 │    │   shift+tab  previous tab                                      │
+                                                 │ 3 g│   1/2/3/4/5  go to a tab                                       │
+                                                 │    │ ── Write ───────────────────────────────────────────────────── │
+                                                 │    │   enter      open the item, or answer a question               │
+                                                 │    │   r          answer the selected question · select a question… │
+                                                 │    │ ── General · q  quit ───────────────────────────────────────── │
+                                                 │    │                                                                │
+                                                 │    │                                                                │
+                                                 │    │                                                                │
+                                                 │    │                                                                │
+                                                 │    │                                                                │
+                                                 │    │                                                                │
+                                                 │    │                                                                │
+                                                 │    │                                                                │
+                                                 │    │                                                                │
+                                                 │    │                                                                │
+                                                 │    │                                                                │
+                                                 │    │                                                                │
+                                                 │    │                                                                │
+                                                 │    │                                                                │
+                                                 │    │                                                                │
+                                                 │    │                                                                │
+                                                 │    │ enter run  / filter  ↑↓ move  esc back                         │
+? keys   j/k select   r reply   tab next tab   : comma╰────────────────────────────────────────────────────────────────╯

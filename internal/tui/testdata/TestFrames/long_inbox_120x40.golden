@@ -1,0 +1,40 @@
+tk   Inbox   Goals  8    Work   Sessions   Log                             acme/rocket  3 live  ETA Tue 21:54  0 at risk
+─────────────━━━━━━━━━──────────────────────────────────────────────────────────────────────────────────────────────────
+   Launch readiness for the first orbital        │                                        Dec 14       Dec 21           
+   attempt, covering every safety, range, and …  │ ───────────────────────────────────────|┊───────────|────────────────
+   rk-5usv   6/66   ·       ETA Tue 21:54        │  >  Launch readiness for t… ▀▀▀█▀▀█▀▀██▀┊░░░                         
+     Flight software, from the guidance loop to  │  >    Flight software, fro… ▀▀▀▀▀▀█▀▀██▀┊░░                          
+     the failover logic and the flight data re…  │  >      Guidance, navigati… ▀▀▀▀▀▀█▀▀▀▀▀┊░░                          
+     rk-2svw   5/57   ·       ETA Tue 17:18      │  >        Attitude estimat… ▀▀▀▀▀▀█▀▀▀▀▀┊░                         ▲ 
+       Guidance, navigation, and control         │  >          Sensor fusion … ▀▀▀▀▀▀▀▀▀▀▀▀┊░                           
+       experiments for the ascent and coast ph…  │  >            遥测与姿态估… ▀▀▀▀▀▀▀▀▀▀▀▀┊░                           
+       rk-q9ak   4/40   ·       ETA Tue 08:11    │             運用手順書の整… ▀▀▀▀▀▀▀▀▀▀▀▀┊                            
+         Attitude estimation filter redesign     │         ＧＲＯＵＮＤ　ＣＯ…          ██▀┊                            
+         and its validation against recorded f…  │ 8 goals · 0 late · 0 at risk · 60 open · ETA Tue 15 21:54            
+         rk-ytzr   3/32   Mon 28  ETA Tue 03:01  │                                                                      
+           Sensor fusion bias models for the     │                                                                      
+           gyroscope, accelerometer, magnetome…  │                                                                      
+           rk-657v   1/16   ·       ETA Mon 21…  │                                                                      
+             遥测与姿态估计的联合标定：在三种…   │                                                                      
+             rk-mh97   1/8    ·       ETA Mon …  │                                                                      
+           運用手順書の整備と、打ち上げ前レビ…   │                                                                      
+           rk-12ao   1/8    ·       ETA Mon 15…  │                                                                      
+       ＧＲＯＵＮＤ ＣＯＮＴＲＯＬ               │                                                                      
+       ＣＯＮＳＯＬＥ ＲＥＷＲＩＴＥ             │                                                                      
+       rk-fnag   1/8    ·       ETA Mon 15:27    │                                                                      
+                                                 │                                                                      
+                                                 │                                                                      
+                                                 │                                                                      
+                                                 │                                                                      
+                                                 │                                                                      
+                                                 │                                                                      
+                                                 │                                                                      
+                                                 │                                                                      
+                                                 │                                                                      
+                                                 │                                                                      
+                                                 │                                                                      
+                                                 │                                                                      
+                                                 │                                                                      
+                                                 │                                                                      
+                                                 │                                                                      
+? keys   j/k select   tab next tab   : command   ctrl+l reload   q quit                                                 

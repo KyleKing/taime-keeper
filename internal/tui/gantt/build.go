@@ -74,7 +74,7 @@ func Overview(in Input) Chart {
 	}
 
 	c.Summary = fmt.Sprintf("%d goals · %d late · %d at risk · %d open · ETA %s", len(goals), late, atRisk,
-		in.Forecast.Open, stamp(in.Forecast.ETA))
+		in.Forecast.Open, in.stamp(in.Forecast.ETA))
 
 	return c
 }
@@ -110,7 +110,7 @@ func Selected(in Input, id string) Chart {
 	walk(id, 1)
 
 	g := in.Graph.Goal(id, in.Forecast)
-	c.Summary = fmt.Sprintf("%s · %d/%d done · ETA %s", root.Title, g.Closed, g.Leaves, stamp(g.ETA))
+	c.Summary = fmt.Sprintf("%s · %d/%d done · ETA %s", root.Title, g.Closed, g.Leaves, in.stamp(g.ETA))
 
 	if g.Risk != plan.OnTrack {
 		c.Summary += " · " + string(g.Risk)
@@ -119,7 +119,8 @@ func Selected(in Input, id string) Chart {
 	return c
 }
 
-func stamp(t time.Time) string { return t.Format("Mon 02 15:04") }
+// stamp formats t in the zone of Input.Now.
+func (in Input) stamp(t time.Time) string { return t.In(in.Now.Location()).Format("Mon 02 15:04") }
 
 func (b *builder) row(i *store.Issue, depth int) Row {
 	g := b.in.Graph
