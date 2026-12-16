@@ -78,7 +78,7 @@ fixed by `git config --unset remote.origin.partialclonefilter` plus a
 
 ## Layout
 
-The entry point lives in `cmd/taime-keeper/` and stays thin, delegating to
+The entry point lives in `cmd/tk/` and stays thin, delegating to
 `internal/`. The compiler blocks imports of `internal/` from outside this module,
 so anything under it can change freely.
 

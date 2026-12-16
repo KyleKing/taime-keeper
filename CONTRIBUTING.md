@@ -68,7 +68,7 @@ Git hooks run automatically via hk on commit and push.
 Run straight from source with `go run`, which always reflects the current code, so there's no built binary or installed extension to go stale between edits:
 
 ```bash
-go run ./cmd/taime-keeper [args]
+go run ./cmd/tk [args]
 ```
 
 Or through mise, which runs the same thing:
@@ -95,7 +95,7 @@ The Bump Version workflow releases automatically.
    - Run goreleaser to build every target `.goreleaser.yml` lists and publish the release
 
    goreleaser runs inside that same workflow because a tag pushed with `GITHUB_TOKEN` does not trigger any other workflow.
-   CI compiles for its own runner's OS alone, so `cmd/taime-keeper/crossbuild_test.go` builds every target `.goreleaser.yml` lists during `go test` (skipped under `-short`, and for a `CGO_ENABLED=1` build) to catch a platform-specific call before the tag is cut.
+   CI compiles for its own runner's OS alone, so `cmd/tk/crossbuild_test.go` builds every target `.goreleaser.yml` lists during `go test` (skipped under `-short`, and for a `CGO_ENABLED=1` build) to catch a platform-specific call before the tag is cut.
 
 3. Verify the release by distinct hash, not by asset count. Every target is a separate build, so the checksums must all differ; a repeated hash means one binary was published under several names:
 
