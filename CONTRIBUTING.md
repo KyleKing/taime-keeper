@@ -80,6 +80,22 @@ mise run dev [args]
 To test a released install (a Homebrew cask), use the released version rather than installing from this checkout. Install steps are in the [README](README.md#installation).
 
 
+## Mock-Data Scenarios
+
+`cmd/tkseed` seeds a fresh database with a named plan for the fake project `github.com/acme/rocket`, so the TUI can be run and tested against realistic data. Everything is relative to the current time.
+
+```bash
+mise run tui:scenarios                              # list the scenarios
+mise run tui:demo                                   # run tk against a temp copy of busy
+SCENARIO=late mise run tui:demo                     # pick another scenario
+SCENARIO=inbox SIZE=80x24 mise run tui:check        # print the screen from a detached tmux session
+KEYS="j j enter" ANSI=1 mise run tui:check          # send keys first, keep ANSI codes
+eval "$(go run ./cmd/tkseed -force busy)"           # seed $TMPDIR/tkseed-busy/tk.db and export TK_DB and TK_PROJECT
+```
+
+In Go tests, `scenario.Seed(ctx, path, name, now)` writes the same history with a fixed `now`, and issue ids and timestamps are identical on every run.
+
+
 ## Releases
 
 The Bump Version workflow releases automatically.

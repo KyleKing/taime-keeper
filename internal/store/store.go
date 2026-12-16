@@ -11,9 +11,11 @@ package store
 
 import (
 	"context"
+	"crypto/rand"
 	"database/sql"
 	"errors"
 	"fmt"
+	"io"
 	"os"
 	"path/filepath"
 	"strconv"
@@ -33,6 +35,7 @@ var ErrNotFound = errors.New("not found")
 type Store struct {
 	db  *sql.DB
 	now func() time.Time
+	ids io.Reader
 }
 
 // Option configures Open.
@@ -41,6 +44,13 @@ type Option func(*Store)
 // WithClock replaces time.Now, for tests.
 func WithClock(now func() time.Time) Option {
 	return func(s *Store) { s.now = now }
+}
+
+// WithIDs draws issue id suffixes from r instead of crypto/rand, so a fixture
+// produces the same ids on every run. Ids are drawn inside write transactions,
+// so r need not be safe for concurrent use.
+func WithIDs(r io.Reader) Option {
+	return func(s *Store) { s.ids = r }
 }
 
 // DefaultPath answers where the database lives: $TK_DB, else
@@ -78,7 +88,7 @@ func Open(ctx context.Context, path string, opts ...Option) (*Store, error) {
 		return nil, fmt.Errorf("opening %s: %w", path, err)
 	}
 
-	s := &Store{db: db, now: time.Now}
+	s := &Store{db: db, now: time.Now, ids: rand.Reader}
 	for _, opt := range opts {
 		opt(s)
 	}

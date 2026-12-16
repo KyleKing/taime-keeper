@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"math/big"
 	"strconv"
 	"strings"
@@ -77,11 +78,11 @@ type NewIssue struct {
 
 const idAlphabet = "0123456789abcdefghijklmnopqrstuvwxyz"
 
-func randomSuffix(n int) (string, error) {
+func randomSuffix(r io.Reader, n int) (string, error) {
 	var b strings.Builder
 
 	for range n {
-		v, err := rand.Int(rand.Reader, big.NewInt(int64(len(idAlphabet))))
+		v, err := rand.Int(r, big.NewInt(int64(len(idAlphabet))))
 		if err != nil {
 			return "", fmt.Errorf("generating id: %w", err)
 		}
@@ -94,9 +95,9 @@ func randomSuffix(n int) (string, error) {
 
 // newID answers an unused id of the form prefix-xxxx, growing the random part
 // on collision as beads does.
-func newID(ctx context.Context, tx *sql.Tx, prefix string) (string, error) {
+func (s *Store) newID(ctx context.Context, tx *sql.Tx, prefix string) (string, error) {
 	for n := 4; n <= 10; n++ {
-		suffix, err := randomSuffix(n)
+		suffix, err := randomSuffix(s.ids, n)
 		if err != nil {
 			return "", err
 		}
@@ -136,7 +137,7 @@ func (s *Store) CreateIssue(ctx context.Context, actor string, in NewIssue) (Iss
 			return fmt.Errorf("reading project %q: %w", in.Project, err)
 		}
 
-		if id, err = newID(ctx, tx, prefix); err != nil {
+		if id, err = s.newID(ctx, tx, prefix); err != nil {
 			return err
 		}
 
