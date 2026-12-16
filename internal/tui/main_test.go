@@ -22,5 +22,5 @@ func TestMain(m *testing.M) {
 	//nolint:gosmopolitan // a golden must not depend on the machine's zone, which due days are read in
 	time.Local = time.UTC
 
-	hermetic.Main(m, hermetic.App("taime-keeper"))
+	hermetic.Main(m, hermetic.App("taime-keeper"), hermetic.Shared("tk.db*"))
 }

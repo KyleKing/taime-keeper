@@ -135,6 +135,6 @@ func Frame(m tea.Model) string { return ansi.Strip(m.View().Content) }
 // held to framecheck first, since a golden compares bytes and would keep a misaligned frame forever.
 func AssertGolden(tb testing.TB, frame string) {
 	tb.Helper()
-	framecheck.Require(tb, tb.Name(), frame)
+	framecheck.Require(tb, tb.Name(), frame, framecheck.Rulers())
 	golden.RequireEqual(tb, frame)
 }

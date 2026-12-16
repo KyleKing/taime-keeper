@@ -25,7 +25,14 @@ func TestEveryStateFitsEverySize(t *testing.T) {
 		"palette":       {"busy", []string{":", "r"}},
 		"legend":        {"busy", []string{"?"}},
 		"empty":         {"empty", nil},
-		"placeholder":   {"busy", []string{"4"}},
+		"work":          {"long", []string{"3"}},
+		"work selected": {"busy", []string{"3", "j", "j"}},
+		"work closed":   {"busy", []string{"3", "G", "enter", "k"}},
+		"sessions":      {"busy", []string{"4"}},
+		"session":       {"busy", []string{"4", "j"}},
+		"log":           {"long", []string{"5"}},
+		"event":         {"busy", []string{"5", "j"}},
+		"log filter":    {"busy", []string{"5", "/", "k", "i", "n", "d", ":", "s", "t"}},
 	}
 
 	for name, st := range states {
@@ -34,7 +41,7 @@ func TestEveryStateFitsEverySize(t *testing.T) {
 				t.Parallel()
 
 				frame := open(t, st.scenario).run(t, s.w, s.h, st.keys...)
-				framecheck.Require(t, t.Name(), frame, framecheck.MaxWidth(s.w))
+				framecheck.Require(t, t.Name(), frame, framecheck.MaxWidth(s.w), framecheck.Rulers())
 			})
 		}
 	}

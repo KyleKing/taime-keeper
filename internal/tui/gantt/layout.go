@@ -48,7 +48,7 @@ const (
 	glyphNow            = '┊'
 	glyphOverrun        = '▄'
 	glyphSelected       = '▌'
-	glyphTick           = '|' // framecheck reads ┬ as a tee that joins nothing; restore ┬ once it accepts ruler ticks
+	glyphTick           = '┬'
 	glyphWait           = '▒'
 )
 
@@ -422,13 +422,15 @@ func axisLines(f frame, now time.Time) []Line {
 		labels[k], ruler[k] = ' ', glyphAxis
 	}
 
+	nowCol := f.col(now)
+
 	for _, t := range ticks(f.from, f.to, f.barW) {
-		ruler[t.col] = glyphTick
+		if t.col < f.barW-1 && abs(t.col-nowCol) > 1 {
+			ruler[t.col] = glyphTick
+		}
 
 		copy(labels[t.col:], []rune(t.label))
 	}
-
-	nowCol := f.col(now)
 
 	return []Line{
 		{Runs: []Run{
@@ -475,4 +477,12 @@ func rulerRuns(ruler []rune, nowCol int) []Run {
 	}
 
 	return mergeCells(cells, false)
+}
+
+func abs(n int) int {
+	if n < 0 {
+		return -n
+	}
+
+	return n
 }

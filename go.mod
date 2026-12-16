@@ -9,7 +9,7 @@ require (
 	github.com/charmbracelet/x/ansi v0.12.0
 	github.com/charmbracelet/x/exp/golden v0.1.0
 	github.com/charmbracelet/x/term v0.2.2
-	github.com/kyleking/aragonite v1.38.0
+	github.com/kyleking/aragonite v1.40.0
 	github.com/quasilyte/go-ruleguard/dsl v0.3.23
 	modernc.org/sqlite v1.64.0
 )
