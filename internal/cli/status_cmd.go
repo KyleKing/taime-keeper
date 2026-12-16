@@ -17,17 +17,17 @@ type report struct {
 	Generated time.Time      `json:"generated"`
 	Forecast  *plan.Forecast `json:"forecast"`
 	Counts    map[string]int `json:"counts"`
-	// StaleClaims maps an in-progress issue to why its holder looks gone.
-	StaleClaims map[string]string `json:"stale_claims,omitempty"`
-	graph       *plan.Graph
-	Project     string           `json:"project"`
-	Milestones  []plan.Progress  `json:"milestones"`
-	InProgress  []store.Issue    `json:"in_progress"`
-	Waiting     []store.Issue    `json:"waiting"`
-	Ready       []store.Issue    `json:"ready"`
-	Blocked     []store.Issue    `json:"blocked"`
-	Questions   []store.Question `json:"open_questions"`
-	Sessions    []store.Session  `json:"live_sessions"`
+	// Released maps an issue whose claim was just released to why its holder looked gone.
+	Released   map[string]string `json:"released_claims,omitempty"`
+	graph      *plan.Graph
+	Project    string           `json:"project"`
+	Milestones []plan.Progress  `json:"milestones"`
+	InProgress []store.Issue    `json:"in_progress"`
+	Waiting    []store.Issue    `json:"waiting"`
+	Ready      []store.Issue    `json:"ready"`
+	Blocked    []store.Issue    `json:"blocked"`
+	Questions  []store.Question `json:"open_questions"`
+	Sessions   []store.Session  `json:"live_sessions"`
 }
 
 // liveWindow is how recently a session must have been seen to count as a
@@ -50,9 +50,31 @@ func claimHolders(issues []store.Issue) int {
 	return len(held)
 }
 
-// staleClaims finds in-progress issues whose holder has not touched tk within
-// liveWindow, or whose session ended. A claim never expires on its own, so
-// this is the only sign that a finished agent still holds one.
+// releaseStaleClaims reopens in-progress issues whose holder has not touched tk
+// within liveWindow, or whose session ended, so a finished agent stops holding
+// a parallel slot. It answers why each one was released.
+func (a *app) releaseStaleClaims(ctx context.Context) (map[string]string, error) {
+	held, err := a.st.ListIssues(ctx, store.Filter{
+		Project: a.proj.Key, Statuses: []store.Status{store.StatusInProgress},
+	})
+	if err != nil {
+		return nil, err //nolint:wrapcheck // store errors carry context
+	}
+
+	released := map[string]string{}
+
+	for id, why := range a.staleClaims(ctx, held) {
+		t := store.Transition{Status: store.StatusOpen, Reason: "claim released: " + why}
+		if _, err := a.st.SetStatus(ctx, a.actor, id, t); err != nil {
+			return nil, err //nolint:wrapcheck // store errors carry context
+		}
+
+		released[id] = why
+	}
+
+	return released, nil
+}
+
 func (a *app) staleClaims(ctx context.Context, held []store.Issue) map[string]string {
 	now := a.now()
 	byHolder := map[string]string{}
@@ -109,13 +131,18 @@ func latest(a, b time.Time) time.Time {
 }
 
 func (a *app) report(ctx context.Context, slots int) (*report, error) {
+	released, err := a.releaseStaleClaims(ctx)
+	if err != nil {
+		return nil, err
+	}
+
 	g, err := a.graph(ctx, false)
 	if err != nil {
 		return nil, err
 	}
 
 	now := a.now()
-	r := &report{Generated: now, Project: a.proj.Key, Counts: map[string]int{}, graph: g}
+	r := &report{Generated: now, Project: a.proj.Key, Counts: map[string]int{}, Released: released, graph: g}
 
 	if r.Sessions, err = a.st.Sessions(ctx, a.proj.Key, now.Add(-liveWindow)); err != nil {
 		return nil, err //nolint:wrapcheck // store errors carry context
@@ -151,13 +178,24 @@ func (a *app) report(ctx context.Context, slots int) (*report, error) {
 		}
 	}
 
-	r.StaleClaims = a.staleClaims(ctx, r.InProgress)
 	r.Ready, r.Blocked = g.Ready(), g.BlockedIssues()
 	r.Counts["ready"], r.Counts["blocked"] = len(r.Ready), len(r.Blocked)
 
 	r.Questions, err = a.st.Questions(ctx, store.QuestionFilter{Project: a.proj.Key, Open: true})
 
 	return r, err //nolint:wrapcheck // store errors carry context
+}
+
+func (r *report) releasedIssues() []store.Issue {
+	var out []store.Issue
+
+	for k := range r.graph.Issues {
+		if _, ok := r.Released[r.graph.Issues[k].ID]; ok {
+			out = append(out, r.graph.Issues[k])
+		}
+	}
+
+	return out
 }
 
 // defaultStatusRows is how many rows each tk status section shows.
@@ -215,12 +253,10 @@ func (a *app) statusText(r *report, n int) string {
 			where = i.Worktree
 		}
 
-		line := strings.TrimSpace("by " + shortActor(i.Assignee) + " in " + where)
-		if why := r.StaleClaims[i.ID]; why != "" {
-			line += " · stale claim: " + why + "; tk open " + i.ID + " to release"
-		}
-
-		return line
+		return strings.TrimSpace("by " + shortActor(i.Assignee) + " in " + where)
+	})
+	a.section(&b, "Released stale claims", r.releasedIssues(), n, func(i *store.Issue) string {
+		return r.Released[i.ID]
 	})
 	a.section(&b, "Waiting", r.Waiting, n, func(i *store.Issue) string {
 		return fmt.Sprintf("on %s for %s", i.WaitOn, plan.Ago(r.Generated, i.StateSince))

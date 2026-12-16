@@ -476,22 +476,29 @@ func TestHooks_SessionKeepsItsProjectAfterCdIntoANestedRepository(t *testing.T) 
 	}
 }
 
-func TestStatus_FlagsClaimsHeldByFinishedWork(t *testing.T) { //nolint:paralleltest // newHarness uses t.Setenv
+func TestStatus_ReleasesClaimsHeldByFinishedWork(t *testing.T) { //nolint:paralleltest // newHarness uses t.Setenv
 	h, goal := coordinator(t)
 	h.env["TK_ACTOR"] = "worker"
 	h.ok("start", goal)
 
 	h.env["TK_ACTOR"] = "coord"
-	if out := h.ok("status"); strings.Contains(out, "stale claim") {
-		t.Errorf("fresh claim flagged: %s", out)
+	out := h.ok("status")
+	h.contains(out, "1 in progress")
+
+	if strings.Contains(out, "Released stale claims") {
+		t.Errorf("fresh claim released: %s", out)
 	}
 
 	h.advance(time.Hour)
-	h.contains(h.ok("status"), "stale claim: no activity for 1h", "tk open "+goal)
-	h.contains(h.ok("status", "--json"), `"stale_claims"`)
+	out = h.ok("status")
+	h.contains(out, "Released stale claims", "no activity for 1h", "0 in progress")
 
+	h.env["TK_ACTOR"] = "worker"
+	h.ok("start", goal)
 	h.stdin = `{"session_id":"worker"}`
 	h.ok("hook", "session-start")
 	h.ok("hook", "session-end")
-	h.contains(h.ok("status"), "stale claim: session ended")
+
+	h.env["TK_ACTOR"] = "coord"
+	h.contains(h.ok("status"), "session ended")
 }

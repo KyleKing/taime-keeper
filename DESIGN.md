@@ -74,7 +74,8 @@ There is deliberately no distribution modeling at estimate time.
    active + wait.
 4. **Projection**: max(critical path, total remaining active / slots), where
    slots is the number of live sessions (seen in the last 30 minutes) or
-   `--slots`. `tk status` says which bound binds.
+   `--slots`. Claims idle for 30 minutes, or held by an ended session, are
+   released first and take no slot. `tk status` says which bound binds.
 
 Waits overlap with other work, so they lengthen the critical path but do not
 consume slots. This is the main difference from tools that sum everything.
