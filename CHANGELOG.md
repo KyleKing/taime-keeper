@@ -1,3 +1,9 @@
+## v0.3.0 (2026-12-16)
+
+### Feat
+
+- add follow-ups, defer --until triggers, and session handoffs
+
 ## v0.2.0 (2026-12-16)
 
 ### Feat
