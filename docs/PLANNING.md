@@ -98,10 +98,24 @@ mode for automatic transitions.
 
 ## Roadmap
 
-1. **TUI** (bubbletea): status dashboard, milestone timeline/Gantt from
-   `started_at`/`closed_at` plus forecast bars, live sessions, a question
-   inbox to answer from, and a log tail. Read mostly; answering questions is
-   the main write.
+1. **TUI** (`tk` with no arguments), in milestones that are separate from
+   semver releases:
+   - **T1 Read and answer**: Inbox (questions, `waiting:human`, fired
+     follow-ups, late goals) with inline answers, and Goals with an overview
+     Gantt when nothing is selected and a goal's own Gantt (estimate,
+     actual, forecast) when one is. Work, Sessions, and Log follow the same
+     overview-or-detail pattern. Answering is the only write.
+   - **T2 Steer**: close, defer, reopen, release a claim, set a due day or
+     priority, promote or drop a follow-up, and comment. Each edit is an
+     event by `user:*`, and the next turn's hook hands the agent a digest of
+     what the human changed since its last turn, the way answers are
+     delivered today, so the agent re-plans instead of overwriting.
+   - **T3 Order**: record the order the human asked for and flag work
+     started out of that order, or a goal slipping behind one queued after
+     it, in the Inbox and the briefing.
+   - **T4 Audit**: use the history (estimate vs actual, waits per kind,
+     Stop-hook nudges, out-of-order starts) to propose edits to the skill and
+     the briefing, so the agent's own guidance improves from its data.
 2. **Self-resolving waits**: for `waiting:review` and `waiting:ci` with a PR
    link, poll `gh` (or use PR webhooks) and move to open when CI finishes or
    the PR is approved or merged. This learns real review and CI latency per
