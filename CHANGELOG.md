@@ -1,3 +1,9 @@
+## v0.1.2 (2026-12-16)
+
+### Fix
+
+- **hooks**: keep the session project, name answerers, count only edits, flag stale claims
+
 ## v0.1.1 (2026-12-16)
 
 ### Fix
