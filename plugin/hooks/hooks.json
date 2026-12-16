@@ -1,0 +1,61 @@
+{
+  "description": "taime-keeper: brief the agent on the plan, track session activity, auto-link PRs and artifacts, deliver answered questions, and check the plan was updated before stopping. Every hook is a no-op when tk is not installed.",
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "command -v tk >/dev/null 2>&1 && tk hook session-start || true",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "command -v tk >/dev/null 2>&1 && tk hook user-prompt || true",
+            "timeout": 5
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "command -v tk >/dev/null 2>&1 && tk hook post-tool || true",
+            "timeout": 5
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "command -v tk >/dev/null 2>&1 && tk hook stop || true",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "SessionEnd": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "command -v tk >/dev/null 2>&1 && tk hook session-end || true",
+            "timeout": 5
+          }
+        ]
+      }
+    ]
+  }
+}

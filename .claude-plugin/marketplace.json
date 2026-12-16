@@ -1,0 +1,14 @@
+{
+  "name": "taime-keeper",
+  "description": "taime-keeper: agents keep a shared, time-estimated plan current; humans read progress and ETA.",
+  "owner": {
+    "name": "Kyle King"
+  },
+  "plugins": [
+    {
+      "name": "taime-keeper",
+      "source": "./plugin",
+      "description": "Agents keep a shared plan (milestones, goals, checkpoints, estimates, waits, PR links) current in tk; humans read progress and ETA."
+    }
+  ]
+}

@@ -1,0 +1,294 @@
+package cli_test
+
+import (
+	"bytes"
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"os"
+	"path/filepath"
+	"regexp"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/kyleking/taime-keeper/internal/cli"
+)
+
+func TestMain(m *testing.M) {
+	root, err := os.MkdirTemp("", "tk-test-")
+	if err != nil {
+		panic(err)
+	}
+
+	for _, k := range []string{
+		"GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE", "CLAUDE_CODE_SESSION_ID",
+		"CLAUDE_SESSION_ID", "TK_ACTOR", "TK_STOP_HOOK", "TK_STOP_NUDGE", "TK_STOP_MIN_TOOLS", "CLAUDE_ENV_FILE",
+	} {
+		if err := os.Unsetenv(k); err != nil {
+			panic(err)
+		}
+	}
+
+	for k, v := range map[string]string{
+		"HOME": root, "XDG_DATA_HOME": root + "/data", "XDG_CONFIG_HOME": root + "/config",
+		"GIT_CONFIG_GLOBAL": root + "/gitconfig", "GIT_CONFIG_NOSYSTEM": "1", "TK_PROJECT": "test/project",
+	} {
+		if err := os.Setenv(k, v); err != nil {
+			panic(err)
+		}
+	}
+
+	code := m.Run()
+
+	if err := os.RemoveAll(root); err != nil && code == 0 {
+		code = 1
+	}
+
+	os.Exit(code)
+}
+
+// harness drives tk in process against a fresh database and a fake clock.
+type harness struct {
+	t     *testing.T
+	now   time.Time
+	env   map[string]string
+	stdin string
+}
+
+func newHarness(t *testing.T) *harness {
+	t.Helper()
+	t.Setenv("TK_DB", filepath.Join(t.TempDir(), "tk.db"))
+
+	return &harness{
+		t: t, now: time.Date(2026, 12, 1, 9, 0, 0, 0, time.UTC),
+		env: map[string]string{"TK_ACTOR": "sess-one", "USER": "kyle"},
+	}
+}
+
+func (h *harness) run(args ...string) (string, error) {
+	h.t.Helper()
+
+	var out, errOut bytes.Buffer
+
+	err := cli.Run(context.Background(), args, cli.Env{
+		Stdin: strings.NewReader(h.stdin), Stdout: &out, Stderr: &errOut,
+		Getenv: func(k string) string { return h.env[k] }, Now: func() time.Time { return h.now },
+		Dir: h.t.TempDir(),
+	})
+	if err != nil {
+		return out.String() + errOut.String(), fmt.Errorf("tk %v: %w", args, err)
+	}
+
+	return out.String() + errOut.String(), nil
+}
+
+func (h *harness) ok(args ...string) string {
+	h.t.Helper()
+
+	out, err := h.run(args...)
+	if err != nil {
+		h.t.Fatalf("tk %v: %v\n%s", args, err, out)
+	}
+
+	return out
+}
+
+func (h *harness) contains(out string, want ...string) {
+	h.t.Helper()
+
+	for _, w := range want {
+		if !strings.Contains(out, w) {
+			h.t.Errorf("output missing %q:\n%s", w, out)
+		}
+	}
+}
+
+func (h *harness) advance(d time.Duration) { h.now = h.now.Add(d) }
+
+func TestWorkflow(t *testing.T) { //nolint:paralleltest // newHarness uses t.Setenv
+	h := newHarness(t)
+
+	h.contains(h.ok("--help"), "Commands:", "estimate")
+	h.contains(h.ok("init", "--prefix", "tp"), "prefix tp")
+
+	m := strings.TrimSpace(h.ok("create", "MVP", "-t", "milestone", "-q"))
+	a := strings.TrimSpace(h.ok("create", "Store", "--parent", m, "--active", "1h", "--basis", "guess", "-l", "db",
+		"-q"))
+	b := strings.TrimSpace(h.ok("create", "CLI", "-p", "P1", "--parent", m, "--blocked-by", a, "--active", "30m",
+		"--wait", "2h", "-q"))
+	h.contains(h.ok("create", "Docs", "--parent", m, "-d", "write docs"), "no estimate yet")
+
+	h.contains(h.ok("ready"), a, "Docs")
+	h.contains(h.ok("blocked"), b, "blocked by: "+a)
+
+	h.contains(h.ok("start", a), "in_progress")
+	h.advance(45 * time.Minute)
+	h.contains(h.ok("link", a, "https://github.com/o/r/pull/7"), "pr")
+	h.contains(h.ok("wait", a, "--on", "review"), "waiting:review", "ready while it waits")
+	h.advance(3 * time.Hour)
+	h.contains(h.ok("close", a, "--reason", "merged"), "actual 45m active vs estimate 1h00m", "3h00m wait")
+
+	h.contains(h.ok("ready"), b)
+	h.contains(h.ok("status"), "MVP", "Forecast:", "1/3", "Ready")
+
+	var st map[string]any
+	if err := json.Unmarshal([]byte(h.ok("status", "--json")), &st); err != nil {
+		t.Fatalf("status --json: %v", err)
+	}
+
+	h.contains(h.ok("show", a), "pull/7", "history:", "closed")
+	h.contains(h.ok("log", "-n", "3"), "snapshot")
+	h.contains(h.ok("log", a, "--kind", "linked"), "pull/7")
+	h.contains(h.ok("similar", b), a, "calibration:")
+	h.contains(h.ok("calibrate"), "Store")
+	h.contains(h.ok("export"), `"id":"`+a+`"`, `"links"`)
+	h.contains(h.ok("export", "--events"), `"kind":"closed"`)
+	h.contains(h.ok("list"), b)
+	h.contains(h.ok("list", "--closed"), a)
+	h.contains(h.ok("list", "--status", "closed", "--json"), a)
+	h.contains(h.ok("where"), "test/project", "sess-one")
+}
+
+func TestEditing(t *testing.T) { //nolint:paralleltest // newHarness uses t.Setenv
+	h := newHarness(t)
+	x := strings.TrimSpace(h.ok("create", "X", "-q"))
+	y := strings.TrimSpace(h.ok("create", "Y", "-q"))
+
+	h.contains(h.ok("update", x, "--title", "X2", "--append-notes", "n1", "-p", "0", "-t", "bug", "--parent", y),
+		"X2", "P0", "bug")
+	h.contains(h.ok("estimate", x, "--active", "20m", "--basis", "small"), "est 20m")
+	h.contains(h.ok("label", "add", x, "a", "b"), "#a #b")
+	h.contains(h.ok("label", "rm", x, "a"), "#b")
+	h.contains(h.ok("dep", "add", x, y, "--type", "related"), "related")
+	h.contains(h.ok("dep", "rm", x, y), "removed")
+	h.contains(h.ok("comment", x, "looks", "good"), "commented")
+	h.contains(h.ok("defer", x), "deferred")
+	h.contains(h.ok("open", x), "open")
+	h.contains(h.ok("close", x), "closed")
+	h.contains(h.ok("reopen", x), "open")
+	h.contains(h.ok("show", x, "--json"), `"title": "X2"`, "looks good")
+
+	for _, bad := range [][]string{
+		{"nope"},
+		{"create"},
+		{"create", "x", "-t", "nope"},
+		{"create", "x", "-p", "9"},
+		{"create", "x", "--active", "soon"},
+		{"estimate", x},
+		{"dep", "zap", x, y},
+		{"label", "zap", x, "a"},
+		{"show", "missing"},
+		{"answer", "abc", "x"},
+		{"hook"},
+		{"hook", "nope"},
+	} {
+		if _, err := h.run(bad...); err == nil {
+			t.Errorf("tk %v succeeded", bad)
+		}
+	}
+}
+
+func TestQuestionsAndHooks(t *testing.T) { //nolint:paralleltest // newHarness uses t.Setenv
+	h := newHarness(t)
+	envFile := filepath.Join(t.TempDir(), "env")
+	h.env["CLAUDE_ENV_FILE"] = envFile
+
+	// No plan yet: the briefing says so.
+	h.stdin = `{"session_id":"sess-one","source":"startup"}`
+	h.contains(h.ok("hook", "session-start"), "No plan yet")
+
+	//nolint:gosec // G304: envFile is under t.TempDir()
+	if b, err := os.ReadFile(envFile); err != nil || !strings.Contains(string(b), `TK_ACTOR="sess-one"`) {
+		t.Errorf("env file %q", b)
+	}
+
+	g := strings.TrimSpace(h.ok("create", "Goal", "--active", "1h", "-q"))
+	h.ok("start", g)
+
+	h.contains(h.ok("ask", g, "Which", "DB?", "--park"), "queued question #1")
+	h.contains(h.ok("questions"), "Which DB?")
+	h.env["TK_ACTOR"] = "user:kyle"
+	h.contains(h.ok("answer", "1", "SQLite"), "answered #1")
+	h.env["TK_ACTOR"] = "sess-one"
+	h.contains(h.ok("questions", "--all"), "-> SQLite")
+
+	// The answer is delivered once, on the next prompt.
+	h.stdin = `{"session_id":"sess-one"}`
+	h.contains(h.ok("hook", "user-prompt"), "additionalContext", "SQLite")
+
+	if out := h.ok("hook", "user-prompt"); strings.Contains(out, "SQLite") {
+		t.Errorf("answer delivered twice: %s", out)
+	}
+
+	h.ok("start", g)
+
+	// A PR created through Bash is linked to the in-progress issue.
+	h.stdin = `{"session_id":"sess-one","tool_name":"Bash","tool_input":{"command":"gh pr create --fill"},` +
+		`"tool_response":{"stdout":"https://github.com/o/r/pull/42\n"}}`
+	h.contains(h.ok("hook", "post-tool"), "linked pr https://github.com/o/r/pull/42 to "+g, "tk wait")
+	h.contains(h.ok("show", g), "pull/42")
+
+	h.contains(h.ok("sessions"), "sess-one", "active")
+	h.contains(h.ok("prime"), "taime-keeper", "tk ready", g)
+
+	h.stdin = `{"session_id":"sess-one","source":"resume"}`
+	h.contains(h.ok("hook", "session-start"), "hookSpecificOutput", "In progress")
+}
+
+func TestStopHook(t *testing.T) { //nolint:paralleltest // newHarness uses t.Setenv
+	h := newHarness(t)
+	h.ok("create", "Goal", "-q")
+	h.env["TK_STOP_MIN_TOOLS"] = "2"
+
+	h.stdin = `{"session_id":"sess-two"}`
+	h.ok("hook", "user-prompt")
+	h.ok("hook", "post-tool")
+	h.ok("hook", "post-tool")
+
+	h.contains(h.ok("hook", "stop"), `"decision": "block"`, "recorded nothing in tk")
+
+	h.stdin = `{"session_id":"sess-two","stop_hook_active":true}`
+	if out := h.ok("hook", "stop"); out != "" {
+		t.Errorf("blocked twice: %s", out)
+	}
+
+	// Recording anything as this session satisfies the hook.
+	h.advance(time.Minute)
+	h.env["TK_ACTOR"] = "sess-two"
+	h.ok("comment", strings.Fields(h.ok("list"))[0], "progress")
+
+	h.stdin = `{"session_id":"sess-two"}`
+	if out := h.ok("hook", "stop"); strings.Contains(out, "block") {
+		t.Errorf("blocked after progress: %s", out)
+	}
+
+	h.env["TK_STOP_NUDGE"] = "1"
+	h.contains(h.ok("hook", "stop"), "nothing in progress but work is ready")
+
+	h.env["TK_STOP_HOOK"] = "off"
+	if out := h.ok("hook", "stop"); out != "" {
+		t.Errorf("disabled hook printed %s", out)
+	}
+
+	h.contains(h.ok("hook", "session-end"), "")
+	h.contains(h.ok("sessions", "--json"), `"ended_at"`)
+}
+
+func TestIDsAreShortAndPrefixed(t *testing.T) { //nolint:paralleltest // newHarness uses t.Setenv
+	h := newHarness(t)
+	h.ok("init", "--prefix", "zz")
+
+	id := strings.TrimSpace(h.ok("create", "x", "-q"))
+	if !regexp.MustCompile(`^zz-[0-9a-z]{4}$`).MatchString(id) {
+		t.Errorf("id %q", id)
+	}
+
+	// A bare suffix resolves within the project.
+	h.contains(h.ok("show", strings.TrimPrefix(id, "zz-")), id)
+
+	if _, err := h.run("show", "zz"); !errors.Is(err, err) || err == nil {
+		t.Error("ambiguous/missing ref accepted")
+	}
+}

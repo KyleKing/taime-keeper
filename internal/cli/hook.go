@@ -1,0 +1,405 @@
+package cli
+
+import (
+	"context"
+	"encoding/json"
+	"fmt"
+	"io"
+	"os"
+	"regexp"
+	"strconv"
+	"strings"
+
+	"github.com/kyleking/taime-keeper/internal/project"
+	"github.com/kyleking/taime-keeper/internal/store"
+)
+
+// hookInput is the subset of Claude Code's hook JSON tk reads.
+type hookInput struct {
+	SessionID      string          `json:"session_id"`
+	Cwd            string          `json:"cwd"`
+	HookEventName  string          `json:"hook_event_name"`
+	Source         string          `json:"source"`
+	ToolName       string          `json:"tool_name"`
+	ToolInput      json.RawMessage `json:"tool_input"`
+	ToolResponse   json.RawMessage `json:"tool_response"`
+	StopHookActive bool            `json:"stop_hook_active"`
+}
+
+// cmdHook handles a Claude Code hook. Hooks must never break the session, so
+// failures are reported on stderr and the exit status stays 0.
+func cmdHook(ctx context.Context, a *app, args []string) error {
+	if len(args) == 0 {
+		return fmt.Errorf("%w: tk hook session-start|user-prompt|post-tool|stop|session-end", ErrUsage)
+	}
+
+	var in hookInput
+
+	raw, _ := io.ReadAll(io.LimitReader(a.env.Stdin, 8<<20)) //nolint:errcheck,mnd // partial input is fine
+	_ = json.Unmarshal(raw, &in)                             //nolint:errcheck // tolerate unknown shapes
+
+	if in.SessionID == "" {
+		in.SessionID = a.actor
+	}
+
+	if in.Cwd != "" && in.Cwd != a.env.Dir {
+		a.proj = project.Detect(ctx, in.Cwd)
+		if p, err := a.st.EnsureProject(ctx, a.proj.Key, a.proj.Prefix, false); err == nil {
+			a.proj.Prefix = p.Prefix
+		}
+	}
+
+	a.actor = in.SessionID
+
+	handlers := map[string]func(context.Context, *hookInput) error{
+		"session-start": a.hookSessionStart,
+		"user-prompt":   a.hookUserPrompt,
+		"post-tool":     a.hookPostTool,
+		"stop":          a.hookStop,
+		"session-end":   a.hookSessionEnd,
+	}
+
+	h, ok := handlers[args[0]]
+	if !ok {
+		return fmt.Errorf("%w: unknown hook %q", ErrUsage, args[0])
+	}
+
+	if err := h(ctx, &in); err != nil {
+		fmt.Fprintf(a.env.Stderr, "tk hook %s: %v\n", args[0], err) //nolint:errcheck // best effort
+	}
+
+	return nil
+}
+
+func (a *app) emitContext(event, text string) error {
+	if strings.TrimSpace(text) == "" {
+		return nil
+	}
+
+	const limit = 9500 // Claude Code caps additionalContext at 10,000 characters
+	if len(text) > limit {
+		text = text[:limit] + "\n…(truncated; run tk status)"
+	}
+
+	return a.json(map[string]any{
+		"hookSpecificOutput": map[string]any{"hookEventName": event, "additionalContext": text},
+	})
+}
+
+func (a *app) touch(ctx context.Context) (bool, error) {
+	return a.st.TouchSession(ctx, store.Session{ //nolint:wrapcheck // store errors carry context
+		ID: a.actor, Project: a.proj.Key, Worktree: a.proj.Worktree, Branch: a.proj.Branch,
+	})
+}
+
+func (a *app) hookSessionStart(ctx context.Context, in *hookInput) error {
+	created, err := a.touch(ctx)
+	if err != nil {
+		return err
+	}
+
+	if created || in.Source == "startup" {
+		_ = a.st.RecordEvent(ctx, store.Event{ //nolint:errcheck // history is best effort in hooks
+			Project: a.proj.Key, Actor: a.actor, Kind: "session_start", NewValue: in.Source,
+			Data: map[string]any{keyWorktree: a.proj.Worktree, keyBranch: a.proj.Branch},
+		})
+		a.snapshot(ctx, "session_start")
+	}
+
+	// Let `tk` commands the agent runs attribute themselves to this session.
+	const envFilePerm = 0o600 // owner-only, like other session state
+	if path := a.env.Getenv("CLAUDE_ENV_FILE"); path != "" {
+		//nolint:gosec // G304: CLAUDE_ENV_FILE is the path Claude Code hands the hook to write into
+		if f, err := os.OpenFile(path, os.O_APPEND|os.O_CREATE|os.O_WRONLY, envFilePerm); err == nil {
+			fmt.Fprintf(f, "export TK_ACTOR=%s\n", strconv.Quote(a.actor)) //nolint:errcheck // best effort
+			_ = f.Close()                                                  //nolint:errcheck // best effort
+		}
+	}
+
+	brief, err := a.prime(ctx)
+	if err != nil {
+		return err
+	}
+
+	return a.emitContext("SessionStart", brief)
+}
+
+func (a *app) hookUserPrompt(ctx context.Context, _ *hookInput) error {
+	if _, err := a.touch(ctx); err != nil {
+		return err
+	}
+
+	if err := a.st.SessionPrompt(ctx, a.actor); err != nil {
+		return err //nolint:wrapcheck // store errors carry context
+	}
+
+	return a.emitContext("UserPromptSubmit", a.deliverAnswers(ctx))
+}
+
+// deliverAnswers renders answered questions this session should see and marks
+// them delivered: its own, and orphans whose asker is no longer live.
+func (a *app) deliverAnswers(ctx context.Context) string {
+	qs, err := a.st.Questions(ctx, store.QuestionFilter{Project: a.proj.Key, Undelivered: true})
+	if err != nil || len(qs) == 0 {
+		return ""
+	}
+
+	var (
+		b   strings.Builder
+		ids []int64
+	)
+
+	for k := range qs {
+		q := &qs[k]
+		if q.AskedBy != a.actor {
+			if asker, err := a.st.GetSession(ctx, q.AskedBy); err == nil && asker.EndedAt == nil &&
+				a.now().Sub(asker.LastSeen) < liveWindow {
+				continue
+			}
+		}
+
+		if b.Len() == 0 {
+			b.WriteString("taime-keeper: the user answered queued questions:\n")
+		}
+
+		fmt.Fprintf(&b, "- #%d %s Q: %s\n  A: %s\n", q.ID, q.IssueID, q.Question, q.Answer)
+		ids = append(ids, q.ID)
+	}
+
+	if len(ids) == 0 {
+		return ""
+	}
+
+	_ = a.st.MarkDelivered(ctx, ids) //nolint:errcheck // worst case it is delivered twice
+
+	return b.String()
+}
+
+var linkRules = []struct {
+	re   *regexp.Regexp
+	tool func(name, input string) bool
+	kind string
+}{
+	{
+		regexp.MustCompile(`https://github\.com/[\w.-]+/[\w.-]+/pull/\d+`),
+		func(name, input string) bool {
+			return name == "Bash" && (strings.Contains(input, "pr create") || strings.Contains(input, "/pulls"))
+		},
+		"pr",
+	},
+	{
+		regexp.MustCompile(`https://claude\.ai/[\w./?=&-]+`),
+		func(name, _ string) bool { return strings.Contains(name, "publish") },
+		"artifact",
+	},
+}
+
+func (a *app) hookPostTool(ctx context.Context, in *hookInput) error {
+	if _, err := a.touch(ctx); err != nil {
+		return err
+	}
+
+	if err := a.st.SessionToolCall(ctx, a.actor); err != nil {
+		return err //nolint:wrapcheck // store errors carry context
+	}
+
+	var notes []string
+
+	for _, rule := range linkRules {
+		if !rule.tool(in.ToolName, string(in.ToolInput)) {
+			continue
+		}
+
+		for _, url := range uniq(rule.re.FindAllString(string(in.ToolResponse), -1)) {
+			notes = append(notes, a.autoLink(ctx, rule.kind, url))
+		}
+	}
+
+	if ans := a.deliverAnswers(ctx); ans != "" {
+		notes = append(notes, ans)
+	}
+
+	return a.emitContext("PostToolUse", strings.Join(notes, "\n"))
+}
+
+func (a *app) autoLink(ctx context.Context, kind, url string) string {
+	mine, _ := a.st.ListIssues(ctx, store.Filter{ //nolint:errcheck // treated as none
+		Project: a.proj.Key, Assignee: a.actor, Statuses: []store.Status{store.StatusInProgress},
+	})
+
+	if len(mine) == 0 {
+		return fmt.Sprintf("taime-keeper: saw %s %s but you have no in-progress issue; run `tk link <id> %s`.",
+			kind, url, url)
+	}
+
+	// Most recently claimed wins.
+	target := &mine[0]
+	for k := 1; k < len(mine); k++ {
+		if mine[k].StateSince.After(target.StateSince) {
+			target = &mine[k]
+		}
+	}
+
+	added, err := a.st.AddLink(ctx, a.actor, target.ID, store.Link{Kind: kind, URL: url})
+	if err != nil || !added {
+		return ""
+	}
+
+	msg := fmt.Sprintf("taime-keeper: linked %s %s to %s.", kind, url, target.ID)
+	if kind == "pr" {
+		msg += fmt.Sprintf(" If it now waits on review or CI, run `tk wait %s --on review` and take the next item "+
+			"from `tk ready` instead of idling.", target.ID)
+	}
+
+	return msg
+}
+
+func uniq(v []string) []string {
+	seen := map[string]bool{}
+
+	var out []string
+
+	for _, s := range v {
+		if !seen[s] {
+			seen[s] = true
+			out = append(out, s)
+		}
+	}
+
+	return out
+}
+
+// stopMinTools is how many tool calls a turn needs before the Stop hook
+// expects the plan to have been touched.
+const stopMinTools = 5
+
+func (a *app) hookStop(ctx context.Context, in *hookInput) error {
+	if in.StopHookActive || a.env.Getenv("TK_STOP_HOOK") == "off" {
+		return nil
+	}
+
+	sess, err := a.st.GetSession(ctx, a.actor)
+	if err != nil || sess.LastPromptAt == nil {
+		return nil //nolint:nilerr // an unknown session is not tk's to police
+	}
+
+	open, err := a.st.ListIssues(ctx, store.Filter{Project: a.proj.Key, Statuses: []store.Status{
+		store.StatusOpen, store.StatusInProgress, store.StatusWaiting,
+	}})
+	if err != nil || len(open) == 0 {
+		return err //nolint:wrapcheck // no plan here means nothing to enforce
+	}
+
+	minTools := stopMinTools
+	if v, err := strconv.Atoi(a.env.Getenv("TK_STOP_MIN_TOOLS")); err == nil {
+		minTools = v
+	}
+
+	if reason := a.stopReason(ctx, &sess, minTools); reason != "" {
+		return a.json(map[string]any{"decision": "block", "reason": reason})
+	}
+
+	return nil
+}
+
+func (a *app) stopReason(ctx context.Context, sess *store.Session, minTools int) string {
+	mine, _ := a.st.ListIssues(ctx, store.Filter{ //nolint:errcheck // treated as none
+		Project: a.proj.Key, Assignee: a.actor, Statuses: []store.Status{store.StatusInProgress},
+	})
+
+	if sess.ToolCalls >= minTools {
+		n, err := a.st.CountEventsSince(ctx, a.actor, *sess.LastPromptAt)
+		if err == nil && n == 0 {
+			ids := make([]string, 0, len(mine))
+			for k := range mine {
+				ids = append(ids, mine[k].ID)
+			}
+
+			return fmt.Sprintf("taime-keeper: this turn made %d tool calls but recorded nothing in tk. Before "+
+				"stopping, update the plan: close finished work (tk close <id> --reason ...), park work that waits "+
+				"(tk wait <id> --on review|ci|human), log progress (tk comment <id> ...), or file discovered work "+
+				"(tk create ... --parent <id>). Your in-progress issues: %s. Set TK_STOP_HOOK=off to disable.",
+				sess.ToolCalls, strings.Join(ids, ", "))
+		}
+	}
+
+	if a.env.Getenv("TK_STOP_NUDGE") == "1" && len(mine) == 0 {
+		g, err := a.graph(ctx, false)
+		if err == nil {
+			if ready := g.Ready(); len(ready) > 0 {
+				return "taime-keeper: you have nothing in progress but work is ready: " + a.line(&ready[0]) +
+					". Claim it with `tk start " + ready[0].ID + "`, or explain why you are stopping."
+			}
+		}
+	}
+
+	return ""
+}
+
+func (a *app) hookSessionEnd(ctx context.Context, in *hookInput) error {
+	if err := a.st.EndSession(ctx, a.actor); err != nil {
+		return err //nolint:wrapcheck // store errors carry context
+	}
+
+	return a.st.RecordEvent(ctx, store.Event{ //nolint:wrapcheck // store errors carry context
+		Project: a.proj.Key, Actor: a.actor, Kind: "session_end", NewValue: in.Source,
+	})
+}
+
+func cmdPrime(ctx context.Context, a *app, args []string) error {
+	fs := a.flags("prime", "")
+	if _, err := parse(fs, args); err != nil {
+		return err
+	}
+
+	brief, err := a.prime(ctx)
+	if err != nil {
+		return err
+	}
+
+	a.printf("%s", brief)
+
+	return nil
+}
+
+const primeRules = `This project tracks agent work in taime-keeper (tk); keep it current, the user reads it to see
+progress, ETA, and what is waiting. Rules:
+- Pick work with tk ready; claim it with tk start <id> before editing.
+- New goals/checkpoints get an estimate: run tk similar <id>, then
+  tk estimate <id> --active <agent/machine time> --wait <review/CI/human time> --basis "like X but ..."
+- Parked on review, CI, a human, or CPU? tk wait <id> --on review|ci|human|resource, then take the
+  next ready item instead of idling. Questions that need not block: tk ask <id> "..." and continue.
+- Finish with tk close <id> --reason "..."; link PRs/artifacts with tk link <id> <url>.
+- File discovered work: tk create "..." --parent <goal> (--blocked-by <id> when ordered).
+`
+
+// prime renders the SessionStart briefing: the rules and the current state,
+// scoped to what this session should do next.
+func (a *app) prime(ctx context.Context) (string, error) {
+	r, err := a.report(ctx, 0)
+	if err != nil {
+		return "", err
+	}
+
+	var b strings.Builder
+
+	fmt.Fprintf(&b, "# taime-keeper: %s (you are %s)\n", a.proj.Key, shortActor(a.actor))
+
+	if len(r.graph.Issues) == 0 {
+		b.WriteString("No plan yet for this project. For multi-step work, create a milestone and goals with " +
+			"estimates (tk create \"...\" -t milestone; tk create \"...\" --parent <id> --active 30m --basis " +
+			"\"...\"). Skip it for one-off questions.\n")
+
+		return b.String(), nil
+	}
+
+	b.WriteString(primeRules)
+	b.WriteString("\n")
+	b.WriteString(a.statusText(r, 5)) //nolint:mnd // a short briefing
+
+	if ans := a.deliverAnswers(ctx); ans != "" {
+		b.WriteString("\n" + ans)
+	}
+
+	return b.String(), nil
+}

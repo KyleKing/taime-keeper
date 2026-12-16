@@ -1,0 +1,12 @@
+[tool.commitizen]
+name = "cz_conventional_commits"
+version = "0.0.0"
+version_files = [".cz.toml:^version"]
+tag_format = "v$version"
+# goreleaser and the Go module proxy both reject a pep440 prerelease such as 0.1.0rc2
+version_scheme = "semver"
+update_changelog_on_bump = true
+# While the version is 0.x a breaking change bumps the minor version, as semver
+# allows. Delete this line when releasing 1.0.0: commitizen keeps honoring it
+# after that and would bump every later breaking change as a minor.
+major_version_zero = true

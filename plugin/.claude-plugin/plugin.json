@@ -1,0 +1,12 @@
+{
+  "name": "taime-keeper",
+  "version": "0.1.0",
+  "description": "Hooks and a skill that keep a tk plan current: briefing on session start, PR auto-linking, async question delivery, and a Stop check that the plan was updated. Requires the tk binary on PATH.",
+  "author": {
+    "name": "Kyle King"
+  },
+  "homepage": "https://github.com/kyleking/taime-keeper",
+  "repository": "https://github.com/kyleking/taime-keeper",
+  "license": "MIT",
+  "keywords": ["planning", "estimates", "progress", "hooks", "worktrees"]
+}

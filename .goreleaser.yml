@@ -1,0 +1,86 @@
+
+version: 2
+
+before:
+  # No test hook: bump_version.yml waits for CI to pass before it tags.
+  hooks:
+    - go mod tidy
+
+builds:
+  - main: ./cmd/tk
+    id: taime-keeper
+    # The full matrix is wrong for a project that needs cgo or only runs on
+    # one OS. See "Releasing a project that needs cgo" and "Releasing a
+    # project for one OS" in the template README for the reworks.
+    env:
+      - CGO_ENABLED=0
+    ldflags:
+      - -s -w
+      - -X main.version={{.Version}}
+      - -X main.commit={{.Commit}}
+      - -X main.date={{.Date}}
+    goos:
+      - linux
+      - darwin
+      - windows
+      - freebsd
+    goarch:
+      - amd64
+      - arm64
+      - "386"
+    ignore:
+      - goos: darwin
+        goarch: "386"
+      - goos: windows
+        goarch: arm64
+    binary: tk
+
+archives:
+  - id: taime-keeper
+    formats: [binary]
+    name_template: "tk-{{ .Os }}-{{ .Arch }}"
+
+checksum:
+  name_template: "checksums.txt"
+
+snapshot:
+  version_template: "{{ .Version }}-next"
+
+changelog:
+  use: github
+  sort: asc
+  filters:
+    exclude:
+      - "^docs:"
+      - "^test:"
+      - "^ci:"
+
+release:
+  draft: false
+  prerelease: auto
+  make_latest: '{{ envOrDefault "MAKE_LATEST" "false" }}'
+
+homebrew_casks:
+  - name: taime-keeper
+    # Pushed over SSH with a deploy key scoped to the tap repo, since GitHub
+    # offers no API to mint PATs; provisioned by scripts/provision-tap-deploy-key.sh.
+    repository:
+      owner: kyleking
+      name: homebrew-tap
+      git:
+        url: git@github.com:kyleking/homebrew-tap.git
+        private_key: '{{ envOrDefault "TAP_DEPLOY_KEY" "" }}'
+    homepage: https://github.com/kyleking/taime-keeper
+    description: "Plan, estimate, and track AI coding-agent work across sessions and worktrees"
+    license: MIT
+    # Without the TAP_DEPLOY_KEY secret the tap push is skipped with a warning
+    # and the rest of the release still publishes, so a project that has not
+    # been provisioned yet needs no config change here.
+    skip_upload: '{{ if isEnvSet "TAP_DEPLOY_KEY" }}auto{{ else }}true{{ end }}'
+    # The binaries are unsigned; clear the quarantine bit so macOS will run them.
+    hooks:
+      post:
+        install_steps: |
+          on_macos do
+            run "/usr/bin/xattr", args: ["-dr", "com.apple.quarantine", "{{ .StagedPath }}"], must_succeed: false
+          end
