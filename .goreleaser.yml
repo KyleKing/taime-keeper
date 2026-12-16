@@ -38,7 +38,7 @@ builds:
 archives:
   - id: taime-keeper
     formats: [binary]
-    name_template: "tk-{{ .Os }}-{{ .Arch }}"
+    name_template: "taime-keeper-{{ .Os }}-{{ .Arch }}"
 
 checksum:
   name_template: "checksums.txt"

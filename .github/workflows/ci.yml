@@ -93,7 +93,8 @@ jobs:
       # copier overwrites on every update.
       - name: Run project checks
         run: |
-          if mise tasks ls | grep -qE '^ci:project([[:space:]]|$)'; then
+          tasks=$(mise tasks ls)
+          if grep -qE '^ci:project([[:space:]]|$)' <<<"$tasks"; then
             mise run ci:project
           else
             echo "No ci:project task defined; nothing project-specific to check."
