@@ -1,3 +1,10 @@
+## v0.1.1 (2026-12-16)
+
+### Fix
+
+- **ci**: pin golangci-lint-action to the mise golangci-lint version
+- **release**: name release assets taime-keeper-<os>-<arch>
+
 ## v0.1.0 (2026-12-16)
 
 ### Feat
