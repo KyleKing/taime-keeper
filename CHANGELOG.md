@@ -1,0 +1,14 @@
+## v0.1.0 (2026-12-16)
+
+### Feat
+
+- **hooks**: plan-first briefing and no-plan Stop check
+- tk MVP - beads-style plan in SQLite with estimates, hooks, and skill
+
+### Fix
+
+- **lint**: spell unparsable as typos expects
+- **hooks**: pin hk 2.17.0 so hk check opens sha256 repositories
+- **hooks**: link PRs only to the issue claimed in the calling worktree
+- **cli**: accept --priority, count claim holders as slots, quiet flag errors
+- **lint**: annotate cross-build subprocess for gosec G204
