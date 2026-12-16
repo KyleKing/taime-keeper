@@ -10,20 +10,11 @@ import (
 	"github.com/kyleking/taime-keeper/internal/store"
 )
 
-// Positional argument counts for commands that take more than one.
-const (
-	depArgs     = 3 // add|rm, issue, depends-on
-	labelArgs   = 3 // add|rm, issue, first label
-	linkArgs    = 2 // id, url
-	commentArgs = 2 // id, text
-	answerArgs  = 2 // question number, answer
-)
-
 const dueUsage = "the day it should be done by: YYYY-MM-DD or a weekday (fri is the next Friday, today included)"
 
 func cmdCreate(ctx context.Context, a *app, args []string) error {
 	fs := a.flags("create", `"title" [flags]`)
-	typ := fs.String("t", "goal", "type: milestone, goal, checkpoint, bug, chore")
+	typ := fs.String("t", "goal", "type: milestone, goal, checkpoint, bug, chore, followup")
 	prio := fs.String("p", "2", "priority 0-4 (0 highest)")
 	fs.StringVar(prio, "priority", "2", "same as -p")
 	desc := fs.String("d", "", "description")
@@ -35,6 +26,8 @@ func cmdCreate(ctx context.Context, a *app, args []string) error {
 	due := fs.String("due", "", dueUsage)
 	asJSON := fs.Bool("json", false, "print the issue as JSON")
 	quiet := fs.Bool("q", false, "print only the id")
+	from := fs.String("from", "", "followup only: the issue id or URL it came out of")
+	until := fs.String("until", "", "followup only: "+untilUsage)
 
 	var labels, blockedBy multi
 
@@ -46,7 +39,7 @@ func cmdCreate(ctx context.Context, a *app, args []string) error {
 		return err
 	}
 
-	if err := need(pos, 1, `tk create "title"`); err != nil {
+	if err := need(pos, `tk create "title"`); err != nil {
 		return err
 	}
 
@@ -79,26 +72,67 @@ func cmdCreate(ctx context.Context, a *app, args []string) error {
 		return err
 	}
 
-	issue, err := a.st.CreateIssue(ctx, a.actor, in)
+	issue, err := a.createIssue(ctx, in, *from, *until)
 	if err != nil {
-		return err //nolint:wrapcheck // store errors carry context
+		return err
 	}
 
+	return a.printCreated(&issue, *asJSON, *quiet)
+}
+
+func (a *app) printCreated(issue *store.Issue, asJSON, quiet bool) error {
 	switch {
-	case *asJSON:
+	case asJSON:
 		return a.json(issue)
-	case *quiet:
+	case quiet:
 		a.printf("%s\n", issue.ID)
 	default:
-		a.printf("created %s\n", a.line(&issue))
+		a.printf("created %s\n", a.line(issue))
 
-		if !issue.Estimated() && issue.Type != store.TypeMilestone {
-			a.printf("  no estimate yet: tk similar %s, then tk estimate %s --active <m> --basis \"...\"\n",
+		if !issue.Estimated() && issue.Type != store.TypeMilestone && issue.Type != store.TypeFollowup {
+			a.printf("  no estimate yet: tk show %s --similar, then tk update %s --active <m> --basis \"...\"\n",
 				issue.ID, issue.ID)
 		}
 	}
 
 	return nil
+}
+
+func (a *app) createIssue(ctx context.Context, in store.NewIssue, from, until string) (store.Issue, error) {
+	if in.Type != store.TypeFollowup {
+		if from != "" || until != "" {
+			return store.Issue{}, fmt.Errorf("%w: --from and --until apply to -t followup", ErrUsage)
+		}
+
+		return a.st.CreateIssue(ctx, a.actor, in) //nolint:wrapcheck // store errors carry context
+	}
+
+	var (
+		origin, url string
+		t           *plan.Trigger
+	)
+
+	if strings.HasPrefix(from, "https://") {
+		url = from
+	} else if from != "" {
+		id, err := a.resolve(ctx, from)
+		if err != nil {
+			return store.Issue{}, err
+		}
+
+		origin = id
+	}
+
+	if until != "" {
+		trig, err := a.readTrigger(ctx, until)
+		if err != nil {
+			return store.Issue{}, err
+		}
+
+		t = &trig
+	}
+
+	return a.createFollowup(ctx, in, origin, url, t)
 }
 
 // resolveRelations fills in.Parent and in.BlockedBy from user-supplied refs.
@@ -112,82 +146,25 @@ func (a *app) resolveRelations(ctx context.Context, in *store.NewIssue, parent s
 		in.Parent = id
 	}
 
-	for _, b := range blockedBy {
-		id, err := a.resolve(ctx, b)
-		if err != nil {
-			return err
-		}
+	ids, err := a.resolveAll(ctx, blockedBy)
+	in.BlockedBy = ids
 
-		in.BlockedBy = append(in.BlockedBy, id)
-	}
-
-	return nil
+	return err
 }
 
-func cmdUpdate(ctx context.Context, a *app, args []string) error {
-	fs := a.flags("update", "<id> [flags]")
-	title := fs.String("title", "", "new title")
-	desc := fs.String("d", "", "new description")
-	acc := fs.String("acceptance", "", "new acceptance criteria")
-	notes := fs.String("notes", "", "replace notes")
-	appendNotes := fs.String("append-notes", "", "append a line to notes")
-	prio := fs.String("p", "", "priority 0-4")
-	fs.StringVar(prio, "priority", "", "same as -p")
-	typ := fs.String("t", "", "type")
-	parent := fs.String("parent", "", "move under this parent")
-	assignee := fs.String("assignee", "", "assignee")
-	due := fs.String("due", "", dueUsage+", or none to clear")
+func (a *app) resolveAll(ctx context.Context, refs []string) ([]string, error) {
+	ids := make([]string, 0, len(refs))
 
-	pos, err := parse(fs, args)
-	if err != nil {
-		return err
-	}
-
-	if err := need(pos, 1, "tk update <id> [flags]"); err != nil {
-		return err
-	}
-
-	id, err := a.resolve(ctx, pos[0])
-	if err != nil {
-		return err
-	}
-
-	var p store.Patch
-
-	set := map[string]bool{}
-	fs.Visit(func(f *flag.Flag) { set[f.Name] = true })
-
-	strFlag := func(name string, v *string) *string {
-		if set[name] {
-			return v
-		}
-
-		return nil
-	}
-	p.Title, p.Description, p.Acceptance = strFlag("title", title), strFlag("d", desc), strFlag("acceptance", acc)
-	p.Notes, p.AppendNotes, p.Assignee = strFlag("notes", notes), strFlag("append-notes", appendNotes),
-		strFlag("assignee", assignee)
-
-	if err := a.parsedPatch(&p, set, *prio, *typ, *due); err != nil {
-		return err
-	}
-
-	if err := a.st.UpdateIssue(ctx, a.actor, id, p); err != nil {
-		return err //nolint:wrapcheck // store errors carry context
-	}
-
-	if set["parent"] {
-		pid, err := a.resolve(ctx, *parent)
+	for _, r := range refs {
+		id, err := a.resolve(ctx, r)
 		if err != nil {
-			return err
+			return nil, err
 		}
 
-		if err := a.st.AddDep(ctx, a.actor, id, pid, store.DepParentChild); err != nil {
-			return err //nolint:wrapcheck // store errors carry context
-		}
+		ids = append(ids, id)
 	}
 
-	return a.printIssueLine(ctx, "updated", id)
+	return ids, nil
 }
 
 // parsedPatch sets the patch fields that need parsing, for the flags given.
@@ -245,7 +222,7 @@ func (a *app) transition(ctx context.Context, name, usage string, args []string,
 		return err
 	}
 
-	if err := need(pos, 1, "tk "+name+" "+usage); err != nil {
+	if err := need(pos, "tk "+name+" "+usage); err != nil {
 		return err
 	}
 
@@ -353,36 +330,6 @@ func cmdWait(ctx context.Context, a *app, args []string) error {
 		})
 }
 
-func cmdDefer(ctx context.Context, a *app, args []string) error {
-	return a.transition(ctx, "defer", `<id>... [--until <when>] [--note "why"]`, args,
-		func(fs *flagSet) func() (store.Transition, error) {
-			note := fs.String("note", "", "why")
-			until := fs.String("until", "", untilUsage+"; empty waits for tk open")
-
-			return func() (store.Transition, error) {
-				t := store.Transition{Status: store.StatusDeferred, Reason: *note}
-				if *until == "" {
-					return t, nil
-				}
-
-				trig, err := a.readTrigger(ctx, *until)
-				t.Until = trig.Stored()
-
-				return t, err
-			}
-		})
-}
-
-func cmdOpen(ctx context.Context, a *app, args []string) error {
-	return a.transition(ctx, "open", "<id>...", args, func(fs *flagSet) func() (store.Transition, error) {
-		note := fs.String("note", "", "why")
-
-		return func() (store.Transition, error) {
-			return store.Transition{Status: store.StatusOpen, Reason: *note}, nil
-		}
-	})
-}
-
 func cmdClose(ctx context.Context, a *app, args []string) error {
 	return a.transition(ctx, "close", "<id>... --reason \"...\"", args,
 		func(fs *flagSet) func() (store.Transition, error) {
@@ -392,177 +339,6 @@ func cmdClose(ctx context.Context, a *app, args []string) error {
 				return store.Transition{Status: store.StatusClosed, Reason: *reason}, nil
 			}
 		})
-}
-
-func cmdReopen(ctx context.Context, a *app, args []string) error {
-	return a.transition(ctx, "reopen", "<id>...", args, func(fs *flagSet) func() (store.Transition, error) {
-		note := fs.String("note", "", "why")
-
-		return func() (store.Transition, error) {
-			return store.Transition{Status: store.StatusOpen, Reason: *note}, nil
-		}
-	})
-}
-
-func cmdEstimate(ctx context.Context, a *app, args []string) error {
-	fs := a.flags("estimate", "<id> --active 45m [--wait 2h] --basis \"...\"")
-	active := fs.String("active", "", "active (agent/machine) time: work the agent or its tools do")
-	wait := fs.String("wait", "", "wait time: review, CI queue, human answers, free CPU slot")
-	basis := fs.String("basis", "", "reasoning: which similar issues, and why faster or slower")
-
-	pos, err := parse(fs, args)
-	if err != nil {
-		return err
-	}
-
-	if err := need(pos, 1, "tk estimate <id> --active 45m --basis \"...\""); err != nil {
-		return err
-	}
-
-	if *active == "" && *wait == "" {
-		return fmt.Errorf("%w: give --active and/or --wait", ErrUsage)
-	}
-
-	id, err := a.resolve(ctx, pos[0])
-	if err != nil {
-		return err
-	}
-
-	act, err := optMinutes(*active)
-	if err != nil {
-		return err
-	}
-
-	wt, err := optMinutes(*wait)
-	if err != nil {
-		return err
-	}
-
-	if err := a.st.SetEstimate(ctx, a.actor, id, act, wt, *basis); err != nil {
-		return err //nolint:wrapcheck // store errors carry context
-	}
-
-	if *basis == "" {
-		fmt.Fprintln(a.env.Stderr, "note: --basis helps calibration; say which issues this is like and why") //nolint:errcheck,lll // best effort
-	}
-
-	return a.printIssueLine(ctx, "estimated", id)
-}
-
-func cmdDep(ctx context.Context, a *app, args []string) error {
-	fs := a.flags("dep", "add|rm <issue> <depends-on> [--type blocks]")
-	typ := fs.String("type", "blocks", "blocks, parent-child, related, discovered-from")
-
-	pos, err := parse(fs, args)
-	if err != nil {
-		return err
-	}
-
-	if err := need(pos, depArgs, "tk dep add|rm <issue> <depends-on>"); err != nil {
-		return err
-	}
-
-	from, err := a.resolve(ctx, pos[1])
-	if err != nil {
-		return err
-	}
-
-	to, err := a.resolve(ctx, pos[2])
-	if err != nil {
-		return err
-	}
-
-	switch pos[0] {
-	case "add":
-		dt, err := store.ParseDepType(*typ)
-		if err != nil {
-			return err //nolint:wrapcheck // already wrapped
-		}
-
-		if err := a.st.AddDep(ctx, a.actor, from, to, dt); err != nil {
-			return err //nolint:wrapcheck // store errors carry context
-		}
-
-		a.printf("%s %s %s\n", from, dt, to)
-	case "rm", "remove":
-		if err := a.st.RemoveDep(ctx, a.actor, from, to); err != nil {
-			return err //nolint:wrapcheck // store errors carry context
-		}
-
-		a.printf("removed %s -> %s\n", from, to)
-	default:
-		return fmt.Errorf("%w: tk dep add|rm", ErrUsage)
-	}
-
-	return nil
-}
-
-func cmdLabel(ctx context.Context, a *app, args []string) error {
-	fs := a.flags("label", "add|rm <issue> <label>...")
-
-	pos, err := parse(fs, args)
-	if err != nil {
-		return err
-	}
-
-	if err := need(pos, labelArgs, "tk label add|rm <issue> <label>..."); err != nil {
-		return err
-	}
-
-	id, err := a.resolve(ctx, pos[1])
-	if err != nil {
-		return err
-	}
-
-	for _, l := range pos[2:] {
-		switch pos[0] {
-		case "add":
-			err = a.st.AddLabel(ctx, a.actor, id, l)
-		case "rm", "remove":
-			err = a.st.RemoveLabel(ctx, a.actor, id, l)
-		default:
-			return fmt.Errorf("%w: tk label add|rm", ErrUsage)
-		}
-
-		if err != nil {
-			return err //nolint:wrapcheck // store errors carry context
-		}
-	}
-
-	return a.printIssueLine(ctx, "labeled", id)
-}
-
-func cmdLink(ctx context.Context, a *app, args []string) error {
-	fs := a.flags("link", "<id> <url> [--kind pr|ci|artifact|commit|doc] [--title ...]")
-	kind := fs.String("kind", "", "pr, ci, artifact, commit, doc (guessed from the URL when empty)")
-	title := fs.String("title", "", "title")
-
-	pos, err := parse(fs, args)
-	if err != nil {
-		return err
-	}
-
-	if err := need(pos, linkArgs, "tk link <id> <url>"); err != nil {
-		return err
-	}
-
-	id, err := a.resolve(ctx, pos[0])
-	if err != nil {
-		return err
-	}
-
-	k := *kind
-	if k == "" {
-		k = guessLinkKind(pos[1])
-	}
-
-	if _, err := a.st.AddLink(ctx, a.actor, id, store.Link{Kind: k, URL: pos[1], Title: *title}); err != nil {
-		return err //nolint:wrapcheck // store errors carry context
-	}
-
-	a.printf("linked %s %s %s\n", id, k, pos[1])
-
-	return nil
 }
 
 func guessLinkKind(url string) string {
@@ -578,30 +354,4 @@ func guessLinkKind(url string) string {
 	default:
 		return "doc"
 	}
-}
-
-func cmdComment(ctx context.Context, a *app, args []string) error {
-	fs := a.flags("comment", `<id> "text"`)
-
-	pos, err := parse(fs, args)
-	if err != nil {
-		return err
-	}
-
-	if err := need(pos, commentArgs, `tk comment <id> "text"`); err != nil {
-		return err
-	}
-
-	id, err := a.resolve(ctx, pos[0])
-	if err != nil {
-		return err
-	}
-
-	if err := a.st.AddComment(ctx, a.actor, id, strings.Join(pos[1:], " ")); err != nil {
-		return err //nolint:wrapcheck // store errors carry context
-	}
-
-	a.printf("commented on %s\n", id)
-
-	return nil
 }

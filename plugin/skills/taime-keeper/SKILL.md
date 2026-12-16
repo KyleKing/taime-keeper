@@ -7,9 +7,9 @@ description: Plan, estimate, and track multi-step coding work in tk (taime-keepe
 
 tk is a shared plan in one SQLite database on this machine. Every session and
 worktree of a repository sees the same plan. You keep it current; the user
-mostly reads it with `tk status`. The hooks brief you at session start, link
-PRs you create, deliver answers to your queued questions, and ask you to
-update the plan if a turn did real work without touching it.
+mostly reads it in the TUI. The hooks brief you at session start, link PRs you
+create, deliver answers to your queued questions, and ask you to update the
+plan if a turn did real work without touching it.
 
 ## Shape of a plan
 
@@ -17,9 +17,9 @@ update the plan if a turn did real work without touching it.
 - **goal**: a deliverable (the default type).
 - **checkpoint**: a verifiable step inside a goal (`-t checkpoint --parent <goal>`).
 - **bug** and **chore** behave like goals.
-- **followup**: something to do later (`tk followup`). No estimate, outside the
-  forecast, until you promote it with `tk update <id> -t goal`.
-- Ordering: `--blocked-by <id>` (or `tk dep add <issue> <blocker>`). A parent
+- **followup**: something to do later (`tk create "..." -t followup`). No
+  estimate, outside the forecast, until you promote it with `tk update <id> -t goal`.
+- Ordering: `--blocked-by <id>` on `tk create` or `tk update`. A parent
   finishes after its children; blockers on a milestone block everything under it.
 - Statuses: `open` → `in_progress` (`tk start`) → `waiting` (`tk wait --on ...`)
   → `closed` (`tk close`). `deferred` sets work aside. "Blocked" is derived.
@@ -30,18 +30,18 @@ it for one-off questions and tiny edits.
 ## Loop
 
 ```bash
-tk ready                         # what can start now, by priority
+tk list --ready                  # what can start now, by priority
 tk start <id>                    # claim it (records session, worktree, branch)
 # ... work ...
-tk link <id> <url>               # PRs (auto-linked after `gh pr create`), CI runs, artifacts
+tk update <id> --link <url>      # PRs (auto-linked after `gh pr create`), CI runs, artifacts
 tk wait <id> --on review         # parked: review | ci | human | resource | external
-tk ready                         # take the next item instead of idling
+tk list --ready                  # take the next item instead of idling
 tk close <id> --reason "merged in #12; added tests"
 ```
 
 Discovered work: `tk create "..." --parent <goal> [--blocked-by <id>]`, then
-estimate it. Progress notes: `tk comment <id> "..."` or
-`tk update <id> --append-notes "..."`.
+estimate it. Progress notes: `tk update <id> --comment "..."` or
+`--append-notes "..."`. `tk update` takes any mix of flags in one call.
 
 ## Estimating
 
@@ -55,7 +55,7 @@ to similar past work**, not from scratch, and split the time by where it goes:
 
 Steps:
 
-1. `tk similar <id>` lists closed issues like this one with their estimate,
+1. `tk show <id> --similar` lists closed issues like this one with their estimate,
    what they actually took (active and wait), and the ratio. It also prints
    the calibration (how far off estimates have been, per issue type and per
    wait kind, and how long each kind of wait usually takes).
@@ -69,7 +69,7 @@ Steps:
 4. Record it:
 
    ```bash
-   tk estimate <id> --active 45m --wait 4h --basis "like tk-a1b2 (40m) but two packages, slower; review ~4h as usual"
+   tk update <id> --active 45m --wait 4h --basis "like tk-a1b2 (40m) but two packages, slower; review ~4h as usual"
    ```
 
 With no similar work yet, estimate from first principles and say so in
@@ -77,19 +77,19 @@ With no similar work yet, estimate from first principles and say so in
 active and wait, plus the reasoning, is the point. tk calibrates the forecast
 from estimate-vs-actual once a few issues close.
 
-Re-estimate (`tk estimate <id> ...`) when you learn the scope changed
+Re-estimate (`tk update <id> --active ...`) when you learn the scope changed
 materially; the history keeps the old value.
 
 ## Not idling
 
 - Before you wait on anything (review, CI, a long build, the user), move the
-  issue to `waiting` and pick up `tk ready` work, ideally in another worktree.
+  issue to `waiting` and pick up `tk list --ready` work, ideally in another worktree.
 - Questions that do not block everything: `tk ask <id> "question"` (add
   `--park` when that issue cannot continue without the answer). Keep working;
   the answer is injected into a later turn automatically.
-- `tk sessions` shows other live sessions and what they hold, so you do not
-  claim the same issue twice. `tk status` shows goals first; `tk status --full`
-  shows the whole picture.
+- `tk status` shows goals first, then open questions and the live sessions with
+  what each holds, so you do not claim the same issue twice. `tk status --full`
+  adds the forecast, calibration, and every list.
 - Leave merged PRs to tk: `tk status` and session start close waiting issues
   whose linked PRs all merged.
 
@@ -119,17 +119,19 @@ done only after the reboot". Do not file it as an ordinary goal, and do not
 leave it in a PR body or a notes file.
 
 ```bash
-tk followup <id> "Revisit the 24h window with more data" --until 2027-01-06
-tk followup <id> "Mark o/r#812 done after the reboot" --until o/r#815   # PR merges or issue closes
-tk followup "Delete PRE_MUTE_WINDOWS" --until <issue-id>                # a tk issue closes
-tk followup                                                              # list them
+tk create "Revisit the 24h window with more data" -t followup --from <id> --until 2027-01-06
+tk create "Mark o/r#812 done after the reboot" -t followup --from <id> --until o/r#815   # PR merges or issue closes
+tk create "Delete PRE_MUTE_WINDOWS" -t followup --until <issue-id>                       # a tk issue closes
+tk list -t followup                                                                       # list them
 ```
 
-`--until` takes a day (`YYYY-MM-DD`, `fri`), a delay (`3d`), a GitHub PR or
-issue, or a tk issue id. When it fires the follow-up returns to `tk ready` and
-`tk status`. Then promote it (`tk update <id> -t goal`, then estimate) or drop
-it (`tk close <id> --reason "dropped: ..."`). Set existing work aside the same
-way with `tk defer <id> --until ... --note "why"`.
+`--from` takes an issue id or a URL. `--until` takes a day (`YYYY-MM-DD`,
+`fri`), a delay (`3d`), a GitHub PR or issue, or a tk issue id. When it fires
+the follow-up returns to `tk list --ready` and `tk status`. Then promote it
+(`tk update <id> -t goal --active ...`) or drop it
+(`tk close <id> --reason "dropped: ..."`). Set existing work aside the same way
+with `tk update <id> --status deferred --until ... --note "why"`; return it with
+`--status open`, which also reopens a closed issue.
 
 ## Ending a turn or session
 
@@ -154,16 +156,19 @@ disable it for a session).
 | Command | Use |
 | --- | --- |
 | `tk create "title" [-t type] [--parent id] [--blocked-by id] [-p 0-4] [-l label] [--active 30m] [--wait 2h] [--basis "..."] [--due fri] [-q]` | New issue |
-| `tk show <id>` / `tk list [--status s] [-t type] [-l label] [--parent id]` | Inspect |
-| `tk update <id> [--title] [-d] [--notes] [--append-notes] [-p] [-t] [--parent] [--due fri\|YYYY-MM-DD\|none]` | Edit |
-| `tk start` / `tk wait --on X` / `tk defer [--until X]` / `tk open` / `tk close --reason` / `tk reopen` | Status |
-| `tk followup [<id>] "..." [--until X]`, `tk handoff <id> --state "..." --next "..."` | Later; next session |
-| `tk estimate <id> --active 45m --wait 2h --basis "..."` | Estimate |
-| `tk dep add|rm <issue> <depends-on> [--type blocks|related|discovered-from]` | Ordering |
-| `tk label add|rm <id> <label>...`, `tk link <id> <url>`, `tk comment <id> "..."` | Annotate |
-| `tk ready`, `tk blocked`, `tk status [--full] [--slots N]`, `tk similar <id>`, `tk calibrate` | Views |
-| `tk ask [<id>] "q" [--park]`, `tk questions`, `tk answer <n> "a"` | Async questions |
-| `tk log [<id>] [--since 2h] [--kind closed]`, `tk sessions`, `tk export [--events]` | History |
+| `tk create "..." -t followup [--from id\|url] [--until X]` | Later |
+| `tk update <id> [--title] [-d] [--notes] [--append-notes] [-p] [-t] [--parent] [--due fri\|YYYY-MM-DD\|none]` | Edit fields |
+| `tk update <id> --active 45m --wait 2h --basis "..."` | Estimate (re-estimating keeps history) |
+| `tk update <id> [--label x] [--unlabel y] [--blocked-by id] [--related id] [--discovered-from id] [--rm-dep id]` | Labels and ordering |
+| `tk update <id> [--link url]... [--link-kind k] [--link-title t] [--comment "..."]` | Links and comments |
+| `tk update <id> --status deferred\|open [--until X] [--note "..."]` | Set aside, return, reopen |
+| `tk start` / `tk wait --on X` / `tk close --reason` | Status |
+| `tk handoff <id> --state "..." --next "..."` | Next session |
+| `tk list [--ready [-n N] \| --blocked] [--status s] [-t type] [-l label] [--parent id]` | Find work |
+| `tk show <id> [--similar [-n 8] [--all] \| --history [--since 2h] [--kind closed]]` | Inspect, compare, history |
+| `tk status [--full] [--slots N]` | Goals, ETA, questions, sessions, calibration |
+| `tk ask [<id>] "q" [--park]` | Async question (the user answers in the TUI) |
+| `tk export [--events [--since 24h] [--kind k] [--actor x]]` | JSONL |
 
 IDs accept the bare suffix within a project (`a1b2` for `tk-a1b2`). Most
 commands take `--json`.

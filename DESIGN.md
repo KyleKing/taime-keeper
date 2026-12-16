@@ -11,7 +11,7 @@ the human mostly reads, and occasionally answers queued questions.
 
 ```text
 cmd/tk            thin main: version, wiring, exit codes (2 = usage)
-internal/cli      commands, text/JSON rendering, Claude Code hook handlers
+internal/cli      commands for agents and integrations, text/JSON rendering, Claude Code hook handlers
 internal/plan     pure derivations: ready/blocked, progress, calibration, forecast
 internal/store    SQLite persistence; every mutation also appends an event
 internal/project  which plan a directory belongs to (git origin, worktree, branch)
@@ -56,7 +56,7 @@ work for any agent or human.
 Estimates mirror the clocks: `est_active_min` (agent and machine busy) and
 `est_wait_min` (review, CI, human, resources), plus `est_basis`, the
 reasoning. The skill asks the model to estimate relative to similar closed
-issues (`tk similar`) and say whether this one is faster or slower and why.
+issues (`tk show <id> --similar`) and say whether this one is faster or slower and why.
 There is deliberately no distribution modeling at estimate time.
 
 ## Forecast
@@ -101,10 +101,17 @@ return structs, so `tk status`, the SessionStart briefing, and any other view
 render the same model rather than re-deriving it.
 
 Bare `tk status` answers the common question (which goals land on time):
-flagged issues, top-level milestones, and one line each for what waits on the
-user, open questions, and the rest of the work. `--full` adds nested
-milestones, the forecast, and the in-progress, waiting, ready, and blocked
-lists, which the briefing also uses.
+flagged issues, top-level milestones, what waits on the user, each open question
+with its number, the live sessions and what each holds (so an agent does not
+claim the same issue twice), and one line for the rest of the work. `--full`
+adds nested milestones, the forecast with its calibration, and the in-progress,
+waiting, ready, and blocked lists, which the briefing also uses. `--json` carries
+the same report, including `open_questions`, `live_sessions`, `holds`, and
+`forecast.calibration`.
+
+The CLI is for agents and integrations: few commands, each with many flags.
+People read and answer through the TUI, which calls the store and `internal/report`
+directly, so no command exists only for a human.
 
 ## Merged PRs
 
@@ -121,15 +128,15 @@ A follow-up is an issue of type `followup`, linked `discovered-from` the issue
 it came out of. It is an issue rather than its own table so it keeps ids, `tk
 show`, history, and promotion for free: promoting is `tk update -t goal` and
 dropping is `tk close`. It is never a leaf, so it carries no estimate and stays
-out of the forecast and calibration until promoted. The cost is that `tk ready`
+out of the forecast and calibration until promoted. The cost is that `tk list --ready`
 mixes follow-ups with work; the type column tells them apart.
 
 `until` holds one trigger for a deferred issue: a moment, a GitHub issue or PR
-closing (merged counts), or a tk issue closing. `tk followup --until` and `tk
-defer --until` both write it, and leaving `deferred` clears it.
+closing (merged counts), or a tk issue closing. `tk create -t followup --until` and
+`tk update --status deferred --until` both write it, and leaving `deferred` clears it.
 `plan.Graph.Wakes` decides which triggers fired. The merged-PR check runs it in
 the same pass and asks GitHub once for both, so a PR trigger fires on `tk
-status` and session start; `tk ready` runs the pass without the query, so only
+status` and session start; `tk list --ready` runs the pass without the query, so only
 time and tk-issue triggers fire there.
 
 `handoff` is the latest note a session left for whoever claims the issue next:

@@ -3,6 +3,7 @@ package cli
 import (
 	"context"
 	"encoding/json"
+	"flag"
 	"fmt"
 	"math"
 	"slices"
@@ -15,10 +16,9 @@ import (
 
 // Default list sizes and display widths for the view commands.
 const (
-	showHistoryN    = 50  // events shown by tk show
-	defaultLogN     = 50  // events shown by tk log
-	defaultReadyN   = 10  // issues shown by tk ready
-	defaultSimilarN = 8   // samples shown by tk similar
+	showHistoryN    = 50  // events shown by tk show --history
+	defaultReadyN   = 10  // issues shown by tk list --ready
+	defaultSimilarN = 8   // samples shown by tk show --similar
 	oldValueWidth   = 40  // truncation of the old value in "old -> new"
 	valueWidth      = 60  // truncation of a new value or data field
 	lineWidth       = 80  // truncation of a lone value
@@ -98,16 +98,56 @@ func spentText(act, wait int64) string {
 	return s
 }
 
+type showOpts struct {
+	since   string
+	kinds   multi
+	n       int
+	asJSON  bool
+	similar bool
+	history bool
+	all     bool
+}
+
+func (o *showOpts) bind(fs *flag.FlagSet) {
+	fs.BoolVar(&o.asJSON, "json", false, "JSON output")
+	fs.BoolVar(&o.similar, "similar", false, "closed issues like this one: estimate vs actual, and calibration")
+	fs.BoolVar(&o.all, "all", false, "with --similar: search closed issues in every project")
+	fs.BoolVar(&o.history, "history", false, "the issue's event history instead of its details")
+	fs.StringVar(&o.since, "since", "", "with --history: only events newer than this, e.g. 2h, 1d")
+	fs.Var(&o.kinds, "kind", "with --history: event kind (repeatable), e.g. closed, estimated, linked")
+	fs.IntVar(&o.n, "n", 0, "how many samples (--similar, default 8) or events (--history, default 50)")
+}
+
+func (o *showOpts) check() error {
+	switch {
+	case o.similar && o.history:
+		return fmt.Errorf("%w: --similar and --history are separate views", ErrUsage)
+	case o.all && !o.similar:
+		return fmt.Errorf("%w: --all needs --similar", ErrUsage)
+	case (o.since != "" || len(o.kinds) > 0) && !o.history:
+		return fmt.Errorf("%w: --since and --kind need --history", ErrUsage)
+	}
+
+	return nil
+}
+
 func cmdShow(ctx context.Context, a *app, args []string) error {
-	fs := a.flags("show", "<id> [--json]")
-	asJSON := fs.Bool("json", false, "JSON output")
+	fs := a.flags("show", "<id> [--similar [-n 8] [--all] | --history [--since 2h] [--kind k] [-n 50]] [--json]")
+
+	var o showOpts
+
+	o.bind(fs)
 
 	pos, err := parse(fs, args)
 	if err != nil {
 		return err
 	}
 
-	if err := need(pos, 1, "tk show <id>"); err != nil {
+	if err := need(pos, "tk show <id>"); err != nil {
+		return err
+	}
+
+	if err := o.check(); err != nil {
 		return err
 	}
 
@@ -121,21 +161,94 @@ func cmdShow(ctx context.Context, a *app, args []string) error {
 		return err //nolint:wrapcheck // store errors carry context
 	}
 
-	events, err := a.st.Events(ctx, store.EventFilter{IssueID: id, Limit: showHistoryN})
-	if err != nil {
-		return err //nolint:wrapcheck // store errors carry context
+	switch {
+	case o.similar:
+		return a.showSimilar(ctx, &issue, &o)
+	case o.history:
+		return a.showHistory(ctx, &issue, &o)
+	case o.asJSON:
+		return a.json(map[string]any{"issue": issue})
 	}
 
-	if *asJSON {
-		return a.json(map[string]any{"issue": issue, "events": events})
-	}
-
-	a.showText(ctx, &issue, events)
+	a.showText(ctx, &issue)
 
 	return nil
 }
 
-func (a *app) showText(ctx context.Context, i *store.Issue, events []store.Event) {
+func (a *app) showSimilar(ctx context.Context, target *store.Issue, o *showOpts) error {
+	n := o.n
+	if n == 0 {
+		n = defaultSimilarN
+	}
+
+	g, err := a.graph(ctx, o.all)
+	if err != nil {
+		return err
+	}
+
+	sims := g.Similar(target, g.Issues, n, a.now())
+	cal := g.Calibrate(a.now())
+
+	if o.asJSON {
+		return a.json(map[string]any{"similar": nonNil(sims), "calibration": cal})
+	}
+
+	if len(sims) == 0 {
+		a.printf("no closed issues to compare with yet; estimate from first principles and say so in --basis\n")
+	}
+
+	for k := range sims {
+		a.printf("%s\n", sampleText(&sims[k]))
+	}
+
+	a.printf("%s\n", calibrationText(&cal))
+
+	return nil
+}
+
+func (a *app) showHistory(ctx context.Context, issue *store.Issue, o *showOpts) error {
+	f := store.EventFilter{IssueID: issue.ID, Kinds: o.kinds, Limit: o.n}
+	if f.Limit == 0 {
+		f.Limit = showHistoryN
+	}
+
+	var err error
+	if f.Since, err = a.sinceTime(o.since); err != nil {
+		return err
+	}
+
+	events, err := a.st.Events(ctx, f)
+	if err != nil {
+		return err //nolint:wrapcheck // store errors carry context
+	}
+
+	if o.asJSON {
+		return a.json(map[string]any{"issue": issue, "events": nonNil(events)})
+	}
+
+	a.printf("%s\n", a.line(issue))
+
+	for k := range events {
+		a.printf("  %s\n", eventText(&events[k]))
+	}
+
+	return nil
+}
+
+func (a *app) sinceTime(since string) (time.Time, error) {
+	if since == "" {
+		return time.Time{}, nil
+	}
+
+	m, err := plan.ParseMinutes(since)
+	if err != nil {
+		return time.Time{}, err //nolint:wrapcheck // already wrapped
+	}
+
+	return a.now().Add(-time.Duration(m) * time.Minute), nil
+}
+
+func (a *app) showText(ctx context.Context, i *store.Issue) {
 	a.printf("%s\n", a.line(i))
 
 	field := func(name, v string) {
@@ -180,15 +293,6 @@ func (a *app) showText(ctx context.Context, i *store.Issue, events []store.Event
 		a.printf("  comment:    [%s %s] %s\n", localTime(c.CreatedAt).Format("01-02 15:04"), shortActor(c.Author),
 			c.Text)
 	}
-
-	if len(events) > 0 {
-		a.printf("  history:\n")
-
-		for k := range events {
-			e := &events[k]
-			a.printf("    %s\n", eventText(e))
-		}
-	}
 }
 
 func eventText(e *store.Event) string {
@@ -220,33 +324,59 @@ func eventText(e *store.Event) string {
 
 func trunc(s string, n int) string {
 	s = strings.ReplaceAll(s, "\n", " ")
-	if len(s) <= n {
+	r := []rune(s)
+	if len(r) <= n {
 		return s
 	}
 
-	return s[:n-1] + "…"
+	return string(r[:n-1]) + "…"
+}
+
+type listOpts struct {
+	status, typ, label, parent string
+	n                          int
+	all, closed, asJSON        bool
+	ready, blocked             bool
+}
+
+func (o *listOpts) bind(fs *flag.FlagSet) {
+	fs.StringVar(&o.status, "status", "", "comma-separated statuses (default: everything not closed)")
+	fs.StringVar(&o.typ, "t", "", "type (-t followup lists follow-ups with what they wait for)")
+	fs.StringVar(&o.label, "l", "", "label")
+	fs.StringVar(&o.parent, "parent", "", "children of this id")
+	fs.IntVar(&o.n, "n", 0, "at most this many (default 10 with --ready, otherwise all)")
+	fs.BoolVar(&o.all, "all", false, "every project, not just this one")
+	fs.BoolVar(&o.closed, "closed", false, "include closed issues")
+	fs.BoolVar(&o.asJSON, "json", false, "JSON output")
+	fs.BoolVar(&o.ready, "ready", false, "only open, unblocked, workable issues, by priority")
+	fs.BoolVar(&o.blocked, "blocked", false, "only issues with open blockers, and what blocks them")
 }
 
 func cmdList(ctx context.Context, a *app, args []string) error {
-	fs := a.flags("list", "[flags]")
-	status := fs.String("status", "", "comma-separated statuses (default: everything not closed)")
-	typ := fs.String("t", "", "type")
-	label := fs.String("l", "", "label")
-	parent := fs.String("parent", "", "children of this id")
-	all := fs.Bool("all", false, "every project, not just this one")
-	closed := fs.Bool("closed", false, "include closed issues")
-	asJSON := fs.Bool("json", false, "JSON output")
+	fs := a.flags("list", "[--ready | --blocked] [--status s] [-t type] [-l label] [--parent id] [-n N] [--json]")
+
+	var o listOpts
+
+	o.bind(fs)
 
 	if _, err := parse(fs, args); err != nil {
 		return err
 	}
 
-	f := store.Filter{Project: a.proj.Key, Label: *label}
-	if *all {
+	if o.ready && o.blocked {
+		return fmt.Errorf("%w: --ready and --blocked are separate views", ErrUsage)
+	}
+
+	if o.ready || o.typ == string(store.TypeFollowup) {
+		a.reconcile(ctx, false)
+	}
+
+	f := store.Filter{Project: a.proj.Key, Label: o.label}
+	if o.all {
 		f.Project = ""
 	}
 
-	if err := a.fillFilter(ctx, &f, *status, *typ, *parent, *closed); err != nil {
+	if err := a.fillFilter(ctx, &f, o.status, o.typ, o.parent, o.closed); err != nil {
 		return err
 	}
 
@@ -255,15 +385,73 @@ func cmdList(ctx context.Context, a *app, args []string) error {
 		return err //nolint:wrapcheck // store errors carry context
 	}
 
-	if *asJSON {
+	g, err := a.graph(ctx, o.all)
+	if err != nil {
+		return err
+	}
+
+	issues = o.narrow(g, issues)
+
+	if o.asJSON {
 		return a.json(nonNil(issues))
 	}
 
-	for k := range issues {
-		a.printf("%s\n", a.line(&issues[k]))
-	}
+	a.listText(g, issues, &o)
 
 	return nil
+}
+
+func (o *listOpts) narrow(g *plan.Graph, issues []store.Issue) []store.Issue {
+	var view []store.Issue
+
+	switch {
+	case o.ready:
+		view = g.Ready()
+	case o.blocked:
+		view = g.BlockedIssues()
+	}
+
+	if o.ready || o.blocked {
+		listed := make(map[string]bool, len(issues))
+		for k := range issues {
+			listed[issues[k].ID] = true
+		}
+
+		issues = slices.DeleteFunc(view, func(i store.Issue) bool { return !listed[i.ID] })
+	}
+
+	n := o.n
+	if n == 0 && o.ready {
+		n = defaultReadyN
+	}
+
+	if n > 0 && len(issues) > n {
+		issues = issues[:n]
+	}
+
+	return issues
+}
+
+func (a *app) listText(g *plan.Graph, issues []store.Issue, o *listOpts) {
+	if o.ready && len(issues) == 0 {
+		a.printf("nothing ready (see tk status for waiting and blocked work)\n")
+	}
+
+	for k := range issues {
+		i := &issues[k]
+		a.printf("%s", a.line(i))
+
+		switch {
+		case o.blocked:
+			a.printf("\n    blocked by: %s", strings.Join(g.OpenBlockers(i.ID), ", "))
+		case i.Type == store.TypeFollowup:
+			if from := g.DiscoveredFrom(i.ID); from != "" {
+				a.printf("  (from %s)", from)
+			}
+		}
+
+		a.printf("\n")
+	}
 }
 
 func (a *app) fillFilter(ctx context.Context, f *store.Filter, status, typ, parent string, closed bool) error {
@@ -307,118 +495,6 @@ func nonNil[T any](v []T) []T {
 	}
 
 	return v
-}
-
-func cmdReady(ctx context.Context, a *app, args []string) error {
-	fs := a.flags("ready", "[-n 10] [--json]")
-	n := fs.Int("n", defaultReadyN, "how many")
-	asJSON := fs.Bool("json", false, "JSON output")
-
-	if _, err := parse(fs, args); err != nil {
-		return err
-	}
-
-	a.reconcile(ctx, false)
-
-	g, err := a.graph(ctx, false)
-	if err != nil {
-		return err
-	}
-
-	ready := g.Ready()
-	if len(ready) > *n {
-		ready = ready[:*n]
-	}
-
-	if *asJSON {
-		return a.json(nonNil(ready))
-	}
-
-	if len(ready) == 0 {
-		a.printf("nothing ready (see tk status for waiting and blocked work)\n")
-	}
-
-	for k := range ready {
-		a.printf("%s\n", a.line(&ready[k]))
-	}
-
-	return nil
-}
-
-func cmdBlocked(ctx context.Context, a *app, args []string) error {
-	fs := a.flags("blocked", "[--json]")
-	asJSON := fs.Bool("json", false, "JSON output")
-
-	if _, err := parse(fs, args); err != nil {
-		return err
-	}
-
-	g, err := a.graph(ctx, false)
-	if err != nil {
-		return err
-	}
-
-	blocked := g.BlockedIssues()
-	if *asJSON {
-		return a.json(nonNil(blocked))
-	}
-
-	for k := range blocked {
-		a.printf("%s\n    blocked by: %s\n", a.line(&blocked[k]), strings.Join(g.OpenBlockers(blocked[k].ID), ", "))
-	}
-
-	return nil
-}
-
-func cmdSimilar(ctx context.Context, a *app, args []string) error {
-	fs := a.flags("similar", "<id> [-n 8] [--all] [--json]")
-	n := fs.Int("n", defaultSimilarN, "how many")
-	all := fs.Bool("all", false, "search closed issues in every project")
-	asJSON := fs.Bool("json", false, "JSON output")
-
-	pos, err := parse(fs, args)
-	if err != nil {
-		return err
-	}
-
-	if err := need(pos, 1, "tk similar <id>"); err != nil {
-		return err
-	}
-
-	id, err := a.resolve(ctx, pos[0])
-	if err != nil {
-		return err
-	}
-
-	target, err := a.st.GetIssue(ctx, id)
-	if err != nil {
-		return err //nolint:wrapcheck // store errors carry context
-	}
-
-	g, err := a.graph(ctx, *all)
-	if err != nil {
-		return err
-	}
-
-	sims := g.Similar(&target, g.Issues, *n, a.now())
-	cal := g.Calibrate(a.now())
-
-	if *asJSON {
-		return a.json(map[string]any{"similar": nonNil(sims), "calibration": cal})
-	}
-
-	if len(sims) == 0 {
-		a.printf("no closed issues to compare with yet; estimate from first principles and say so in --basis\n")
-	}
-
-	for k := range sims {
-		s := &sims[k]
-		a.printf("%s\n", sampleText(s))
-	}
-
-	a.printf("%s\n", calibrationText(&cal))
-
-	return nil
 }
 
 func sampleText(s *plan.Sample) string {
@@ -487,149 +563,6 @@ func sortedKeys[K ~string, V any](m map[K]V) []K {
 	return keys
 }
 
-func cmdCalibrate(ctx context.Context, a *app, args []string) error {
-	fs := a.flags("calibrate", "[--all] [--json]")
-	all := fs.Bool("all", false, "every project")
-	asJSON := fs.Bool("json", false, "JSON output")
-
-	if _, err := parse(fs, args); err != nil {
-		return err
-	}
-
-	g, err := a.graph(ctx, *all)
-	if err != nil {
-		return err
-	}
-
-	var samples []plan.Sample
-
-	for k := range g.Issues {
-		i := &g.Issues[k]
-		if i.Status == store.StatusClosed && i.Estimated() && g.Leaf(i) {
-			samples = append(samples, plan.SampleOf(i, a.now()))
-		}
-	}
-
-	cal := g.Calibrate(a.now())
-	if *asJSON {
-		return a.json(map[string]any{"calibration": cal, "samples": nonNil(samples)})
-	}
-
-	for k := range samples {
-		s := &samples[k]
-		a.printf("%s\n", sampleText(s))
-	}
-
-	a.printf("%s\n", calibrationText(&cal))
-
-	return nil
-}
-
-func cmdLog(ctx context.Context, a *app, args []string) error {
-	fs := a.flags("log", "[<id>] [-n 50] [--actor x] [--kind k] [--since 24h] [--all] [--json]")
-	n := fs.Int("n", defaultLogN, "newest N events")
-	actor := fs.String("actor", "", "only this actor (session id or user:name)")
-	since := fs.String("since", "", "only events newer than this, e.g. 2h, 1d")
-	all := fs.Bool("all", false, "every project")
-	asJSON := fs.Bool("json", false, "JSON lines output")
-
-	var kinds multi
-
-	fs.Var(&kinds, "kind", "event kind (repeatable): created, claimed, status, closed, estimated, linked, asked, ...")
-
-	pos, err := parse(fs, args)
-	if err != nil {
-		return err
-	}
-
-	f := store.EventFilter{Project: a.proj.Key, Actor: *actor, Kinds: kinds, Limit: *n}
-	if *all {
-		f.Project = ""
-	}
-
-	if len(pos) > 0 {
-		if f.IssueID, err = a.resolve(ctx, pos[0]); err != nil {
-			return err
-		}
-	}
-
-	if *since != "" {
-		m, err := plan.ParseMinutes(*since)
-		if err != nil {
-			return err //nolint:wrapcheck // already wrapped
-		}
-
-		f.Since = a.now().Add(-time.Duration(m) * time.Minute)
-	}
-
-	events, err := a.st.Events(ctx, f)
-	if err != nil {
-		return err //nolint:wrapcheck // store errors carry context
-	}
-
-	enc := json.NewEncoder(a.env.Stdout)
-
-	for k := range events {
-		if *asJSON {
-			if err := enc.Encode(events[k]); err != nil {
-				return fmt.Errorf("writing json: %w", err)
-			}
-
-			continue
-		}
-
-		a.printf("%s\n", eventText(&events[k]))
-	}
-
-	return nil
-}
-
-func cmdSessions(ctx context.Context, a *app, args []string) error {
-	fs := a.flags("sessions", "[--since 24h] [--all] [--json]")
-	since := fs.String("since", "24h", "seen within")
-	all := fs.Bool("all", false, "every project")
-	asJSON := fs.Bool("json", false, "JSON output")
-
-	if _, err := parse(fs, args); err != nil {
-		return err
-	}
-
-	m, err := plan.ParseMinutes(*since)
-	if err != nil {
-		return err //nolint:wrapcheck // already wrapped
-	}
-
-	key := a.proj.Key
-	if *all {
-		key = ""
-	}
-
-	sessions, err := a.st.Sessions(ctx, key, a.now().Add(-time.Duration(m)*time.Minute))
-	if err != nil {
-		return err //nolint:wrapcheck // store errors carry context
-	}
-
-	if *asJSON {
-		return a.json(nonNil(sessions))
-	}
-
-	for k := range sessions {
-		s := &sessions[k]
-		work, _ := a.st.ListIssues(ctx, store.Filter{ //nolint:errcheck // display only
-			Assignee: s.ID, Statuses: []store.Status{store.StatusInProgress},
-		})
-
-		a.printf("%s  %s  %s\n", shortActor(s.ID), sessionState(s, len(work), a.now()),
-			strings.TrimSpace(s.Worktree+" "+s.Branch))
-
-		for k := range work {
-			a.printf("    %s\n", a.line(&work[k]))
-		}
-	}
-
-	return nil
-}
-
 // IdleAfter is how long without a tool call before a live session counts as
 // idle.
 const IdleAfter = 10 * time.Minute
@@ -648,9 +581,15 @@ func sessionState(s *store.Session, inProgress int, now time.Time) string {
 }
 
 func cmdExport(ctx context.Context, a *app, args []string) error {
-	fs := a.flags("export", "[--events] [--all]")
+	fs := a.flags("export", "[--all] [--events [--since 24h] [--kind k] [--actor x]]")
 	events := fs.Bool("events", false, "export the event log instead of issues")
 	all := fs.Bool("all", false, "every project")
+	since := fs.String("since", "", "with --events: only events newer than this, e.g. 2h, 1d")
+	actor := fs.String("actor", "", "with --events: only this actor (session id or user:name)")
+
+	var kinds multi
+
+	fs.Var(&kinds, "kind", "with --events: event kind (repeatable), e.g. closed, estimated, linked")
 
 	if _, err := parse(fs, args); err != nil {
 		return err
@@ -661,27 +600,44 @@ func cmdExport(ctx context.Context, a *app, args []string) error {
 		key = ""
 	}
 
-	enc := json.NewEncoder(a.env.Stdout)
-
-	if *events {
-		evs, err := a.st.Events(ctx, store.EventFilter{Project: key, Limit: math.MaxInt})
-		if err != nil {
-			return err //nolint:wrapcheck // store errors carry context
+	if !*events {
+		if *since != "" || *actor != "" || len(kinds) > 0 {
+			return fmt.Errorf("%w: --since, --actor, and --kind need --events", ErrUsage)
 		}
 
-		for k := range evs {
-			if err := enc.Encode(evs[k]); err != nil {
-				return fmt.Errorf("writing json: %w", err)
-			}
-		}
-
-		return nil
+		return a.exportIssues(ctx, key)
 	}
 
-	issues, err := a.st.ListIssues(ctx, store.Filter{Project: key})
+	f := store.EventFilter{Project: key, Actor: *actor, Kinds: kinds, Limit: math.MaxInt}
+
+	var err error
+	if f.Since, err = a.sinceTime(*since); err != nil {
+		return err
+	}
+
+	evs, err := a.st.Events(ctx, f)
 	if err != nil {
 		return err //nolint:wrapcheck // store errors carry context
 	}
+
+	enc := json.NewEncoder(a.env.Stdout)
+
+	for k := range evs {
+		if err := enc.Encode(evs[k]); err != nil {
+			return fmt.Errorf("writing json: %w", err)
+		}
+	}
+
+	return nil
+}
+
+func (a *app) exportIssues(ctx context.Context, project string) error {
+	issues, err := a.st.ListIssues(ctx, store.Filter{Project: project})
+	if err != nil {
+		return err //nolint:wrapcheck // store errors carry context
+	}
+
+	enc := json.NewEncoder(a.env.Stdout)
 
 	for k := range issues {
 		full, err := a.st.GetIssue(ctx, issues[k].ID)

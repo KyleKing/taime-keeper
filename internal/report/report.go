@@ -31,8 +31,10 @@ type Report struct {
 	Blocked    []store.Issue     `json:"blocked"`
 	Questions  []store.Question  `json:"open_questions"`
 	Sessions   []store.Session   `json:"live_sessions"`
-	Followups  []store.Issue     `json:"followups_due"`
-	Deferred   []plan.Deferral   `json:"deferred"`
+	// Holds maps each actor holding in-progress work, live session or not, to the ids it holds.
+	Holds     map[string][]string `json:"holds"`
+	Followups []store.Issue       `json:"followups_due"`
+	Deferred  []plan.Deferral     `json:"deferred"`
 }
 
 // ReleasedIssues answers the issues whose claims were just released.

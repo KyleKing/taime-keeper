@@ -1,5 +1,5 @@
-// Package cli implements the tk command line: CRUD over the plan, views for
-// humans and agents, and the Claude Code hook handlers.
+// Package cli implements the tk command line for agents and integrations:
+// CRUD over the plan, views, and the Claude Code hook handlers.
 package cli
 
 import (
@@ -48,39 +48,43 @@ type command struct {
 
 func commands() map[string]command {
 	return map[string]command{
-		"create":    {cmdCreate, "Create a milestone, goal, checkpoint, bug, or chore"},
-		"show":      {cmdShow, "Show one issue with deps, links, comments, and history"},
-		"list":      {cmdList, "List issues (filter by status, type, label, parent)"},
-		"update":    {cmdUpdate, "Change title, description, notes, priority, type, or parent"},
-		"start":     {cmdStart, "Claim an issue for this session and mark it in progress"},
-		"wait":      {cmdWait, "Park an issue on review, ci, human, resource, or external"},
-		"defer":     {cmdDefer, "Set an issue aside, optionally --until a day, PR, or issue"},
-		"open":      {cmdOpen, "Return a waiting, deferred, or in-progress issue to open"},
-		"close":     {cmdClose, "Close an issue with a reason"},
-		"reopen":    {cmdReopen, "Reopen a closed issue"},
-		"estimate":  {cmdEstimate, "Set active (agent/machine) and wait minutes with a basis"},
-		"dep":       {cmdDep, "Add or remove a dependency: dep add|rm <issue> <depends-on>"},
-		"label":     {cmdLabel, "Add or remove labels: label add|rm <issue> <label>..."},
-		"link":      {cmdLink, "Attach a PR, CI run, artifact, commit, or doc URL"},
-		"comment":   {cmdComment, "Add a comment"},
-		"ready":     {cmdReady, "List open, unblocked, workable issues"},
-		"blocked":   {cmdBlocked, "List issues with open blockers"},
-		"status":    {cmdStatus, "Progress, forecast/ETA, milestones, waiting, ready, questions"},
-		"similar":   {cmdSimilar, "Closed issues like this one, with estimate vs actual"},
-		"calibrate": {cmdCalibrate, "How past estimates compared with actuals"},
-		"log":       {cmdLog, "The append-only event history"},
-		"ask":       {cmdAsk, "Queue a question for the user without blocking"},
-		"answer":    {cmdAnswer, "Answer a queued question"},
-		"questions": {cmdQuestions, "List queued questions"},
-		"sessions":  {cmdSessions, "List recent agent sessions, their work, and idleness"},
-		"export":    {cmdExport, "Write issues (or events) as JSONL for backup"},
-		"followup":  {cmdFollowup, "Note something to do later, optionally --until a day, PR, or issue"},
-		"handoff":   {cmdHandoff, "Leave state, next step, and open questions for the next session"},
-		"prime":     {cmdPrime, "Print the agent briefing the SessionStart hook injects"},
-		"hook":      {cmdHook, "Claude Code hook handler: hook <event> (reads JSON on stdin)"},
-		"where":     {cmdWhere, "Show the database path, project key, prefix, and actor"},
-		"init":      {cmdInit, "Register this project, optionally with --prefix"},
+		"create":  {cmdCreate, "Create a milestone, goal, checkpoint, bug, chore, or followup"},
+		"update":  {cmdUpdate, "Edit an issue: fields, estimate, labels, deps, links, comment, defer or reopen"},
+		"start":   {cmdStart, "Claim an issue for this session and mark it in progress"},
+		"wait":    {cmdWait, "Park an issue on review, ci, human, resource, or external"},
+		"close":   {cmdClose, "Close an issue with a reason"},
+		"show":    {cmdShow, "Show one issue; --similar for past work, --history for its events"},
+		"list":    {cmdList, "List issues; --ready, --blocked, or filter by status, type, label, parent"},
+		"status":  {cmdStatus, "Goals, ETA, questions, live sessions; --full adds forecast and calibration"},
+		"ask":     {cmdAsk, "Queue a question for the user without blocking"},
+		"handoff": {cmdHandoff, "Leave state, next step, and open questions for the next session"},
+		"export":  {cmdExport, "Write issues (or --events) as JSONL"},
+		"prime":   {cmdPrime, "Print the agent briefing the SessionStart hook injects"},
+		"hook":    {cmdHook, "Claude Code hook handler: hook <event> (reads JSON on stdin)"},
+		"where":   {cmdWhere, "Show the database path, project key, prefix, and actor"},
+		"init":    {cmdInit, "Register this project, optionally with --prefix"},
 	}
+}
+
+// Replacements for removed commands; delete once 0.6.0 ships.
+var removed = map[string]string{
+	"answer":    "use the TUI to answer questions",
+	"blocked":   "use tk list --blocked",
+	"calibrate": "use tk status --full",
+	"comment":   `use tk update <id> --comment "..."`,
+	"defer":     "use tk update <id> --status deferred [--until <when>] [--note \"...\"]",
+	"dep":       "use tk update <id> --blocked-by|--related|--discovered-from|--rm-dep <id>",
+	"estimate":  `use tk update <id> --active 45m --wait 2h --basis "..."`,
+	"followup":  `use tk create "..." -t followup --from <id|url> [--until <when>], or tk list -t followup`,
+	"label":     "use tk update <id> --label x --unlabel y",
+	"link":      "use tk update <id> --link <url>",
+	"log":       "use tk show <id> --history, or tk export --events",
+	"open":      "use tk update <id> --status open",
+	"questions": "use tk status",
+	"ready":     "use tk list --ready",
+	"reopen":    "use tk update <id> --status open",
+	"sessions":  "use tk status",
+	"similar":   "use tk show <id> --similar",
 }
 
 // Usage is the top-level help.
@@ -127,6 +131,10 @@ func Run(ctx context.Context, args []string, env Env) error {
 		_, err := io.WriteString(env.Stdout, Usage())
 
 		return err //nolint:wrapcheck // writing help has no context to add
+	}
+
+	if hint, gone := removed[args[0]]; gone {
+		return fmt.Errorf("%w: tk %s was removed: %s", ErrUsage, args[0], hint)
 	}
 
 	cmd, ok := commands()[args[0]]
@@ -278,8 +286,8 @@ func parse(fs *flag.FlagSet, args []string) ([]string, error) {
 	}
 }
 
-func need(pos []string, n int, usage string) error {
-	if len(pos) < n {
+func need(pos []string, usage string) error {
+	if len(pos) == 0 {
 		return fmt.Errorf("%w: %s", ErrUsage, usage)
 	}
 

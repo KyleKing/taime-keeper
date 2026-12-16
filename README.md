@@ -76,8 +76,7 @@ A=$(tk create "SQLite store" --parent $M --active 90m --basis "first principles"
 B=$(tk create "CLI" --parent $M --blocked-by $A --active 2h --wait 4h --basis "like A, larger; needs review" -q)
 tk start $A
 tk wait $A --on review                    # parked; agent moves on
-tk ask $B "Should export match beads exactly?" --park
-tk answer 1 "Close enough"                # you answer whenever; the agent gets it next turn
+tk ask $B "Should export match beads exactly?" --park   # listed in tk status; the answer reaches the agent next turn
 tk close $A --reason "merged #3"
 tk status
 ```
@@ -93,7 +92,8 @@ Goals
   tk-mqd0  Ship v1                                           [..........]  0/3   due Wed Dec 16  ETA Wed 19:10
 
 Waiting on you: 0
-Questions: 1 open · #1 tk-dxlu (tk questions)
+Questions: 1 open
+  #1 tk-dxlu Should export match beads exactly?  (asked 12m ago)
 Work: 1 in progress · 1 waiting · 0 ready · 1 blocked · all done ETA Wed 19:10
 More: tk status --full
 ```
@@ -107,12 +107,13 @@ before or after arguments, and most commands accept `--json`.
 
 | Area | Commands |
 | --- | --- |
-| Create and edit | `create`, `update` (both take `--due fri\|YYYY-MM-DD`), `estimate`, `dep add/rm`, `label add/rm`, `link`, `comment` |
-| Status | `start`, `wait --on review\|ci\|human\|resource\|external`, `defer [--until]`, `open`, `close`, `reopen` |
-| Later and next session | `followup [<id>] "..." [--until fri\|o/r#5\|<id>]`, `handoff <id> --state --next [--question] [--link]` |
-| Views | `status [--full]`, `ready`, `blocked`, `list`, `show`, `similar`, `calibrate`, `sessions` |
-| Questions | `ask [--park]`, `questions`, `answer` |
-| History | `log`, `export [--events]` |
+| Create | `create` (`-t followup --from <id\|url> [--until fri\|o/r#5\|<id>]` files something for later) |
+| Edit | `update <id>`: fields, `--due fri\|YYYY-MM-DD`, `--active/--wait/--basis`, `--label/--unlabel`, `--blocked-by/--related/--discovered-from/--rm-dep`, `--link`, `--comment`, `--status deferred\|open [--until]` |
+| Status | `start`, `wait --on review\|ci\|human\|resource\|external`, `close` |
+| Next session | `handoff <id> --state --next [--question] [--link]` |
+| Views | `status [--full]` (goals, ETA, questions, live sessions, calibration), `list [--ready\|--blocked] [-t followup]`, `show <id> [--similar\|--history]` |
+| Questions | `ask [--park]` (people answer in the TUI) |
+| Export | `export [--events --since --kind --actor]` |
 | Setup | `init [--prefix]`, `where`, `prime`, `hook <event>` |
 
 ## Where data lives

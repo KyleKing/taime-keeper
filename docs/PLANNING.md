@@ -30,7 +30,7 @@ actuals, no forecast.
 | Waiting | `gate` issues (gh:run, gh:pr, timer, human) | `waiting` status with `wait_on`, timed as wait |
 | Time | `estimated_minutes` only | Active and wait estimates with a basis, actuals per state, calibration, critical path, ETA |
 | Sessions | `closed_by_session`, leases, heartbeat | Sessions table from hooks: live/idle, slots for the forecast |
-| Human questions | `bd human` / `respond` | `tk ask` / `tk answer`, delivered into the next turn by hooks |
+| Human questions | `bd human` / `respond` | `tk ask`, answered in the TUI, delivered into the next turn by hooks |
 | History | `events` table | `events` table plus forecast snapshots |
 
 Take: the data model (done), `prime` (done), JSONL export (done). Later:
@@ -64,11 +64,11 @@ optional P50/P90 from the spread of the calibration ratios.
 Not a planner. It is the reference for the history design: an append-only
 JSONL journal of snapshots, decisions (with candidates and a human-readable
 reason), and actions, kept separate from current state, tailed with filters
-by `status` and `log`, rotated by size, and run in observe-only mode first so
+by `status` and `export --events`, rotated by size, and run in observe-only mode first so
 the journal doubles as tuning data.
 
 Take: append-only events beside current state (done), filtered tailing
-(`tk log --kind/--actor/--since`, done), periodic snapshots (done on close and
+(`tk export --events --kind/--actor/--since`, done), periodic snapshots (done on close and
 session start). Later: `decision` events when tk recommends what to work
 next, with the candidates and the reason; retention or rotation; a dry-run
 mode for automatic transitions.
@@ -90,7 +90,7 @@ mode for automatic transitions.
 - [x] CRUD CLI: create, update, status transitions, deps, labels, links, comments
 - [x] Milestone, goal, and checkpoint grouping; statuses including waiting with reasons
 - [x] Active and wait estimates with a basis; actuals from status time
-- [x] `similar` and `calibrate` for relative estimation; a calibrated forecast with critical path and slots
+- [x] `show --similar` and the calibration in `status --full` for relative estimation; a calibrated forecast with critical path and slots
 - [x] Async question queue with parking and hook delivery
 - [x] Append-only event log, forecast snapshots, JSONL export
 - [x] Hooks: briefing, heartbeat, PR/artifact auto-link, answer delivery, Stop check, session end
@@ -137,10 +137,10 @@ mode for automatic transitions.
   more accurate but more overhead. The forecast counts leaves only, so either
   works. Watch what the model does by default.
 - **Calibration scope.** Per project, per label, or per model? Per project
-  for now; `similar --all` gives cross-project anchors. Model changes may
+  for now; `show --similar --all` gives cross-project anchors. Model changes may
   shift the ratio; snapshot data can show it.
 - **Human time.** Time spent waiting on the user is the biggest lever and the
-  least visible. Should `tk answer` latency feed the wait estimates for
+  least visible. Should answer latency feed the wait estimates for
   `human` automatically?
 - **Remote sessions.** Cloud sessions do not share the local database.
   Options: export and import on handoff, a small sync server, or Dolt-style

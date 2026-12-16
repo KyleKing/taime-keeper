@@ -15,6 +15,7 @@ import (
 	"time"
 
 	"github.com/kyleking/taime-keeper/internal/cli"
+	"github.com/kyleking/taime-keeper/internal/store"
 )
 
 func TestMain(m *testing.M) {
@@ -129,10 +130,31 @@ func (h *harness) contains(out string, want ...string) {
 
 func (h *harness) advance(d time.Duration) { h.now = h.now.Add(d) }
 
+// answer records an answer through the store, as the TUI does.
+func (h *harness) answer(by string, id int64, text string) {
+	h.t.Helper()
+
+	path, err := store.DefaultPath()
+	if err != nil {
+		h.t.Fatal(err)
+	}
+
+	st, err := store.Open(context.Background(), path, store.WithClock(func() time.Time { return h.now }))
+	if err != nil {
+		h.t.Fatal(err)
+	}
+
+	defer st.Close() //nolint:errcheck // test cleanup
+
+	if _, err := st.Answer(context.Background(), by, id, text); err != nil {
+		h.t.Fatal(err)
+	}
+}
+
 func TestWorkflow(t *testing.T) { //nolint:paralleltest // newHarness uses t.Setenv
 	h := newHarness(t)
 
-	h.contains(h.ok("--help"), "Commands:", "estimate")
+	h.contains(h.ok("--help"), "Commands:", "update")
 	h.contains(h.ok("init", "--prefix", "tp"), "prefix tp")
 
 	m := strings.TrimSpace(h.ok("create", "MVP", "-t", "milestone", "-q"))
@@ -142,32 +164,36 @@ func TestWorkflow(t *testing.T) { //nolint:paralleltest // newHarness uses t.Set
 		"--wait", "2h", "-q"))
 	h.contains(h.ok("create", "Docs", "--parent", m, "-d", "write docs"), "no estimate yet")
 
-	h.contains(h.ok("ready"), a, "Docs")
-	h.contains(h.ok("blocked"), b, "blocked by: "+a)
+	h.contains(h.ok("list", "--ready"), a, "Docs")
+	h.contains(h.ok("list", "--blocked"), b, "blocked by: "+a)
 
 	h.contains(h.ok("start", a), "in_progress")
 	h.advance(45 * time.Minute)
-	h.contains(h.ok("link", a, "https://github.com/o/r/pull/7"), "pr")
+	h.ok("update", a, "--link", "https://github.com/o/r/pull/7")
 	h.contains(h.ok("wait", a, "--on", "review"), "waiting:review", "ready while it waits")
 	h.advance(3 * time.Hour)
 	h.contains(h.ok("close", a, "--reason", "merged"), "actual 45m active vs estimate 1h00m", "3h00m wait")
 
-	h.contains(h.ok("ready"), b)
+	if out := h.ok("list", "--ready", "-n", "1"); strings.Count(out, "\n") != 1 {
+		t.Errorf("list --ready -n 1 printed %q", out)
+	}
+
+	h.contains(h.ok("list", "--ready"), b)
 	h.contains(h.ok("status"), "Goals", "MVP", "1/3", "More: tk status --full")
-	h.contains(h.ok("status", "--full"), "MVP", "Forecast:", "Ready")
+	h.contains(h.ok("status", "--full"), "MVP", "Forecast:", "Calibration", "Ready")
 
 	var st map[string]any
 	if err := json.Unmarshal([]byte(h.ok("status", "--json")), &st); err != nil {
 		t.Fatalf("status --json: %v", err)
 	}
 
-	h.contains(h.ok("show", a), "pull/7", "history:", "closed")
-	h.contains(h.ok("log", "-n", "3"), "snapshot")
-	h.contains(h.ok("log", a, "--kind", "linked"), "pull/7")
-	h.contains(h.ok("similar", b), a, "Calibration")
-	h.contains(h.ok("calibrate"), "Store")
+	h.contains(h.ok("show", a), "pull/7")
+	h.contains(h.ok("show", a, "--history", "--kind", "linked"), "pull/7")
+	h.contains(h.ok("show", b, "--similar"), a, "Calibration")
 	h.contains(h.ok("export"), `"id":"`+a+`"`, `"links"`)
-	h.contains(h.ok("export", "--events"), `"kind":"closed"`)
+	h.contains(h.ok("export", "--events", "--kind", "closed", "--actor", "sess-one", "--since", "1d"),
+		`"kind":"closed"`)
+	h.contains(h.ok("export", "--events", "--kind", "snapshot"), `"kind":"snapshot"`)
 	h.contains(h.ok("list"), b)
 	h.contains(h.ok("list", "--closed"), a)
 	h.contains(h.ok("list", "--status", "closed", "--json"), a)
@@ -181,17 +207,22 @@ func TestEditing(t *testing.T) { //nolint:paralleltest // newHarness uses t.Sete
 
 	h.contains(h.ok("update", x, "--title", "X2", "--append-notes", "n1", "-p", "0", "-t", "bug", "--parent", y),
 		"X2", "P0", "bug")
-	h.contains(h.ok("estimate", x, "--active", "20m", "--basis", "small"), "est 20m")
-	h.contains(h.ok("label", "add", x, "a", "b"), "#a #b")
-	h.contains(h.ok("label", "rm", x, "a"), "#b")
-	h.contains(h.ok("dep", "add", x, y, "--type", "related"), "related")
-	h.contains(h.ok("dep", "rm", x, y), "removed")
-	h.contains(h.ok("comment", x, "looks", "good"), "commented")
-	h.contains(h.ok("defer", x), "deferred")
-	h.contains(h.ok("open", x), "open")
+	h.contains(h.ok("update", x, "--active", "20m", "--basis", "small", "--label", "a,b", "--related", y,
+		"--comment", "looks good", "--link", "https://github.com/o/r/pull/3", "--link-title", "the PR"),
+		"est 20m", "#a #b")
+	h.contains(h.ok("show", x), "related:", y, "pr:", "the PR")
+	h.contains(h.ok("update", x, "--active", "30m", "--basis", "bigger"), "est 30m")
+	h.contains(h.ok("show", x, "--history", "--kind", "estimated"), "basis=small", "basis=bigger")
+	h.contains(h.ok("update", x, "--unlabel", "a", "--rm-dep", y), "#b")
+	h.excludes(h.ok("show", x), "related:")
+	h.contains(h.ok("update", x, "--blocked-by", y), x)
+	h.contains(h.ok("list", "--blocked"), x, "blocked by: "+y)
+	h.contains(h.ok("update", x, "--status", "deferred"), "deferred")
+	h.contains(h.ok("update", x, "--status", "open", "--note", "back"), "open")
 	h.contains(h.ok("close", x), "closed")
-	h.contains(h.ok("reopen", x), "open")
+	h.contains(h.ok("update", x, "--status", "open"), "open")
 	h.contains(h.ok("show", x, "--json"), `"title": "X2"`, "looks good")
+	h.contains(h.ok("show", x, "--history"), "reopened")
 
 	for _, bad := range [][]string{
 		{"nope"},
@@ -199,16 +230,37 @@ func TestEditing(t *testing.T) { //nolint:paralleltest // newHarness uses t.Sete
 		{"create", "x", "-t", "nope"},
 		{"create", "x", "-p", "9"},
 		{"create", "x", "--active", "soon"},
-		{"estimate", x},
-		{"dep", "zap", x, y},
-		{"label", "zap", x, "a"},
+		{"create", "x", "--until", "fri"},
+		{"update", x},
+		{"update", x, "--basis", "no numbers"},
+		{"update", x, "--status", "closed"},
+		{"update", x, "--status", "open", "--until", "fri"},
+		{"update", x, "--until", "fri"},
+		{"update", x, "--link-kind", "pr"},
 		{"show", "missing"},
-		{"answer", "abc", "x"},
+		{"show", x, "--similar", "--history"},
+		{"show", x, "--since", "1h"},
+		{"list", "--ready", "--blocked"},
+		{"export", "--since", "1h"},
 		{"hook"},
 		{"hook", "nope"},
 	} {
 		if _, err := h.run(bad...); err == nil {
 			t.Errorf("tk %v succeeded", bad)
+		}
+	}
+}
+
+func TestRemovedCommandsPointToTheirReplacement(t *testing.T) { //nolint:paralleltest // newHarness uses t.Setenv
+	h := newHarness(t)
+
+	for _, name := range []string{
+		"answer", "blocked", "calibrate", "comment", "defer", "dep", "estimate", "followup", "label", "link", "log",
+		"open", "questions", "ready", "reopen", "sessions", "similar",
+	} {
+		_, err := h.run(name)
+		if !errors.Is(err, cli.ErrUsage) || !strings.Contains(err.Error(), "tk "+name+" was removed: use ") {
+			t.Errorf("tk %s: %v", name, err)
 		}
 	}
 }
@@ -231,11 +283,9 @@ func TestQuestionsAndHooks(t *testing.T) { //nolint:paralleltest // newHarness u
 	h.ok("start", g)
 
 	h.contains(h.ok("ask", g, "Which", "DB?", "--park"), "queued question #1")
-	h.contains(h.ok("questions"), "Which DB?")
-	h.env["TK_ACTOR"] = "user:kyle"
-	h.contains(h.ok("answer", "1", "SQLite"), "answered #1")
-	h.env["TK_ACTOR"] = "sess-one"
-	h.contains(h.ok("questions", "--all"), "-> SQLite")
+	h.contains(h.ok("status"), "Questions: 1 open", "#1 "+g+" Which DB?", "Waiting on you: 1")
+	h.answer("user:kyle", 1, "SQLite")
+	h.contains(h.ok("status"), "Questions: 0 open")
 
 	// The answer is delivered once, on the next prompt.
 	h.stdin = `{"session_id":"sess-one"}`
@@ -253,8 +303,9 @@ func TestQuestionsAndHooks(t *testing.T) { //nolint:paralleltest // newHarness u
 	h.contains(h.ok("hook", "post-tool"), "linked pr https://github.com/o/r/pull/42 to "+g, "tk wait")
 	h.contains(h.ok("show", g), "pull/42")
 
-	h.contains(h.ok("sessions"), "sess-one", "active")
-	h.contains(h.ok("prime"), "taime-keeper", "tk ready", g)
+	h.contains(h.ok("status"), "Sessions: 1", "sess-one", "active", "holds "+g)
+	h.contains(h.ok("status", "--json"), `"open_questions"`, `"live_sessions"`, `"holds"`, `"calibration"`)
+	h.contains(h.ok("prime"), "taime-keeper", "tk list --ready", g)
 
 	h.stdin = `{"session_id":"sess-one","source":"resume"}`
 	h.contains(h.ok("hook", "session-start"), "hookSpecificOutput", "In progress")
@@ -316,7 +367,7 @@ func TestStopHook(t *testing.T) { //nolint:paralleltest // newHarness uses t.Set
 	// Recording anything as this session satisfies the hook.
 	h.advance(time.Minute)
 	h.env["TK_ACTOR"] = "sess-two"
-	h.ok("comment", strings.Fields(h.ok("list"))[0], "progress")
+	h.ok("update", strings.Fields(h.ok("list"))[0], "--comment", "progress")
 
 	h.stdin = `{"session_id":"sess-two"}`
 	if out := h.ok("hook", "stop"); strings.Contains(out, "block") {
@@ -332,7 +383,7 @@ func TestStopHook(t *testing.T) { //nolint:paralleltest // newHarness uses t.Set
 	}
 
 	h.contains(h.ok("hook", "session-end"), "")
-	h.contains(h.ok("sessions", "--json"), `"ended_at"`)
+	h.contains(h.ok("status", "--json"), `"ended_at"`)
 }
 
 func TestIDsAreShortAndPrefixed(t *testing.T) { //nolint:paralleltest // newHarness uses t.Setenv
@@ -461,10 +512,8 @@ func TestAnswersNameWhoGaveThem(t *testing.T) { //nolint:paralleltest // newHarn
 	h, goal := coordinator(t)
 	h.ok("ask", goal, "Which", "DB?")
 	h.ok("ask", goal, "Which", "port?")
-	h.env["TK_ACTOR"] = "9f2c4a7e-1111-2222-3333-444455556666"
-	h.ok("answer", "1", "SQLite")
-	h.env["TK_ACTOR"] = "user:kyle"
-	h.ok("answer", "2", "8080")
+	h.answer("9f2c4a7e-1111-2222-3333-444455556666", 1, "SQLite")
+	h.answer("user:kyle", 2, "8080")
 
 	h.stdin = `{"session_id":"sess-one"}`
 	out := h.ok("hook", "user-prompt")
@@ -538,9 +587,8 @@ func TestStatus_GoalsLeadWithDueDatesRiskAndMergedPRs(t *testing.T) {
 
 	merged := strings.TrimSpace(h.ok("create", "Merged", "--parent", late, "--active", "5m", "-q"))
 	open := strings.TrimSpace(h.ok("create", "Still open", "--parent", late, "--active", "5m", "-q"))
-	h.ok("link", merged, "https://github.com/o/r/pull/1")
-	h.ok("link", open, "https://github.com/o/r/pull/1")
-	h.ok("link", open, "https://github.com/o/r/pull/2")
+	h.ok("update", merged, "--link", "https://github.com/o/r/pull/1")
+	h.ok("update", open, "--link", "https://github.com/o/r/pull/1", "--link", "https://github.com/o/r/pull/2")
 	h.ok("wait", merged, open, "--on", "review")
 
 	resp := filepath.Join(t.TempDir(), "gh.json")
@@ -598,41 +646,45 @@ func TestFollowupsAndDefer_ReopenWhenTheirTriggerFires(t *testing.T) { //nolint:
 
 	goal := strings.TrimSpace(h.ok("create", "Tune alarms", "--active", "1h", "-q"))
 	rollout := strings.TrimSpace(h.ok("create", "Roll out mute windows", "--active", "1h", "-q"))
-	byDate := strings.TrimSpace(h.ok("followup", goal, "Revisit the near-miss 24h window", "--until", "fri", "-q"))
-	byPR := strings.TrimSpace(h.ok("followup", goal, "Mark irm#21812 after the reboot", "--until", "o/r#5", "-q"))
-	byIssue := strings.TrimSpace(h.ok("followup", "Delete PRE_MUTE_WINDOWS", "--until", rollout, "-q"))
-	now := strings.TrimSpace(h.ok("followup", "https://github.com/o/r/pull/3", "Kyle: rotate the key", "-q"))
+	followup := func(title string, flags ...string) string {
+		return strings.TrimSpace(h.ok(append([]string{"create", title, "-t", "followup", "-q"}, flags...)...))
+	}
+	byDate := followup("Revisit the near-miss 24h window", "--from", goal, "--until", "fri")
+	byPR := followup("Mark irm#21812 after the reboot", "--from", goal, "--until", "o/r#5")
+	byIssue := followup("Delete PRE_MUTE_WINDOWS", "--until", rollout)
+	now := followup("Kyle: rotate the key", "--from", "https://github.com/o/r/pull/3")
 
-	list := h.ok("followup")
+	list := h.ok("list", "-t", "followup")
 	h.contains(list, now, "until Fri Dec 18", "until o/r#5 merges or closes", "until "+rollout+" closes",
 		"(from "+goal+")")
-	h.excludes(h.ok("ready"), byDate, byPR, byIssue)
-	h.contains(h.ok("ready"), now)
+	h.excludes(h.ok("list", "--ready"), byDate, byPR, byIssue)
+	h.contains(h.ok("list", "--ready"), now)
 	h.contains(h.ok("show", now), "pull/3")
 	h.contains(h.ok("status"), "Follow-ups: 1 due · "+now+" · 3 deferred")
 	h.contains(h.ok("status", "--json"), `"open_leaves": 2`, `"unestimated": 0`)
 
 	h.advance(42 * time.Hour)
-	h.contains(h.ok("ready"), byDate)
+	h.contains(h.ok("list", "--ready"), byDate)
 	h.ok("close", rollout)
-	h.contains(h.ok("ready"), byIssue)
-	h.excludes(h.ok("ready"), byPR)
+	h.contains(h.ok("list", "--ready"), byIssue)
+	h.excludes(h.ok("list", "--ready"), byPR)
 
 	ghStub(t, `{"data":{"p0":{"issueOrPullRequest":{"state":"MERGED"}}}}`)
 	h.contains(h.ok("status"), "Reopened 1 deferred issue(s)")
-	h.contains(h.ok("show", byPR), "o/r#5 merged")
+	h.contains(h.ok("show", byPR, "--history"), "o/r#5 merged")
 
 	h.ok("update", now, "-t", "chore")
 	h.ok("close", byDate, "--reason", "dropped: enough data")
-	h.excludes(h.ok("followup"), now, byDate)
+	h.excludes(h.ok("list", "-t", "followup"), now, byDate)
 
-	h.contains(h.ok("defer", goal, "--until", "3d", "--note", "waiting on data"), "deferred", "until Mon Dec 21 09:00")
+	h.contains(h.ok("update", goal, "--status", "deferred", "--until", "3d", "--note", "waiting on data"), "deferred",
+		"until Mon Dec 21 09:00")
 	h.contains(h.ok("show", goal, "--json"), `"until": "at:`)
-	h.excludes(h.ok("open", goal), "until")
+	h.excludes(h.ok("update", goal, "--status", "open"), "until")
 
 	for _, bad := range [][]string{
-		{"followup", "x", "--until", "whenever"},
-		{"defer", goal, "--until", "whenever"},
+		{"create", "x", "-t", "followup", "--until", "whenever"},
+		{"update", goal, "--status", "deferred", "--until", "whenever"},
 	} {
 		if _, err := h.run(bad...); err == nil {
 			t.Errorf("tk %v succeeded", bad)

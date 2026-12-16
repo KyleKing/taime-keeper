@@ -124,7 +124,10 @@ func (a *app) report(ctx context.Context, slots int) (*report.Report, error) {
 	}
 
 	now := a.now()
-	r := &report.Report{Generated: now, Project: a.proj.Key, Counts: map[string]int{}, Released: released, Graph: g}
+	r := &report.Report{
+		Generated: now, Project: a.proj.Key, Counts: map[string]int{}, Holds: map[string][]string{},
+		Released: released, Graph: g,
+	}
 
 	if r.Sessions, err = a.st.Sessions(ctx, a.proj.Key, now.Add(-liveWindow)); err != nil {
 		return nil, err //nolint:wrapcheck // store errors carry context
@@ -151,6 +154,7 @@ func (a *app) report(ctx context.Context, slots int) (*report.Report, error) {
 		switch i.Status { //nolint:exhaustive // other statuses are only counted
 		case store.StatusInProgress:
 			r.InProgress = append(r.InProgress, *i)
+			r.Holds[i.Assignee] = append(r.Holds[i.Assignee], i.ID)
 		case store.StatusWaiting:
 			r.Waiting = append(r.Waiting, *i)
 		}
@@ -221,7 +225,8 @@ func (a *app) summaryText(r *report.Report) string {
 	}
 
 	goalsText(&b, r, top)
-	a.humanText(&b, r, false)
+	a.humanText(&b, r)
+	a.sessionsText(&b, r)
 	followupsText(&b, r)
 
 	f := r.Forecast
@@ -303,9 +308,9 @@ func goalsText(b *strings.Builder, r *report.Report, goals []plan.Goal) {
 	fmt.Fprintln(b)
 }
 
-// humanText writes what waits on the user: issues parked on a human and open
-// questions, as one line each, or in full.
-func (*app) humanText(b *strings.Builder, r *report.Report, full bool) {
+// humanText writes what waits on the user: issues parked on a human, then
+// each open question with its number.
+func (*app) humanText(b *strings.Builder, r *report.Report) {
 	var ids []string
 
 	for k := range r.Waiting {
@@ -320,29 +325,57 @@ func (*app) humanText(b *strings.Builder, r *report.Report, full bool) {
 		fmt.Fprintf(b, " · %s", strings.Join(ids, ", "))
 	}
 
-	fmt.Fprintf(b, "\nQuestions: %d open", len(r.Questions))
-
-	if len(r.Questions) > 0 && !full {
-		qs := make([]string, 0, len(r.Questions))
-		for k := range r.Questions {
-			qs = append(qs, fmt.Sprintf("#%d %s", r.Questions[k].ID, r.Questions[k].IssueID))
-		}
-
-		fmt.Fprintf(b, " · %s (tk questions)", strings.Join(qs, ", "))
-	}
-
-	fmt.Fprintln(b)
-
-	if !full || len(r.Questions) == 0 {
-		return
-	}
-
-	fmt.Fprintf(b, "  answer with: tk answer <n> \"...\"\n")
+	fmt.Fprintf(b, "\nQuestions: %d open\n", len(r.Questions))
 
 	for k := range r.Questions {
 		q := &r.Questions[k]
 		fmt.Fprintf(b, "  #%d %s %s  (asked %s ago)\n", q.ID, q.IssueID, q.Question, plan.Ago(r.Generated, q.AskedAt))
 	}
+}
+
+// sessionsText writes each live session, then any other actor holding work,
+// with what it holds, so an agent does not claim the same issue twice.
+func (a *app) sessionsText(b *strings.Builder, r *report.Report) {
+	listed := map[string]bool{}
+
+	var rows []string
+
+	for k := range r.Sessions {
+		s := &r.Sessions[k]
+		if s.EndedAt != nil {
+			continue
+		}
+
+		listed[s.ID] = true
+		rows = append(rows, a.holderText(r, s.ID, sessionState(s, len(r.Holds[s.ID]), r.Generated),
+			strings.TrimSpace(s.Worktree+" "+s.Branch)))
+	}
+
+	for _, actor := range sortedKeys(r.Holds) {
+		if !listed[actor] {
+			rows = append(rows, a.holderText(r, actor, "no live session", ""))
+		}
+	}
+
+	if len(rows) == 0 {
+		return
+	}
+
+	fmt.Fprintf(b, "Sessions: %d\n%s", len(rows), strings.Join(rows, ""))
+}
+
+func (*app) holderText(r *report.Report, actor, state, where string) string {
+	var b strings.Builder
+
+	fmt.Fprintf(&b, "  %s  %s  %s\n", shortActor(actor), state, where)
+
+	for _, id := range r.Holds[actor] {
+		if i := r.Graph.Issue(id); i != nil {
+			fmt.Fprintf(&b, "      holds %s  %s\n", i.ID, trunc(i.Title, goalTitleWidth))
+		}
+	}
+
+	return b.String()
 }
 
 // followupsText writes one line for follow-ups that are due and issues set
@@ -363,7 +396,7 @@ func followupsText(b *strings.Builder, r *report.Report) {
 		fmt.Fprintf(b, " · %s", strings.Join(ids, ", "))
 	}
 
-	fmt.Fprintf(b, " · %d deferred (tk followup)\n", len(r.Deferred))
+	fmt.Fprintf(b, " · %d deferred (tk list -t followup)\n", len(r.Deferred))
 }
 
 // etaWeek is how far ahead an ETA still reads well as a weekday and time.
@@ -385,7 +418,8 @@ func (a *app) statusText(r *report.Report, n int) string {
 
 	a.headerText(&b, r)
 	goalsText(&b, r, r.Goals)
-	a.humanText(&b, r, true)
+	a.humanText(&b, r)
+	a.sessionsText(&b, r)
 	fmt.Fprintf(&b, "%d open · %d in progress · %d waiting · %d ready · %d blocked · %d deferred · %d closed\n",
 		r.Counts["open"], r.Counts["in_progress"], r.Counts["waiting"], r.Counts["ready"], r.Counts["blocked"],
 		r.Counts["deferred"], r.Counts["closed"])

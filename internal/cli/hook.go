@@ -150,8 +150,8 @@ func (a *app) hookUserPrompt(ctx context.Context, _ *hookInput) error {
 	return a.emitContext("UserPromptSubmit", a.deliverAnswers(ctx))
 }
 
-// answerer names who gave an answer, so an agent's own `tk answer` does not
-// read as user input.
+// answerer names who gave an answer, so an agent's own answer does not read as
+// user input.
 func answerer(by string) string {
 	if by == "user" || strings.HasPrefix(by, "user:") {
 		return "the user"
@@ -281,7 +281,7 @@ func (a *app) autoLink(ctx context.Context, kind, url string) string {
 
 	if len(here) != 1 {
 		return fmt.Sprintf("taime-keeper: saw %s %s but %d in-progress issues are claimed in %s; "+
-			"nothing linked, run `tk link <id> %s`.", kind, url, len(here), a.proj.Worktree, url)
+			"nothing linked, run `tk update <id> --link %s`.", kind, url, len(here), a.proj.Worktree, url)
 	}
 
 	target := here[0]
@@ -294,7 +294,7 @@ func (a *app) autoLink(ctx context.Context, kind, url string) string {
 	msg := fmt.Sprintf("taime-keeper: linked %s %s to %s.", kind, url, target.ID)
 	if kind == "pr" {
 		msg += fmt.Sprintf(" If it now waits on review or CI, run `tk wait %s --on review` and take the next item "+
-			"from `tk ready` instead of idling.", target.ID)
+			"from `tk list --ready` instead of idling.", target.ID)
 	}
 
 	return msg
@@ -347,7 +347,7 @@ func (a *app) noPlanReason(ctx context.Context, sess *store.Session, minTools in
 	return fmt.Sprintf("taime-keeper: this turn made %d edits or commits with no tk plan for this project. Before "+
 		"stopping, record the work so the user can see it: create a goal per deliverable with an estimate "+
 		"(tk create \"...\" --active <m> --basis \"...\" -q), close finished ones (tk close <id> --reason \"...\"), "+
-		"link any PR (tk link <id> <url>), and leave remaining work open. Set TK_STOP_HOOK=off to disable.",
+		"link any PR (tk update <id> --link <url>), and leave remaining work open. Set TK_STOP_HOOK=off to disable.",
 		sess.WorkCalls)
 }
 
@@ -397,8 +397,8 @@ func (a *app) stopReason(ctx context.Context, sess *store.Session, minTools int)
 
 			return fmt.Sprintf("taime-keeper: this turn made %d edits or commits but recorded nothing in tk. Before "+
 				"stopping, update the plan: close finished work (tk close <id> --reason ...), park work that waits "+
-				"(tk wait <id> --on review|ci|human), log progress (tk comment <id> ...), or file discovered work "+
-				"(tk create ... --parent <id>). Your in-progress issues: %s. Set TK_STOP_HOOK=off to disable.",
+				"(tk wait <id> --on review|ci|human), log progress (tk update <id> --comment ...), or file discovered "+
+				"work (tk create ... --parent <id>). Your in-progress issues: %s. Set TK_STOP_HOOK=off to disable.",
 				sess.WorkCalls, strings.Join(ids, ", "))
 		}
 	}
@@ -454,18 +454,19 @@ then tk start <goal> as you begin each one. Skip tk for one-off questions and ti
 
 const primeRules = `This project tracks agent work in taime-keeper (tk); keep it current, the user reads it to see
 progress, ETA, and what is waiting. Rules:
-- Pick work with tk ready; claim it with tk start <id> before editing.
-- New goals/checkpoints get an estimate: run tk similar <id>, then
-  tk estimate <id> --active <agent/machine time> --wait <review/CI/human time> --basis "like X but ..."
+- Pick work with tk list --ready; claim it with tk start <id> before editing.
+- New goals/checkpoints get an estimate: run tk show <id> --similar, then
+  tk update <id> --active <agent/machine time> --wait <review/CI/human time> --basis "like X but ..."
 - Parked on review, CI, a human, or CPU? tk wait <id> --on review|ci|human|resource, then take the
   next ready item instead of idling. Questions that need not block: tk ask <id> "..." and continue.
-- Finish with tk close <id> --reason "..."; link PRs/artifacts with tk link <id> <url>. tk status and
-  session start close waiting issues whose linked PRs all merged.
+- Finish with tk close <id> --reason "..."; link PRs/artifacts with tk update <id> --link <url>. tk status
+  and session start close waiting issues whose linked PRs all merged.
 - Goals with a deadline get one: tk update <id> --due fri (or YYYY-MM-DD). Late and at-risk ones lead
   tk status; say so to the user and re-plan rather than letting the date slip silently.
 - File discovered work: tk create "..." --parent <goal> (--blocked-by <id> when ordered).
-- Something to do later, not now: tk followup <id> "..." --until <day|PR|issue>; it returns to
-  tk ready when that fires. Set an issue aside the same way: tk defer <id> --until ... --note "why".
+- Something to do later, not now: tk create "..." -t followup --from <id> --until <day|PR|issue>; it
+  returns to tk list --ready when that fires. Set an issue aside the same way:
+  tk update <id> --status deferred --until ... --note "why".
 - Stopping or compacting with work unfinished: tk handoff <id> --state "..." --next "..."
   [--question "..."] [--link <url>]. The next session that starts it reads it.
 `

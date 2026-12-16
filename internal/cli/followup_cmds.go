@@ -35,75 +35,6 @@ func (r *repeated) Set(v string) error {
 	return nil
 }
 
-func cmdFollowup(ctx context.Context, a *app, args []string) error {
-	fs := a.flags("followup", `[<id>|<url>] "text" [--until <when>]   (no arguments: list follow-ups)
-
-A follow-up is a reminder tied to an issue or URL that carries no estimate and
-stays out of the forecast. With --until it is deferred and returns to tk ready
-and tk status when the trigger fires; without, it is due now. Triggers on a PR
-or GitHub issue are checked by tk status and session start.
-
-Promote one to real work with tk update <id> -t goal (then tk estimate), or
-drop it with tk close <id> --reason "dropped: ...".`)
-	until := fs.String("until", "", untilUsage)
-	prio := fs.String("p", "2", "priority 0-4 (0 highest)")
-	asJSON := fs.Bool("json", false, "JSON output")
-	quiet := fs.Bool("q", false, "print only the id")
-
-	pos, err := parse(fs, args)
-	if err != nil {
-		return err
-	}
-
-	if len(pos) == 0 {
-		return a.listFollowups(ctx, *asJSON)
-	}
-
-	in := store.NewIssue{Project: a.proj.Key, Type: store.TypeFollowup}
-	if in.Priority, err = parsePriority(*prio); err != nil {
-		return err
-	}
-
-	var from, url string
-
-	if len(pos) > 1 {
-		if strings.HasPrefix(pos[0], "https://") {
-			url, pos = pos[0], pos[1:]
-		} else if id, err := a.resolve(ctx, pos[0]); err == nil {
-			from, pos = id, pos[1:]
-		}
-	}
-
-	in.Title = strings.Join(pos, " ")
-
-	var t *plan.Trigger
-
-	if *until != "" {
-		trig, err := a.readTrigger(ctx, *until)
-		if err != nil {
-			return err
-		}
-
-		t = &trig
-	}
-
-	issue, err := a.createFollowup(ctx, in, from, url, t)
-	if err != nil {
-		return err
-	}
-
-	switch {
-	case *asJSON:
-		return a.json(issue)
-	case *quiet:
-		a.printf("%s\n", issue.ID)
-	default:
-		a.printf("created %s\n", a.line(&issue))
-	}
-
-	return nil
-}
-
 func (a *app) createFollowup(ctx context.Context, in store.NewIssue, from, url string, t *plan.Trigger,
 ) (store.Issue, error) {
 	issue, err := a.st.CreateIssue(ctx, a.actor, in)
@@ -131,54 +62,6 @@ func (a *app) createFollowup(ctx context.Context, in store.NewIssue, from, url s
 	return a.st.SetStatus(ctx, a.actor, issue.ID, store.Transition{Status: store.StatusDeferred, Until: t.Stored()})
 }
 
-func (a *app) listFollowups(ctx context.Context, asJSON bool) error {
-	a.reconcile(ctx, false)
-
-	g, err := a.graph(ctx, false)
-	if err != nil {
-		return err
-	}
-
-	due := g.FollowupsDue()
-
-	var pending []plan.Deferral
-
-	deferred := g.Deferred()
-	for k := range deferred {
-		if deferred[k].Issue.Type == store.TypeFollowup {
-			pending = append(pending, deferred[k])
-		}
-	}
-
-	if asJSON {
-		return a.json(map[string]any{"due": nonNil(due), "pending": nonNil(pending)})
-	}
-
-	if len(due)+len(pending) == 0 {
-		a.printf("no follow-ups\n")
-
-		return nil
-	}
-
-	from := func(i *store.Issue) string {
-		if f := g.DiscoveredFrom(i.ID); f != "" {
-			return "  (from " + f + ")"
-		}
-
-		return ""
-	}
-
-	for k := range due {
-		a.printf("%s%s\n", a.line(&due[k]), from(&due[k]))
-	}
-
-	for k := range pending {
-		a.printf("%s%s\n", a.line(&pending[k].Issue), from(&pending[k].Issue))
-	}
-
-	return nil
-}
-
 func cmdHandoff(ctx context.Context, a *app, args []string) error {
 	fs := a.flags("handoff", `<id> --state "..." --next "..." [--question "..."]... [--link <url>]...
 
@@ -198,7 +81,7 @@ briefing show it. Keep it to what the next agent cannot rediscover quickly.`)
 		return err
 	}
 
-	if err := need(pos, 1, `tk handoff <id> --state "..." --next "..."`); err != nil {
+	if err := need(pos, `tk handoff <id> --state "..." --next "..."`); err != nil {
 		return err
 	}
 
