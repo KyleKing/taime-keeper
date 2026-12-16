@@ -544,8 +544,8 @@ func TestStatus_GoalsLeadWithDueDatesRiskAndMergedPRs(t *testing.T) {
 	h.ok("wait", merged, open, "--on", "review")
 
 	resp := filepath.Join(t.TempDir(), "gh.json")
-	if err := os.WriteFile(resp, []byte(`{"data":{"p0":{"pullRequest":{"state":"MERGED"}},`+
-		`"p1":{"pullRequest":{"state":"OPEN"}}}}`), 0o600); err != nil {
+	if err := os.WriteFile(resp, []byte(`{"data":{"p0":{"issueOrPullRequest":{"state":"MERGED"}},`+
+		`"p1":{"issueOrPullRequest":{"state":"OPEN"}}}}`), 0o600); err != nil {
 		t.Fatal(err)
 	}
 
@@ -567,5 +567,99 @@ func TestStatus_GoalsLeadWithDueDatesRiskAndMergedPRs(t *testing.T) {
 
 	if _, err := h.run("update", empty, "--due", "someday"); err == nil {
 		t.Error("bad due date accepted")
+	}
+}
+
+// ghStub makes the gh stub answer body for the rest of the test.
+func ghStub(t *testing.T, body string) {
+	t.Helper()
+
+	resp := filepath.Join(t.TempDir(), "gh.json")
+	if err := os.WriteFile(resp, []byte(body), 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	t.Setenv("GH_STUB_RESPONSE", resp)
+}
+
+func (h *harness) excludes(out string, unwanted ...string) {
+	h.t.Helper()
+
+	for _, u := range unwanted {
+		if strings.Contains(out, u) {
+			h.t.Errorf("output has %q:\n%s", u, out)
+		}
+	}
+}
+
+func TestFollowupsAndDefer_ReopenWhenTheirTriggerFires(t *testing.T) { //nolint:paralleltest // newHarness uses t.Setenv
+	h := newHarness(t)
+	h.now = time.Date(2026, 12, 16, 15, 0, 0, 0, time.Local) //nolint:gosmopolitan // trigger days are local
+
+	goal := strings.TrimSpace(h.ok("create", "Tune alarms", "--active", "1h", "-q"))
+	rollout := strings.TrimSpace(h.ok("create", "Roll out mute windows", "--active", "1h", "-q"))
+	byDate := strings.TrimSpace(h.ok("followup", goal, "Revisit the near-miss 24h window", "--until", "fri", "-q"))
+	byPR := strings.TrimSpace(h.ok("followup", goal, "Mark irm#21812 after the reboot", "--until", "o/r#5", "-q"))
+	byIssue := strings.TrimSpace(h.ok("followup", "Delete PRE_MUTE_WINDOWS", "--until", rollout, "-q"))
+	now := strings.TrimSpace(h.ok("followup", "https://github.com/o/r/pull/3", "Kyle: rotate the key", "-q"))
+
+	list := h.ok("followup")
+	h.contains(list, now, "until Fri Dec 18", "until o/r#5 merges or closes", "until "+rollout+" closes",
+		"(from "+goal+")")
+	h.excludes(h.ok("ready"), byDate, byPR, byIssue)
+	h.contains(h.ok("ready"), now)
+	h.contains(h.ok("show", now), "pull/3")
+	h.contains(h.ok("status"), "Follow-ups: 1 due · "+now+" · 3 deferred")
+	h.contains(h.ok("status", "--json"), `"open_leaves": 2`, `"unestimated": 0`)
+
+	h.advance(42 * time.Hour)
+	h.contains(h.ok("ready"), byDate)
+	h.ok("close", rollout)
+	h.contains(h.ok("ready"), byIssue)
+	h.excludes(h.ok("ready"), byPR)
+
+	ghStub(t, `{"data":{"p0":{"issueOrPullRequest":{"state":"MERGED"}}}}`)
+	h.contains(h.ok("status"), "Reopened 1 deferred issue(s)")
+	h.contains(h.ok("show", byPR), "o/r#5 merged")
+
+	h.ok("update", now, "-t", "chore")
+	h.ok("close", byDate, "--reason", "dropped: enough data")
+	h.excludes(h.ok("followup"), now, byDate)
+
+	h.contains(h.ok("defer", goal, "--until", "3d", "--note", "waiting on data"), "deferred", "until Mon Dec 21 09:00")
+	h.contains(h.ok("show", goal, "--json"), `"until": "at:`)
+	h.excludes(h.ok("open", goal), "until")
+
+	for _, bad := range [][]string{
+		{"followup", "x", "--until", "whenever"},
+		{"defer", goal, "--until", "whenever"},
+	} {
+		if _, err := h.run(bad...); err == nil {
+			t.Errorf("tk %v succeeded", bad)
+		}
+	}
+}
+
+func TestHandoff_ShownToTheNextSessionThatStartsIt(t *testing.T) { //nolint:paralleltest // newHarness uses t.Setenv
+	h := newHarness(t)
+	goal := strings.TrimSpace(h.ok("create", "Parser", "--active", "1h", "-q"))
+	h.ok("start", goal)
+
+	h.contains(h.ok("handoff", goal, "--state", "tokenizer done, tz test red", "--next", "fix the tz test",
+		"--question", "keep UTC, or local?", "--link", "https://github.com/o/r/pull/9"), "handed off", goal, "open")
+
+	h.stdin = `{"session_id":"sess-two","source":"startup"}`
+	h.contains(h.ok("hook", "session-start"), "Handoffs from earlier sessions", "fix the tz test", "pull/9")
+
+	h.env["TK_ACTOR"] = "sess-two"
+	h.contains(h.ok("start", goal), "handoff from sess-one", "state: tokenizer done", "next:  fix the tz test",
+		"open:  keep UTC, or local?", "pr:    https://github.com/o/r/pull/9")
+
+	h.stdin = `{"session_id":"sess-two","source":"compact"}`
+	h.contains(h.ok("hook", "session-start"), "Handoffs from earlier sessions", "fix the tz test")
+	h.contains(h.ok("show", goal), "handoff from sess-one")
+
+	if _, err := h.run("handoff", goal, "--question", "only a question"); err == nil {
+		t.Error("handoff with no state or next step accepted")
 	}
 }

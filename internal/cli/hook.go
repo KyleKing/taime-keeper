@@ -127,7 +127,9 @@ func (a *app) hookSessionStart(ctx context.Context, in *hookInput) error {
 		}
 	}
 
-	brief, err := a.prime(ctx, a.closeMerged(ctx))
+	merged, woken := a.reconcile(ctx, true)
+
+	brief, err := a.prime(ctx, merged, woken)
 	if err != nil {
 		return err
 	}
@@ -429,7 +431,9 @@ func cmdPrime(ctx context.Context, a *app, args []string) error {
 		return err
 	}
 
-	brief, err := a.prime(ctx, nil)
+	merged, woken := a.reconcile(ctx, false)
+
+	brief, err := a.prime(ctx, merged, woken)
 	if err != nil {
 		return err
 	}
@@ -459,17 +463,52 @@ progress, ETA, and what is waiting. Rules:
 - Goals with a deadline get one: tk update <id> --due fri (or YYYY-MM-DD). Late and at-risk ones lead
   tk status; say so to the user and re-plan rather than letting the date slip silently.
 - File discovered work: tk create "..." --parent <goal> (--blocked-by <id> when ordered).
+- Something to do later, not now: tk followup <id> "..." --until <day|PR|issue>; it returns to
+  tk ready when that fires. Set an issue aside the same way: tk defer <id> --until ... --note "why".
+- Stopping or compacting with work unfinished: tk handoff <id> --state "..." --next "..."
+  [--question "..."] [--link <url>]. The next session that starts it reads it.
 `
+
+// briefHandoffs is how many handoffs the SessionStart briefing shows in full.
+const briefHandoffs = 3
+
+// handoffsText writes the handoffs this session should read first: on issues it
+// holds (after a compact or resume), then on ready ones.
+func (a *app) handoffsText(ctx context.Context, b *strings.Builder, r *report) {
+	hs := r.graph.Handoffs(a.actor)
+	if len(hs) == 0 {
+		return
+	}
+
+	b.WriteString("Handoffs from earlier sessions (tk start <id> shows one again)\n")
+
+	for k := range hs {
+		if k == briefHandoffs {
+			fmt.Fprintf(b, "  … %d more\n", len(hs)-k)
+
+			break
+		}
+
+		full, err := a.st.GetIssue(ctx, hs[k].ID)
+		if err != nil {
+			continue
+		}
+
+		fmt.Fprintf(b, "  %s\n%s", a.line(&full), handoffText(full.Handoff, full.Links, r.Generated))
+	}
+
+	b.WriteString("\n")
+}
 
 // prime renders the SessionStart briefing: the rules and the current state,
 // scoped to what this session should do next.
-func (a *app) prime(ctx context.Context, merged map[string]string) (string, error) {
+func (a *app) prime(ctx context.Context, merged, woken map[string]string) (string, error) {
 	r, err := a.report(ctx, 0)
 	if err != nil {
 		return "", err
 	}
 
-	r.Merged = merged
+	r.Merged, r.Woken = merged, woken
 
 	var b strings.Builder
 
@@ -484,6 +523,9 @@ func (a *app) prime(ctx context.Context, merged map[string]string) (string, erro
 
 	b.WriteString(a.statusText(r, 5)) //nolint:mnd // a short briefing
 	b.WriteString("\n")
+
+	a.handoffsText(ctx, &b, r)
+
 	b.WriteString(primeRules)
 
 	if ans := a.deliverAnswers(ctx); ans != "" {

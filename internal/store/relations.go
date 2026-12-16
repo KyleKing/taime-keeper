@@ -179,30 +179,35 @@ func (s *Store) AddLink(ctx context.Context, actor, issueID string, l Link) (boo
 			return err
 		}
 
-		var n int
-		if err := tx.QueryRowContext(ctx, `SELECT count(*) FROM links WHERE issue_id = ? AND url = ?`,
-			issueID, l.URL).Scan(&n); err != nil {
-			return fmt.Errorf("checking link: %w", err)
-		}
+		added, err = s.insertLink(ctx, tx, actor, project, issueID, l)
 
-		added = n == 0
-
-		_, err = tx.ExecContext(ctx, `INSERT INTO links(issue_id, kind, url, title, created_at, created_by)
-			VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT(issue_id, url) DO UPDATE SET kind = excluded.kind,
-			title = CASE WHEN excluded.title = '' THEN links.title ELSE excluded.title END`,
-			issueID, l.Kind, l.URL, l.Title, formatTime(s.Now()), actor)
-		if err != nil {
-			return fmt.Errorf("adding link: %w", err)
-		}
-
-		if !added {
-			return nil
-		}
-
-		return s.event(ctx, tx, project, issueID, actor, "linked", "", l.URL, map[string]any{"kind": l.Kind})
+		return err
 	})
 
 	return added, err
+}
+
+// insertLink upserts a link and reports whether it is new; only a new link
+// records a linked event.
+func (s *Store) insertLink(ctx context.Context, tx *sql.Tx, actor, project, issueID string, l Link) (bool, error) {
+	res, err := tx.ExecContext(ctx, `INSERT INTO links(issue_id, kind, url, title, created_at, created_by)
+		VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT(issue_id, url) DO NOTHING`,
+		issueID, l.Kind, l.URL, l.Title, formatTime(s.Now()), actor)
+	if err != nil {
+		return false, fmt.Errorf("adding link: %w", err)
+	}
+
+	if n, _ := res.RowsAffected(); n > 0 { //nolint:errcheck // sqlite always reports rows affected
+		return true, s.event(ctx, tx, project, issueID, actor, "linked", "", l.URL, map[string]any{"kind": l.Kind})
+	}
+
+	_, err = tx.ExecContext(ctx, `UPDATE links SET kind = ?, title = CASE WHEN ? = '' THEN title ELSE ? END
+		WHERE issue_id = ? AND url = ?`, l.Kind, l.Title, l.Title, issueID, l.URL)
+	if err != nil {
+		return false, fmt.Errorf("updating link: %w", err)
+	}
+
+	return false, nil
 }
 
 // AddComment appends a note to an issue.

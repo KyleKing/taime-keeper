@@ -18,6 +18,7 @@ type Graph struct {
 	blockers map[string][]string // issue -> issues it is blocked by (blocks edges)
 	parent   map[string]string   // child -> parent
 	children map[string][]string // parent -> children
+	from     map[string]string   // issue -> the issue it was discovered from
 	Issues   []store.Issue
 }
 
@@ -30,6 +31,7 @@ func NewGraph(issues []store.Issue, deps []store.Dep) *Graph {
 		blockers: map[string][]string{},
 		parent:   map[string]string{},
 		children: map[string][]string{},
+		from:     map[string]string{},
 	}
 
 	for k := range g.Issues {
@@ -41,7 +43,9 @@ func NewGraph(issues []store.Issue, deps []store.Dep) *Graph {
 			continue
 		}
 
-		switch d.Type { //nolint:exhaustive // related and discovered-from do not affect scheduling
+		switch d.Type { //nolint:exhaustive // related does not affect scheduling or follow-ups
+		case store.DepDiscoveredFrom:
+			g.from[d.IssueID] = d.DependsOnID
 		case store.DepBlocks:
 			g.blockers[d.IssueID] = append(g.blockers[d.IssueID], d.DependsOnID)
 		case store.DepParentChild:
@@ -106,15 +110,19 @@ func (g *Graph) Ready() []store.Issue {
 		out = append(out, *i)
 	}
 
-	sort.SliceStable(out, func(a, b int) bool {
-		if out[a].Priority != out[b].Priority {
-			return out[a].Priority < out[b].Priority
-		}
-
-		return out[a].CreatedAt.Before(out[b].CreatedAt)
-	})
+	sortByPriority(out)
 
 	return out
+}
+
+func sortByPriority(v []store.Issue) {
+	sort.SliceStable(v, func(a, b int) bool {
+		if v[a].Priority != v[b].Priority {
+			return v[a].Priority < v[b].Priority
+		}
+
+		return v[a].CreatedAt.Before(v[b].CreatedAt)
+	})
 }
 
 func (g *Graph) hasOpenChildren(id string) bool {
@@ -160,10 +168,10 @@ func (g *Graph) Descendants(id string) []*store.Issue {
 }
 
 // Leaf reports whether an issue carries its own work: it is not a milestone
-// and has no children. Only leaves count toward totals, so a goal and its
-// checkpoints are not double counted.
+// or a follow-up and has no children. Only leaves count toward totals, so a
+// goal and its checkpoints are not double counted.
 func (g *Graph) Leaf(i *store.Issue) bool {
-	return i.Type != store.TypeMilestone && len(g.children[i.ID]) == 0
+	return i.Type != store.TypeMilestone && i.Type != store.TypeFollowup && len(g.children[i.ID]) == 0
 }
 
 // Minutes converts seconds to whole minutes, rounding to nearest.

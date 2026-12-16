@@ -216,7 +216,8 @@ func (*Graph) Similar(target *store.Issue, others []store.Issue, n int, now time
 
 	for k := range others {
 		o := &others[k]
-		if o.ID == target.ID || o.Status != store.StatusClosed || o.Type == store.TypeMilestone {
+		if o.ID == target.ID || o.Status != store.StatusClosed || o.Type == store.TypeMilestone ||
+			o.Type == store.TypeFollowup {
 			continue
 		}
 

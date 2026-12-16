@@ -108,7 +108,8 @@ before or after arguments, and most commands accept `--json`.
 | Area | Commands |
 | --- | --- |
 | Create and edit | `create`, `update` (both take `--due fri\|YYYY-MM-DD`), `estimate`, `dep add/rm`, `label add/rm`, `link`, `comment` |
-| Status | `start`, `wait --on review\|ci\|human\|resource\|external`, `defer`, `open`, `close`, `reopen` |
+| Status | `start`, `wait --on review\|ci\|human\|resource\|external`, `defer [--until]`, `open`, `close`, `reopen` |
+| Later and next session | `followup [<id>] "..." [--until fri\|o/r#5\|<id>]`, `handoff <id> --state --next [--question] [--link]` |
 | Views | `status [--full]`, `ready`, `blocked`, `list`, `show`, `similar`, `calibrate`, `sessions` |
 | Questions | `ask [--park]`, `questions`, `answer` |
 | History | `log`, `export [--events]` |
@@ -119,8 +120,7 @@ before or after arguments, and most commands accept `--json`.
 `$TK_DB`, else `$XDG_DATA_HOME/taime-keeper/tk.db`, else
 `~/.local/share/taime-keeper/tk.db`. Projects are keyed by the normalized
 `origin` URL, so SSH and HTTPS clones and every worktree share a plan.
-`TK_PROJECT` overrides the key. `tk export` writes JSONL for backup or
-handoff.
+`TK_PROJECT` overrides the key. `tk export` writes JSONL for backup.
 
 ## Development
 

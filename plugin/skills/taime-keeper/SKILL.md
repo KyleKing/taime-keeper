@@ -17,6 +17,8 @@ update the plan if a turn did real work without touching it.
 - **goal**: a deliverable (the default type).
 - **checkpoint**: a verifiable step inside a goal (`-t checkpoint --parent <goal>`).
 - **bug** and **chore** behave like goals.
+- **followup**: something to do later (`tk followup`). No estimate, outside the
+  forecast, until you promote it with `tk update <id> -t goal`.
 - Ordering: `--blocked-by <id>` (or `tk dep add <issue> <blocker>`). A parent
   finishes after its children; blockers on a milestone block everything under it.
 - Statuses: `open` → `in_progress` (`tk start`) → `waiting` (`tk wait --on ...`)
@@ -108,10 +110,42 @@ coordinator dispatches work into other repositories, read the key with
 `tk` command. Subagents share the coordinator's session, so `tk status` counts
 them as parallel slots by the distinct checkouts holding in-progress work.
 
+## Later, not now
+
+A follow-up is something you noticed that should happen after a condition, not
+as part of the current work: "revisit the 24h window with more data", "delete
+the old constant once December leaves the reporting period", "mark the issue
+done only after the reboot". Do not file it as an ordinary goal, and do not
+leave it in a PR body or a notes file.
+
+```bash
+tk followup <id> "Revisit the 24h window with more data" --until 2027-01-06
+tk followup <id> "Mark o/r#812 done after the reboot" --until o/r#815   # PR merges or issue closes
+tk followup "Delete PRE_MUTE_WINDOWS" --until <issue-id>                # a tk issue closes
+tk followup                                                              # list them
+```
+
+`--until` takes a day (`YYYY-MM-DD`, `fri`), a delay (`3d`), a GitHub PR or
+issue, or a tk issue id. When it fires the follow-up returns to `tk ready` and
+`tk status`. Then promote it (`tk update <id> -t goal`, then estimate) or drop
+it (`tk close <id> --reason "dropped: ..."`). Set existing work aside the same
+way with `tk defer <id> --until ... --note "why"`.
+
 ## Ending a turn or session
 
 Before you stop after real work: close what is done, park what waits, file
-what you discovered, and note anything partial. The Stop hook reminds you if
+what you discovered, and note anything partial. If you are stopping or about to
+compact with an issue unfinished, leave a handoff so the next session does not
+re-derive your context:
+
+```bash
+tk handoff <id> --state "parser done, tz test red" --next "fix the tz test" \
+  --question "keep UTC or local?" --link https://github.com/o/r/pull/9
+```
+
+It replaces any earlier handoff, releases your claim, and is shown by `tk start`,
+`tk show`, and the session briefing. Keep it to what the next agent cannot
+rediscover in a minute: no transcript, no diff narration. The Stop hook reminds you if
 a turn with several edits or commits recorded nothing (set `TK_STOP_HOOK=off` to
 disable it for a session).
 
@@ -122,7 +156,8 @@ disable it for a session).
 | `tk create "title" [-t type] [--parent id] [--blocked-by id] [-p 0-4] [-l label] [--active 30m] [--wait 2h] [--basis "..."] [--due fri] [-q]` | New issue |
 | `tk show <id>` / `tk list [--status s] [-t type] [-l label] [--parent id]` | Inspect |
 | `tk update <id> [--title] [-d] [--notes] [--append-notes] [-p] [-t] [--parent] [--due fri\|YYYY-MM-DD\|none]` | Edit |
-| `tk start` / `tk wait --on X` / `tk defer` / `tk open` / `tk close --reason` / `tk reopen` | Status |
+| `tk start` / `tk wait --on X` / `tk defer [--until X]` / `tk open` / `tk close --reason` / `tk reopen` | Status |
+| `tk followup [<id>] "..." [--until X]`, `tk handoff <id> --state "..." --next "..."` | Later; next session |
 | `tk estimate <id> --active 45m --wait 2h --basis "..."` | Estimate |
 | `tk dep add|rm <issue> <depends-on> [--type blocks|related|discovered-from]` | Ordering |
 | `tk label add|rm <id> <label>...`, `tk link <id> <url>`, `tk comment <id> "..."` | Annotate |

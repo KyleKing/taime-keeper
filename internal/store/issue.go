@@ -4,6 +4,7 @@ import (
 	"context"
 	"crypto/rand"
 	"database/sql"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"math/big"
@@ -214,7 +215,7 @@ func fmtEstimate(active, wait *int) string {
 
 const issueColumns = `id, project, title, description, acceptance_criteria, notes, status, wait_on, priority,
 	issue_type, assignee, worktree, branch, est_active_min, est_wait_min, est_basis, active_sec, wait_sec,
-	state_since, created_at, created_by, updated_at, started_at, closed_at, close_reason, due,
+	state_since, created_at, created_by, updated_at, started_at, closed_at, close_reason, due, until, handoff,
 	(SELECT depends_on_id FROM dependencies d WHERE d.issue_id = issues.id AND d.type = 'parent-child' LIMIT 1)`
 
 type scanner interface{ Scan(dest ...any) error }
@@ -226,14 +227,22 @@ func scanIssue(row scanner) (Issue, error) {
 		estActive, estWait           sql.NullInt64
 		stateSince, created, updated string
 		started, closed, parent      sql.NullString
+		handoff                      string
 	)
 
 	err := row.Scan(&i.ID, &i.Project, &i.Title, &i.Description, &i.Acceptance, &i.Notes, &status, &i.WaitOn,
 		&i.Priority, &typ, &i.Assignee, &i.Worktree, &i.Branch, &estActive, &estWait, &i.EstBasis,
 		&i.ActiveSec, &i.WaitSec, &stateSince, &created, &i.CreatedBy, &updated, &started, &closed,
-		&i.CloseReason, &i.Due, &parent)
+		&i.CloseReason, &i.Due, &i.Until, &handoff, &parent)
 	if err != nil {
 		return Issue{}, err //nolint:wrapcheck // callers wrap with the query's context
+	}
+
+	if handoff != "" {
+		i.Handoff = &Handoff{}
+		if err := json.Unmarshal([]byte(handoff), i.Handoff); err != nil {
+			return Issue{}, fmt.Errorf("reading handoff of %s: %w", i.ID, err)
+		}
 	}
 
 	i.Status, i.Type = Status(status), Type(typ)
@@ -483,6 +492,7 @@ func (s *Store) UpdateIssue(ctx context.Context, actor, id string, p Patch) erro
 type Transition struct {
 	Status   Status
 	WaitOn   string // for waiting
+	Until    string // for deferred: the trigger that reopens it; cleared on any other status
 	Reason   string // close reason or free-form note
 	Assignee string // set on in_progress when non-empty
 	Worktree string
@@ -531,6 +541,11 @@ func (s *Store) applyTransition(ctx context.Context, tx *sql.Tx, actor string, c
 		assignee, worktree, branch = t.Assignee, t.Worktree, t.Branch
 	}
 
+	until := ""
+	if t.Status == StatusDeferred {
+		until = t.Until
+	}
+
 	closeReason := cur.CloseReason
 	if t.Status == StatusClosed {
 		closeReason = t.Reason
@@ -540,9 +555,9 @@ func (s *Store) applyTransition(ctx context.Context, tx *sql.Tx, actor string, c
 
 	_, err := tx.ExecContext(ctx, `UPDATE issues SET status = ?, wait_on = ?, active_sec = ?, wait_sec = ?,
 		state_since = ?, updated_at = ?, started_at = ?, closed_at = ?, close_reason = ?, assignee = ?,
-		worktree = ?, branch = ? WHERE id = ?`,
+		worktree = ?, branch = ?, until = ? WHERE id = ?`,
 		string(t.Status), waitOn, active, wait, formatTime(now), formatTime(now), formatTimePtr(started),
-		formatTimePtr(closed), closeReason, assignee, worktree, branch, cur.ID)
+		formatTimePtr(closed), closeReason, assignee, worktree, branch, until, cur.ID)
 	if err != nil {
 		return fmt.Errorf("updating status: %w", err)
 	}
@@ -574,6 +589,10 @@ func transitionData(t *Transition, active, wait int64) map[string]any {
 
 	if t.Reason != "" {
 		data["reason"] = t.Reason
+	}
+
+	if t.Status == StatusDeferred && t.Until != "" {
+		data["until"] = t.Until
 	}
 
 	if t.Worktree != "" {

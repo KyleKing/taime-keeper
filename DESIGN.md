@@ -28,14 +28,14 @@ Based on beads, ported to SQLite (beads itself now runs on Dolt).
 | Table | Purpose |
 | --- | --- |
 | `projects` | key (normalized origin URL) and id prefix |
-| `issues` | beads fields (title, description, acceptance criteria, notes, status, priority 0-4, type, assignee, timestamps, close reason) plus `wait_on`, `worktree`, `branch`, `est_active_min`, `est_wait_min`, `est_basis`, `active_sec`, `wait_sec`, `state_since`, `due` |
+| `issues` | beads fields (title, description, acceptance criteria, notes, status, priority 0-4, type, assignee, timestamps, close reason) plus `wait_on`, `worktree`, `branch`, `est_active_min`, `est_wait_min`, `est_basis`, `active_sec`, `wait_sec`, `state_since`, `due`, `until`, `handoff` |
 | `dependencies` | `(issue_id, depends_on_id, type)` with type `blocks`, `parent-child`, `related`, `discovered-from` |
 | `labels`, `comments`, `links` | annotations; links are typed (`pr`, `ci`, `artifact`, `commit`, `doc`) |
 | `events` | append-only audit log (see below) |
 | `questions` | async question queue with delivery tracking |
 | `sessions` | hook-observed agent sessions: worktree, branch, last seen, tool and work calls this turn |
 
-Types are `milestone`, `goal`, `checkpoint`, `bug`, `chore` (`task`,
+Types are `milestone`, `goal`, `checkpoint`, `bug`, `chore`, `followup` (`task`,
 `feature`, and `epic` are accepted as aliases). Statuses are `open`,
 `in_progress`, `waiting`, `deferred`, `closed`. Blocked is derived, as in
 beads: an issue is blocked when it, or any ancestor, has an open `blocks`
@@ -109,10 +109,34 @@ lists, which the briefing also uses.
 ## Merged PRs
 
 `tk status` and SessionStart close every waiting issue whose linked PRs have
-all merged, from one `gh api graphql` query (10 s timeout). A failed query
+all merged, from one `gh api graphql` query (10 s timeout) that also answers
+deferred issues' GitHub triggers. A failed query
 warns on stderr and changes nothing. Merges usually land from a queue long
 after the agent parked the issue, so a hook on `gh pr merge` would miss most of
 them.
+
+## Follow-ups, deferral, and handoff
+
+A follow-up is an issue of type `followup`, linked `discovered-from` the issue
+it came out of. It is an issue rather than its own table so it keeps ids, `tk
+show`, history, and promotion for free: promoting is `tk update -t goal` and
+dropping is `tk close`. It is never a leaf, so it carries no estimate and stays
+out of the forecast and calibration until promoted. The cost is that `tk ready`
+mixes follow-ups with work; the type column tells them apart.
+
+`until` holds one trigger for a deferred issue: a moment, a GitHub issue or PR
+closing (merged counts), or a tk issue closing. `tk followup --until` and `tk
+defer --until` both write it, and leaving `deferred` clears it.
+`plan.Graph.Wakes` decides which triggers fired. The merged-PR check runs it in
+the same pass and asks GitHub once for both, so a PR trigger fires on `tk
+status` and session start; `tk ready` runs the pass without the query, so only
+time and tk-issue triggers fire there.
+
+`handoff` is the latest note a session left for whoever claims the issue next:
+state, next step, and open questions, with links stored as ordinary issue links.
+Writing one releases the writer's claim. Only the latest is kept on the issue;
+earlier ones stay in `events`. The briefing shows handoffs on issues the
+session holds (after a compact or resume) and on ready issues.
 
 ## History
 
@@ -121,8 +145,8 @@ state lives in `issues`, history in `events`, written in the same
 transaction. Kinds include `created`, `updated` (with `field`), `claimed`,
 `status`, `closed`, `reopened`, `estimated` (old and new estimate, basis, and
 the elapsed time at the moment of re-estimating), `dep_added`, `linked`,
-`commented`, `asked`, `answered`, `session_start`, `session_end`, and
-`snapshot`.
+`commented`, `asked`, `answered`, `handoff`, `session_start`, `session_end`,
+and `snapshot`.
 
 `snapshot` events record the forecast (remaining, critical path, ETA, slots,
 calibration) on every close and session start. That gives burndown and

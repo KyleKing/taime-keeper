@@ -5,42 +5,52 @@ import (
 	"encoding/json"
 	"fmt"
 	"os/exec"
-	"regexp"
 	"slices"
 	"strconv"
 	"strings"
 	"time"
 
+	"github.com/kyleking/taime-keeper/internal/plan"
 	"github.com/kyleking/taime-keeper/internal/store"
 )
 
 // ghTimeout bounds the one GitHub query a status check makes.
 const ghTimeout = 10 * time.Second
 
-var prURLRE = regexp.MustCompile(`^https://github\.com/([\w.-]+)/([\w.-]+)/pull/(\d+)`)
+// reconcile applies what changed outside tk: it closes waiting issues whose
+// linked PRs have all merged, then reopens deferred issues whose trigger fired.
+// Offline, it skips the GitHub query, so only time and tk-issue triggers fire.
+// It answers the close reasons and the wake reasons by issue id; a failed query
+// is a warning, so status still renders offline.
+func (a *app) reconcile(ctx context.Context, online bool) (map[string]string, map[string]string) {
+	prs := a.waitingPRs(ctx)
 
-type prRef struct {
-	owner, repo string
-	number      int
-}
+	var states map[plan.Ref]string
 
-func (p prRef) String() string { return fmt.Sprintf("%s/%s#%d", p.owner, p.repo, p.number) }
-
-func parsePR(url string) (prRef, bool) {
-	m := prURLRE.FindStringSubmatch(url)
-	if m == nil {
-		return prRef{}, false
+	if online {
+		refs := slices.Concat(slices.Concat(mapValues(prs)...), a.deferredRefs(ctx))
+		if len(refs) > 0 {
+			var err error
+			if states, err = refStates(ctx, refs); err != nil {
+				a.warnf("checking GitHub: %v", err)
+			}
+		}
 	}
 
-	n, err := strconv.Atoi(m[3])
-
-	return prRef{owner: m[1], repo: m[2], number: n}, err == nil
+	return a.closeMerged(ctx, prs, states), a.wake(ctx, states)
 }
 
-// closeMerged closes waiting issues whose linked PRs have all merged, asking
-// GitHub through gh in one query. It answers the close reason by issue id; a
-// failed query is a warning, so status still renders offline.
-func (a *app) closeMerged(ctx context.Context) map[string]string {
+func mapValues[K comparable, V any](m map[K]V) []V {
+	out := make([]V, 0, len(m))
+	for _, v := range m {
+		out = append(out, v)
+	}
+
+	return out
+}
+
+// waitingPRs answers the PRs linked to each waiting issue.
+func (a *app) waitingPRs(ctx context.Context) map[string][]plan.Ref {
 	waiting, err := a.st.ListIssues(ctx, store.Filter{
 		Project: a.proj.Key, Statuses: []store.Status{store.StatusWaiting},
 	})
@@ -50,9 +60,7 @@ func (a *app) closeMerged(ctx context.Context) map[string]string {
 		return nil
 	}
 
-	prs := map[string][]prRef{}
-
-	var all []prRef
+	prs := map[string][]plan.Ref{}
 
 	for k := range waiting {
 		full, err := a.st.GetIssue(ctx, waiting[k].ID)
@@ -61,37 +69,41 @@ func (a *app) closeMerged(ctx context.Context) map[string]string {
 		}
 
 		for _, l := range full.Links {
-			if p, ok := parsePR(l.URL); ok && l.Kind == "pr" {
-				prs[full.ID] = append(prs[full.ID], p)
-				all = append(all, p)
+			if r, ok := plan.ParseRef(l.URL); ok && l.Kind == "pr" {
+				prs[full.ID] = append(prs[full.ID], r)
 			}
 		}
 	}
 
-	if len(all) == 0 {
-		return nil
-	}
+	return prs
+}
 
-	states, err := prStates(ctx, all)
+func (a *app) deferredRefs(ctx context.Context) []plan.Ref {
+	g, err := a.graph(ctx, false)
 	if err != nil {
-		a.warnf("checking linked PRs: %v", err)
-
 		return nil
 	}
 
+	return g.Refs()
+}
+
+// closeMerged closes each waiting issue whose linked PRs all merged.
+func (a *app) closeMerged(ctx context.Context, prs map[string][]plan.Ref, states map[plan.Ref]string,
+) map[string]string {
 	closed := map[string]string{}
 
 	for id, refs := range prs {
-		if slices.ContainsFunc(refs, func(p prRef) bool { return states[p] != "MERGED" }) {
+		if states == nil || slices.ContainsFunc(refs, func(r plan.Ref) bool { return states[r] != "MERGED" }) {
 			continue
 		}
 
 		names := make([]string, 0, len(refs))
-		for _, p := range refs {
-			names = append(names, p.String())
+		for _, r := range refs {
+			names = append(names, r.String())
 		}
 
 		reason := "linked PRs merged: " + strings.Join(names, ", ")
+
 		t := store.Transition{Status: store.StatusClosed, Reason: reason}
 		if _, err := a.st.SetStatus(ctx, a.actor, id, t); err != nil {
 			a.warnf("closing %s: %v", id, err)
@@ -105,18 +117,44 @@ func (a *app) closeMerged(ctx context.Context) map[string]string {
 	return closed
 }
 
-// prStates answers each PR's state (MERGED, OPEN, CLOSED) from one GraphQL query.
-func prStates(ctx context.Context, refs []prRef) (map[prRef]string, error) {
-	slices.SortFunc(refs, func(x, y prRef) int { return strings.Compare(x.String(), y.String()) })
+// wake reopens deferred issues whose trigger fired, reading the graph after
+// closeMerged so an issue it closed wakes what waited on it.
+func (a *app) wake(ctx context.Context, states map[plan.Ref]string) map[string]string {
+	g, err := a.graph(ctx, false)
+	if err != nil {
+		a.warnf("checking deferred issues: %v", err)
+
+		return nil
+	}
+
+	woken := map[string]string{}
+
+	for id, why := range g.Wakes(a.now(), states) {
+		t := store.Transition{Status: store.StatusOpen, Reason: why}
+		if _, err := a.st.SetStatus(ctx, a.actor, id, t); err != nil {
+			a.warnf("reopening %s: %v", id, err)
+
+			continue
+		}
+
+		woken[id] = why
+	}
+
+	return woken
+}
+
+// refStates answers each ref's state (MERGED, OPEN, CLOSED) from one GraphQL query.
+func refStates(ctx context.Context, refs []plan.Ref) (map[plan.Ref]string, error) {
+	slices.SortFunc(refs, func(x, y plan.Ref) int { return strings.Compare(x.String(), y.String()) })
 	refs = slices.Compact(refs)
 
 	var q strings.Builder
 
 	q.WriteString("query {")
 
-	for k, p := range refs {
-		fmt.Fprintf(&q, " p%d: repository(owner: %q, name: %q) { pullRequest(number: %d) { state } }",
-			k, p.owner, p.repo, p.number)
+	for k, r := range refs {
+		fmt.Fprintf(&q, " p%d: repository(owner: %q, name: %q) { issueOrPullRequest(number: %d) "+
+			"{ ... on Issue { state } ... on PullRequest { state } } }", k, r.Owner, r.Repo, r.Number)
 	}
 
 	q.WriteString(" }")
@@ -132,9 +170,9 @@ func prStates(ctx context.Context, refs []prRef) (map[prRef]string, error) {
 
 	var resp struct {
 		Data map[string]*struct {
-			PullRequest *struct {
+			Item *struct {
 				State string `json:"state"`
-			} `json:"pullRequest"` //nolint:tagliatelle // GitHub's field name
+			} `json:"issueOrPullRequest"` //nolint:tagliatelle // GitHub's field name
 		} `json:"data"`
 	}
 
@@ -142,11 +180,11 @@ func prStates(ctx context.Context, refs []prRef) (map[prRef]string, error) {
 		return nil, fmt.Errorf("reading gh output: %w", err)
 	}
 
-	states := map[prRef]string{}
+	states := map[plan.Ref]string{}
 
-	for k, p := range refs {
-		if r := resp.Data["p"+strconv.Itoa(k)]; r != nil && r.PullRequest != nil {
-			states[p] = r.PullRequest.State
+	for k, r := range refs {
+		if v := resp.Data["p"+strconv.Itoa(k)]; v != nil && v.Item != nil {
+			states[r] = v.Item.State
 		}
 	}
 

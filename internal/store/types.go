@@ -29,17 +29,20 @@ var Statuses = []Status{StatusOpen, StatusInProgress, StatusWaiting, StatusDefer
 type Type string
 
 // Types. A milestone groups goals and is never worked directly; a goal is a
-// unit of deliverable work; a checkpoint is a verifiable step inside a goal.
+// unit of deliverable work; a checkpoint is a verifiable step inside a goal; a
+// follow-up is a reminder that carries no estimated work until it becomes one
+// of the others.
 const (
 	TypeMilestone  Type = "milestone"
 	TypeGoal       Type = "goal"
 	TypeCheckpoint Type = "checkpoint"
 	TypeBug        Type = "bug"
 	TypeChore      Type = "chore"
+	TypeFollowup   Type = "followup"
 )
 
 // Types lists every valid type.
-var Types = []Type{TypeMilestone, TypeGoal, TypeCheckpoint, TypeBug, TypeChore}
+var Types = []Type{TypeMilestone, TypeGoal, TypeCheckpoint, TypeBug, TypeChore, TypeFollowup}
 
 // DepType is how one issue relates to another.
 type DepType string
@@ -128,7 +131,9 @@ type Issue struct {
 	EstBasis     string     `json:"est_basis,omitempty"`
 	CreatedBy    string     `json:"created_by,omitempty"`
 	CloseReason  string     `json:"close_reason,omitempty"`
+	Until        string     `json:"until,omitempty"` // a deferred issue's trigger, in plan.ParseTrigger's stored form
 	Parent       string     `json:"parent,omitempty"`
+	Handoff      *Handoff   `json:"handoff,omitempty"`
 	Labels       []string   `json:"labels,omitempty"`
 	Deps         []Dep      `json:"dependencies,omitempty"`
 	Links        []Link     `json:"links,omitempty"`
@@ -157,6 +162,16 @@ func (i *Issue) Elapsed(now time.Time) (int64, int64) {
 
 // Estimated reports whether the issue has any estimate.
 func (i *Issue) Estimated() bool { return i.EstActiveMin != nil || i.EstWaitMin != nil }
+
+// Handoff is the latest note a session left on an issue for whoever claims it
+// next. Links go on the issue itself.
+type Handoff struct {
+	At        time.Time `json:"at"`
+	By        string    `json:"by"`
+	State     string    `json:"state,omitempty"`
+	Next      string    `json:"next,omitempty"`
+	Questions []string  `json:"questions,omitempty"`
+}
 
 // Dep is a directed edge: IssueID depends on DependsOnID. For parent-child,
 // IssueID is the child.

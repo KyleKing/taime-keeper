@@ -64,6 +64,10 @@ func (a *app) line(i *store.Issue) string {
 		fmt.Fprintf(&b, "  due %s", dueText(end))
 	}
 
+	if t, err := plan.ParseTrigger(i.Until); err == nil && i.Status == store.StatusDeferred {
+		fmt.Fprintf(&b, "  until %s", t.Text())
+	}
+
 	if len(i.Labels) > 0 {
 		fmt.Fprintf(&b, "  #%s", strings.Join(i.Labels, " #"))
 	}
@@ -148,6 +152,10 @@ func (a *app) showText(ctx context.Context, i *store.Issue, events []store.Event
 	field("acceptance", i.Acceptance)
 	field("notes", i.Notes)
 	field("closed", i.CloseReason)
+
+	if i.Handoff != nil {
+		a.printf("%s", handoffText(i.Handoff, nil, a.now()))
+	}
 
 	for _, d := range i.Deps {
 		switch d.Type { //nolint:exhaustive // the parent is printed above
@@ -309,6 +317,8 @@ func cmdReady(ctx context.Context, a *app, args []string) error {
 	if _, err := parse(fs, args); err != nil {
 		return err
 	}
+
+	a.reconcile(ctx, false)
 
 	g, err := a.graph(ctx, false)
 	if err != nil {

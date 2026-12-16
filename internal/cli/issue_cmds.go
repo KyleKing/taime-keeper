@@ -276,6 +276,10 @@ func (a *app) transitionOne(ctx context.Context, ref string, t store.Transition)
 
 	a.printf("%s %s\n", t.Status, a.line(&issue))
 
+	if t.Status == store.StatusInProgress && issue.Handoff != nil {
+		a.printf("%s", handoffText(issue.Handoff, issue.Links, a.now()))
+	}
+
 	if t.Status == store.StatusClosed {
 		a.afterClose(ctx, &issue)
 	}
@@ -350,13 +354,23 @@ func cmdWait(ctx context.Context, a *app, args []string) error {
 }
 
 func cmdDefer(ctx context.Context, a *app, args []string) error {
-	return a.transition(ctx, "defer", "<id>...", args, func(fs *flagSet) func() (store.Transition, error) {
-		note := fs.String("note", "", "why")
+	return a.transition(ctx, "defer", `<id>... [--until <when>] [--note "why"]`, args,
+		func(fs *flagSet) func() (store.Transition, error) {
+			note := fs.String("note", "", "why")
+			until := fs.String("until", "", untilUsage+"; empty waits for tk open")
 
-		return func() (store.Transition, error) {
-			return store.Transition{Status: store.StatusDeferred, Reason: *note}, nil
-		}
-	})
+			return func() (store.Transition, error) {
+				t := store.Transition{Status: store.StatusDeferred, Reason: *note}
+				if *until == "" {
+					return t, nil
+				}
+
+				trig, err := a.readTrigger(ctx, *until)
+				t.Until = trig.Stored()
+
+				return t, err
+			}
+		})
 }
 
 func cmdOpen(ctx context.Context, a *app, args []string) error {
