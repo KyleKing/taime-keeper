@@ -1,0 +1,45 @@
+// Package gantt draws plan data as a terminal timeline: predicted against
+// actual time per issue, the forecast past now, due days, and the critical
+// path. It renders classed runs of text and leaves color to the caller.
+package gantt
+
+import "time"
+
+// Kind is what a span of time represents.
+type Kind int
+
+// Kinds, from the lowest paint priority to the highest.
+const (
+	KindEstimate Kind = iota
+	KindForecastWait
+	KindForecastActive
+	KindWait
+	KindActive
+)
+
+// Span is one stretch of time of one kind on a row.
+type Span struct {
+	From time.Time
+	To   time.Time
+	Kind Kind
+}
+
+// Row is one line of the chart.
+type Row struct {
+	Due         time.Time // the end of the due day; zero when there is none
+	Label       string
+	Spans       []Span
+	Depth       int
+	Critical    bool
+	Late        bool
+	AtRisk      bool
+	Done        bool
+	Selected    bool
+	Unestimated bool
+}
+
+// Chart is rows plus a one-line summary of them.
+type Chart struct {
+	Summary string
+	Rows    []Row
+}
