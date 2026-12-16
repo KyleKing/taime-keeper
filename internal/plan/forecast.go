@@ -415,7 +415,7 @@ func (g *Graph) Progress(id string, f *Forecast) Progress {
 	return p
 }
 
-// ErrDuration is returned for an unparseable duration.
+// ErrDuration is returned for an unparsable duration.
 var ErrDuration = errors.New("invalid duration")
 
 // ParseMinutes reads "45", "45m", "1h30m", "1.5h", or "2d" (a day is 24h) as
