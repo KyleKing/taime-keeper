@@ -273,6 +273,38 @@ func uniq(v []string) []string {
 // expects the plan to have been touched.
 const stopMinTools = 5
 
+// stopNoPlanMinTools is how many tool calls a turn in a project with no open
+// plan needs before the Stop hook asks for the work to be recorded. Higher
+// than stopMinTools so quick one-off tasks are left alone.
+const stopNoPlanMinTools = 10
+
+func envInt(getenv func(string) string, key string, def int) int {
+	if v, err := strconv.Atoi(getenv(key)); err == nil {
+		return v
+	}
+
+	return def
+}
+
+// noPlanReason asks a session that did substantial work with no plan to
+// record it, so planless sessions still show up in tk status and history.
+func (a *app) noPlanReason(ctx context.Context, sess *store.Session, minTools int) string {
+	if sess.ToolCalls < minTools {
+		return ""
+	}
+
+	n, err := a.st.CountEventsSince(ctx, a.actor, *sess.LastPromptAt)
+	if err != nil || n > 0 {
+		return ""
+	}
+
+	return fmt.Sprintf("taime-keeper: this turn made %d tool calls with no tk plan for this project. Before "+
+		"stopping, record the work so the user can see it: create a goal per deliverable with an estimate "+
+		"(tk create \"...\" --active <m> --basis \"...\" -q), close finished ones (tk close <id> --reason \"...\"), "+
+		"link any PR (tk link <id> <url>), and leave remaining work open. Set TK_STOP_HOOK=off to disable.",
+		sess.ToolCalls)
+}
+
 func (a *app) hookStop(ctx context.Context, in *hookInput) error {
 	if in.StopHookActive || a.env.Getenv("TK_STOP_HOOK") == "off" {
 		return nil
@@ -286,16 +318,18 @@ func (a *app) hookStop(ctx context.Context, in *hookInput) error {
 	open, err := a.st.ListIssues(ctx, store.Filter{Project: a.proj.Key, Statuses: []store.Status{
 		store.StatusOpen, store.StatusInProgress, store.StatusWaiting,
 	}})
-	if err != nil || len(open) == 0 {
-		return err //nolint:wrapcheck // no plan here means nothing to enforce
+	if err != nil {
+		return err //nolint:wrapcheck // store errors carry context
 	}
 
-	minTools := stopMinTools
-	if v, err := strconv.Atoi(a.env.Getenv("TK_STOP_MIN_TOOLS")); err == nil {
-		minTools = v
+	var reason string
+	if len(open) == 0 {
+		reason = a.noPlanReason(ctx, &sess, envInt(a.env.Getenv, "TK_STOP_NOPLAN_MIN_TOOLS", stopNoPlanMinTools))
+	} else {
+		reason = a.stopReason(ctx, &sess, envInt(a.env.Getenv, "TK_STOP_MIN_TOOLS", stopMinTools))
 	}
 
-	if reason := a.stopReason(ctx, &sess, minTools); reason != "" {
+	if reason != "" {
 		return a.json(map[string]any{"decision": "block", "reason": reason})
 	}
 
@@ -362,6 +396,14 @@ func cmdPrime(ctx context.Context, a *app, args []string) error {
 	return nil
 }
 
+const noPlanBrief = `No plan yet for this project. If the request needs more than ~3 steps or ~30 minutes,
+create the plan FIRST, before editing files: one milestone, then a goal per deliverable with an estimate, e.g.
+  tk create "Ship X" -t milestone -q
+  tk create "Parser" --parent <milestone> --active 20m --basis "small, stdlib only" -q
+then tk start <goal> as you begin each one. Skip tk for one-off questions and tiny edits.
+
+`
+
 const primeRules = `This project tracks agent work in taime-keeper (tk); keep it current, the user reads it to see
 progress, ETA, and what is waiting. Rules:
 - Pick work with tk ready; claim it with tk start <id> before editing.
@@ -386,9 +428,8 @@ func (a *app) prime(ctx context.Context) (string, error) {
 	fmt.Fprintf(&b, "# taime-keeper: %s (you are %s)\n", a.proj.Key, shortActor(a.actor))
 
 	if len(r.graph.Issues) == 0 {
-		b.WriteString("No plan yet for this project. For multi-step work, create a milestone and goals with " +
-			"estimates (tk create \"...\" -t milestone; tk create \"...\" --parent <id> --active 30m --basis " +
-			"\"...\"). Skip it for one-off questions.\n")
+		b.WriteString(noPlanBrief)
+		b.WriteString(primeRules)
 
 		return b.String(), nil
 	}

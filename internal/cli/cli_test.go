@@ -292,3 +292,30 @@ func TestIDsAreShortAndPrefixed(t *testing.T) { //nolint:paralleltest // newHarn
 		t.Error("ambiguous/missing ref accepted")
 	}
 }
+
+func TestStopHook_NoPlan(t *testing.T) { //nolint:paralleltest // newHarness uses t.Setenv
+	h := newHarness(t)
+	h.env["TK_STOP_NOPLAN_MIN_TOOLS"] = "3"
+	h.stdin = `{"session_id":"sess-three"}`
+	h.ok("hook", "user-prompt")
+
+	for range 2 {
+		h.ok("hook", "post-tool")
+	}
+
+	if out := h.ok("hook", "stop"); out != "" {
+		t.Errorf("a short planless turn was blocked: %s", out)
+	}
+
+	h.ok("hook", "post-tool")
+	h.contains(h.ok("hook", "stop"), `"decision": "block"`, "no tk plan for this project")
+
+	// Recording the work satisfies it.
+	h.advance(time.Minute)
+	h.env["TK_ACTOR"] = "sess-three"
+	h.ok("create", "Did the thing", "--active", "10m", "-q")
+
+	if out := h.ok("hook", "stop"); strings.Contains(out, "block") {
+		t.Errorf("blocked after recording: %s", out)
+	}
+}
