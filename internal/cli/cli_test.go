@@ -55,6 +55,7 @@ type harness struct {
 	now   time.Time
 	env   map[string]string
 	stdin string
+	dir   string
 }
 
 func newHarness(t *testing.T) *harness {
@@ -63,7 +64,7 @@ func newHarness(t *testing.T) *harness {
 
 	return &harness{
 		t: t, now: time.Date(2026, 12, 1, 9, 0, 0, 0, time.UTC),
-		env: map[string]string{"TK_ACTOR": "sess-one", "USER": "kyle"},
+		env: map[string]string{"TK_ACTOR": "sess-one", "USER": "kyle"}, dir: t.TempDir(),
 	}
 }
 
@@ -75,7 +76,7 @@ func (h *harness) run(args ...string) (string, error) {
 	err := cli.Run(context.Background(), args, cli.Env{
 		Stdin: strings.NewReader(h.stdin), Stdout: &out, Stderr: &errOut,
 		Getenv: func(k string) string { return h.env[k] }, Now: func() time.Time { return h.now },
-		Dir: h.t.TempDir(),
+		Dir: h.dir,
 	})
 	if err != nil {
 		return out.String() + errOut.String(), fmt.Errorf("tk %v: %w", args, err)
@@ -237,6 +238,40 @@ func TestQuestionsAndHooks(t *testing.T) { //nolint:paralleltest // newHarness u
 	h.contains(h.ok("hook", "session-start"), "hookSpecificOutput", "In progress")
 }
 
+func TestPRLinksToIssueClaimedInCallerWorktree(t *testing.T) { //nolint:paralleltest // newHarness uses t.Setenv
+	h := newHarness(t)
+	dirA, dirB, elsewhere := t.TempDir(), t.TempDir(), t.TempDir()
+
+	claim := func(dir string) string {
+		h.dir = dir
+		id := strings.TrimSpace(h.ok("create", "Goal in "+filepath.Base(dir), "--active", "1h", "-q"))
+		h.ok("start", id)
+
+		return id
+	}
+	a, b := claim(dirA), claim(dirB)
+	h.dir = h.t.TempDir()
+
+	post := func(cwd, command, url string) string {
+		h.stdin = fmt.Sprintf(`{"session_id":"sess-one","cwd":%q,"tool_name":"Bash",`+
+			`"tool_input":{"command":%q},"tool_response":{"stdout":%q}}`, cwd, command, url)
+
+		return h.ok("hook", "post-tool")
+	}
+
+	h.contains(post(dirB, "gh pr create --fill", "https://github.com/o/r/pull/1"), "linked pr", "to "+b)
+	h.contains(post(dirA, "gh pr create --fill", "https://github.com/o/r/pull/2"), "linked pr", "to "+a)
+	h.contains(post(elsewhere, "gh pr create --fill", "https://github.com/o/r/pull/3"), "nothing linked")
+
+	merge := post(dirA, "gh api repos/o/r/pulls/9/merge-async -X PUT", "https://github.com/o/r/pull/9")
+	if strings.Contains(merge, "taime-keeper") {
+		t.Errorf("merge treated as PR creation: %s", merge)
+	}
+
+	h.contains(h.ok("show", a), "pull/2")
+	h.contains(h.ok("show", b), "pull/1")
+}
+
 func TestStopHook(t *testing.T) { //nolint:paralleltest // newHarness uses t.Setenv
 	h := newHarness(t)
 	h.ok("create", "Goal", "-q")
@@ -328,10 +363,13 @@ func TestCoordinatorBetaDefects(t *testing.T) { //nolint:paralleltest // newHarn
 	c := strings.TrimSpace(h.ok("create", "Repo C", "--active", "1h", "-q"))
 	h.contains(h.ok("show", a), "P0")
 
+	h.dir = t.TempDir()
 	h.ok("start", a)
 	h.contains(h.ok("status", "--json"), `"slots": 1`)
 
+	h.dir = t.TempDir()
 	h.ok("start", b)
+	h.dir = t.TempDir()
 	h.ok("start", c)
 	h.contains(h.ok("status", "--json"), `"slots": 3`)
 	h.contains(h.ok("status", "--slots", "2", "--json"), `"slots": 2`)

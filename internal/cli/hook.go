@@ -175,6 +175,9 @@ func (a *app) deliverAnswers(ctx context.Context) string {
 	return b.String()
 }
 
+var prCreateRE = regexp.MustCompile(`\bgh\s+pr\s+create\b|` +
+	`\bgh\s+api\b[^|;&]*/pulls["'\s]*(?:-[fF]\b|--(?:field|raw-field|input)\b|(?:-X|--method)[=\s]*POST\b)`)
+
 var linkRules = []struct {
 	re   *regexp.Regexp
 	tool func(name, input string) bool
@@ -182,9 +185,7 @@ var linkRules = []struct {
 }{
 	{
 		regexp.MustCompile(`https://github\.com/[\w.-]+/[\w.-]+/pull/\d+`),
-		func(name, input string) bool {
-			return name == "Bash" && (strings.Contains(input, "pr create") || strings.Contains(input, "/pulls"))
-		},
+		func(name, input string) bool { return name == "Bash" && prCreateRE.MatchString(input) },
 		"pr",
 	},
 	{
@@ -223,22 +224,24 @@ func (a *app) hookPostTool(ctx context.Context, in *hookInput) error {
 }
 
 func (a *app) autoLink(ctx context.Context, kind, url string) string {
-	mine, _ := a.st.ListIssues(ctx, store.Filter{ //nolint:errcheck // treated as none
+	claimed, _ := a.st.ListIssues(ctx, store.Filter{ //nolint:errcheck // treated as none
 		Project: a.proj.Key, Assignee: a.actor, Statuses: []store.Status{store.StatusInProgress},
 	})
 
-	if len(mine) == 0 {
-		return fmt.Sprintf("taime-keeper: saw %s %s but you have no in-progress issue; run `tk link <id> %s`.",
-			kind, url, url)
-	}
+	var here []*store.Issue
 
-	// Most recently claimed wins.
-	target := &mine[0]
-	for k := 1; k < len(mine); k++ {
-		if mine[k].StateSince.After(target.StateSince) {
-			target = &mine[k]
+	for k := range claimed {
+		if claimed[k].Worktree == a.proj.Worktree {
+			here = append(here, &claimed[k])
 		}
 	}
+
+	if len(here) != 1 {
+		return fmt.Sprintf("taime-keeper: saw %s %s but %d in-progress issues are claimed in %s; "+
+			"nothing linked, run `tk link <id> %s`.", kind, url, len(here), a.proj.Worktree, url)
+	}
+
+	target := here[0]
 
 	added, err := a.st.AddLink(ctx, a.actor, target.ID, store.Link{Kind: kind, URL: url})
 	if err != nil || !added {
