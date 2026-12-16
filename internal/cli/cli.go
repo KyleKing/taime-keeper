@@ -194,6 +194,10 @@ func (a *app) printf(format string, args ...any) {
 	fmt.Fprintf(a.env.Stdout, format, args...) //nolint:errcheck // stdout write failures surface at exit
 }
 
+func (a *app) warnf(format string, args ...any) {
+	fmt.Fprintf(a.env.Stderr, "tk: "+format+"\n", args...) //nolint:errcheck // best effort
+}
+
 func (a *app) json(v any) error {
 	enc := json.NewEncoder(a.env.Stdout)
 	enc.SetIndent("", "  ")

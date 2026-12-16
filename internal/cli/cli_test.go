@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"regexp"
 	"strings"
@@ -38,6 +39,26 @@ func TestMain(m *testing.M) {
 		if err := os.Setenv(k, v); err != nil {
 			panic(err)
 		}
+	}
+
+	// A stub gh answers $GH_STUB_RESPONSE and fails otherwise, so no test reaches GitHub.
+	bin := filepath.Join(root, "bin")
+	if err := os.MkdirAll(bin, 0o700); err != nil {
+		panic(err)
+	}
+
+	//nolint:gosec // G204: sh with a fixed script writing into the temp root
+	stub := exec.CommandContext(context.Background(), "sh", "-c", `cat > "$1" && chmod 700 "$1"`, "sh",
+		filepath.Join(bin, "gh"))
+	stub.Stdin = strings.NewReader("#!/bin/sh\n[ -n \"$GH_STUB_RESPONSE\" ] || { echo 'gh: no stub' >&2; exit 1; }\n" +
+		"cat \"$GH_STUB_RESPONSE\"\n")
+
+	if out, err := stub.CombinedOutput(); err != nil {
+		panic(fmt.Sprintf("writing gh stub: %v %s", err, out))
+	}
+
+	if err := os.Setenv("PATH", bin+string(os.PathListSeparator)+os.Getenv("PATH")); err != nil {
+		panic(err)
 	}
 
 	code := m.Run()
@@ -132,7 +153,8 @@ func TestWorkflow(t *testing.T) { //nolint:paralleltest // newHarness uses t.Set
 	h.contains(h.ok("close", a, "--reason", "merged"), "actual 45m active vs estimate 1h00m", "3h00m wait")
 
 	h.contains(h.ok("ready"), b)
-	h.contains(h.ok("status"), "MVP", "Forecast:", "1/3", "Ready")
+	h.contains(h.ok("status"), "Goals", "MVP", "1/3", "More: tk status --full")
+	h.contains(h.ok("status", "--full"), "MVP", "Forecast:", "Ready")
 
 	var st map[string]any
 	if err := json.Unmarshal([]byte(h.ok("status", "--json")), &st); err != nil {
@@ -142,7 +164,7 @@ func TestWorkflow(t *testing.T) { //nolint:paralleltest // newHarness uses t.Set
 	h.contains(h.ok("show", a), "pull/7", "history:", "closed")
 	h.contains(h.ok("log", "-n", "3"), "snapshot")
 	h.contains(h.ok("log", a, "--kind", "linked"), "pull/7")
-	h.contains(h.ok("similar", b), a, "calibration:")
+	h.contains(h.ok("similar", b), a, "Calibration")
 	h.contains(h.ok("calibrate"), "Store")
 	h.contains(h.ok("export"), `"id":"`+a+`"`, `"links"`)
 	h.contains(h.ok("export", "--events"), `"kind":"closed"`)
@@ -490,7 +512,7 @@ func TestStatus_ReleasesClaimsHeldByFinishedWork(t *testing.T) { //nolint:parall
 	}
 
 	h.advance(time.Hour)
-	out = h.ok("status")
+	out = h.ok("status", "--full")
 	h.contains(out, "Released stale claims", "no activity for 1h", "0 in progress")
 
 	h.env["TK_ACTOR"] = "worker"
@@ -500,5 +522,50 @@ func TestStatus_ReleasesClaimsHeldByFinishedWork(t *testing.T) { //nolint:parall
 	h.ok("hook", "session-end")
 
 	h.env["TK_ACTOR"] = "coord"
-	h.contains(h.ok("status"), "session ended")
+	h.contains(h.ok("status", "--full"), "session ended")
+}
+
+func TestStatus_GoalsLeadWithDueDatesRiskAndMergedPRs(t *testing.T) {
+	h := newHarness(t)
+	h.now = time.Date(2026, 12, 16, 15, 0, 0, 0, time.Local) //nolint:gosmopolitan // due days are local
+
+	late := strings.TrimSpace(h.ok("create", "Late goal", "-t", "milestone", "--due", "2026-12-15", "-q"))
+	empty := strings.TrimSpace(h.ok("create", "Empty goal", "-t", "milestone", "--due", "fri", "-q"))
+	tight := strings.TrimSpace(h.ok("create", "Tight goal", "-t", "milestone", "-p", "0", "-q"))
+	h.contains(h.ok("update", tight, "--due", "wed"), "due Wed Dec 16")
+	h.ok("create", "Big work", "--parent", tight, "--active", "20h", "-q")
+	h.ok("create", "Late work", "--parent", late, "--active", "1h", "-q")
+
+	merged := strings.TrimSpace(h.ok("create", "Merged", "--parent", late, "--active", "5m", "-q"))
+	open := strings.TrimSpace(h.ok("create", "Still open", "--parent", late, "--active", "5m", "-q"))
+	h.ok("link", merged, "https://github.com/o/r/pull/1")
+	h.ok("link", open, "https://github.com/o/r/pull/1")
+	h.ok("link", open, "https://github.com/o/r/pull/2")
+	h.ok("wait", merged, open, "--on", "review")
+
+	resp := filepath.Join(t.TempDir(), "gh.json")
+	if err := os.WriteFile(resp, []byte(`{"data":{"p0":{"pullRequest":{"state":"MERGED"}},`+
+		`"p1":{"pullRequest":{"state":"OPEN"}}}}`), 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	t.Setenv("GH_STUB_RESPONSE", resp)
+
+	out := h.ok("status")
+	lines := strings.Split(out, "\n")
+	h.contains(strings.Join(lines[1:4], "\n"), "LATE", late, "NO WORK TRACKED", empty, "AT RISK", tight)
+	h.contains(out, "Goals", "due Fri Dec 18", "no work tracked", "Closed 1 waiting issue(s)")
+
+	_, goals, _ := strings.Cut(out, "Goals")
+	if strings.Index(goals, "Tight goal") > strings.Index(goals, "Late goal") {
+		t.Errorf("goals not in priority order:\n%s", out)
+	}
+
+	h.contains(h.ok("show", merged, "--json"), `"status": "closed"`, `"wait_on": "review"`, "o/r#1")
+	h.contains(h.ok("show", open), "waiting")
+	h.contains(h.ok("update", empty, "--due", "none"), empty)
+
+	if _, err := h.run("update", empty, "--due", "someday"); err == nil {
+		t.Error("bad due date accepted")
+	}
 }

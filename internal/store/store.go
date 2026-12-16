@@ -104,7 +104,7 @@ func (s *Store) Close() error {
 // Now answers the store's clock, truncated to the second it persists.
 func (s *Store) Now() time.Time { return s.now().UTC().Truncate(time.Second) }
 
-const schemaVersion = 1
+const schemaVersion = 2
 
 const schema = `
 CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);
@@ -140,7 +140,8 @@ CREATE TABLE IF NOT EXISTS issues (
   updated_at          TEXT NOT NULL,
   started_at          TEXT,
   closed_at           TEXT,
-  close_reason        TEXT NOT NULL DEFAULT ''
+  close_reason        TEXT NOT NULL DEFAULT '',
+  due                 TEXT NOT NULL DEFAULT ''
 );
 CREATE INDEX IF NOT EXISTS issues_project_status ON issues(project, status);
 
@@ -231,11 +232,33 @@ func (s *Store) migrate(ctx context.Context) error {
 		return err
 	}
 
+	if err := s.addColumn(ctx, "issues", "due", "TEXT NOT NULL DEFAULT ''"); err != nil {
+		return err
+	}
+
+	if err := s.backfillWaitOn(ctx); err != nil {
+		return err
+	}
+
 	_, err := s.db.ExecContext(ctx,
 		`INSERT INTO meta(key, value) VALUES ('schema_version', ?)
 		 ON CONFLICT(key) DO UPDATE SET value = excluded.value`, strconv.Itoa(schemaVersion))
 	if err != nil {
 		return fmt.Errorf("recording schema version: %w", err)
+	}
+
+	return nil
+}
+
+// backfillWaitOn fills an empty wait_on from the issue's latest status event
+// that names one, so calibration can group older closed issues by wait kind.
+func (s *Store) backfillWaitOn(ctx context.Context) error {
+	_, err := s.db.ExecContext(ctx, `UPDATE issues SET wait_on = COALESCE((
+		SELECT json_extract(e.data, '$.wait_on') FROM events e
+		WHERE e.issue_id = issues.id AND json_valid(e.data) AND json_extract(e.data, '$.wait_on') IS NOT NULL
+		ORDER BY e.id DESC LIMIT 1), '') WHERE wait_on = ''`)
+	if err != nil {
+		return fmt.Errorf("backfilling wait_on: %w", err)
 	}
 
 	return nil

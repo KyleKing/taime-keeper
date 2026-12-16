@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"math"
+	"slices"
 	"strings"
 	"time"
 
@@ -57,6 +58,10 @@ func (a *app) line(i *store.Issue) string {
 		fmt.Fprintf(&b, "  [est %s]", est)
 	case act+wait > 0:
 		fmt.Fprintf(&b, "  [%s spent, no estimate]", spentText(act, wait))
+	}
+
+	if end, ok := plan.DueEnd(i.Due); ok {
+		fmt.Fprintf(&b, "  due %s", dueText(end))
 	}
 
 	if len(i.Labels) > 0 {
@@ -401,7 +406,7 @@ func cmdSimilar(ctx context.Context, a *app, args []string) error {
 		a.printf("%s\n", sampleText(s))
 	}
 
-	a.printf("%s\n", calibrationText(cal))
+	a.printf("%s\n", calibrationText(&cal))
 
 	return nil
 }
@@ -426,9 +431,50 @@ func sampleText(s *plan.Sample) string {
 	return line
 }
 
-func calibrationText(c plan.Calibration) string {
-	return fmt.Sprintf("calibration: active x%.2f (%d samples), wait x%.2f (%d samples); needs %d to apply",
-		c.ActiveFactor, c.ActiveN, c.WaitFactor, c.WaitN, plan.MinSamples)
+// calibrationText renders every factor with its sample count; one under
+// plan.MinSamples samples does not apply yet.
+func calibrationText(c *plan.Calibration) string {
+	factor := func(name string, f float64, n int) string { return fmt.Sprintf("%s x%.2f (%d)", name, f, n) }
+
+	active := make([]string, 0, len(c.ActiveByType)+1)
+	active = append(active, factor("active", c.ActiveFactor, c.ActiveN))
+
+	for _, t := range sortedKeys(c.ActiveByType) {
+		active = append(active, factor(string(t), c.ActiveByType[t].Factor, c.ActiveByType[t].N))
+	}
+
+	wait := make([]string, 0, len(c.WaitByKind)+1)
+	wait = append(wait, factor("wait", c.WaitFactor, c.WaitN))
+
+	for _, k := range sortedKeys(c.WaitByKind) {
+		wait = append(wait, factor(k, c.WaitByKind[k].Factor, c.WaitByKind[k].N))
+	}
+
+	var typical []string
+
+	for _, k := range sortedKeys(c.TypicalWait) {
+		t := c.TypicalWait[k]
+		switch {
+		case t.Seeded:
+			typical = append(typical, fmt.Sprintf("%s %s (seed, %d)", k, plan.FormatMinutes(int(t.Min)), t.N))
+		case t.Min > 0:
+			typical = append(typical, fmt.Sprintf("%s %s (%d)", k, plan.FormatMinutes(int(t.Min)), t.N))
+		}
+	}
+
+	return fmt.Sprintf("Calibration (applies at %d samples): %s; %s\nTypical waits: %s", plan.MinSamples,
+		strings.Join(active, " · "), strings.Join(wait, " · "), strings.Join(typical, " · "))
+}
+
+func sortedKeys[K ~string, V any](m map[K]V) []K {
+	keys := make([]K, 0, len(m))
+	for k := range m {
+		keys = append(keys, k)
+	}
+
+	slices.Sort(keys)
+
+	return keys
 }
 
 func cmdCalibrate(ctx context.Context, a *app, args []string) error {
@@ -464,7 +510,7 @@ func cmdCalibrate(ctx context.Context, a *app, args []string) error {
 		a.printf("%s\n", sampleText(s))
 	}
 
-	a.printf("%s\n", calibrationText(cal))
+	a.printf("%s\n", calibrationText(&cal))
 
 	return nil
 }

@@ -119,7 +119,8 @@ type Issue struct {
 	Acceptance   string     `json:"acceptance_criteria,omitempty"`
 	Notes        string     `json:"notes,omitempty"`
 	Status       Status     `json:"status"`
-	WaitOn       string     `json:"wait_on,omitempty"`
+	WaitOn       string     `json:"wait_on,omitempty"` // kept after the wait ends, so calibration knows the kind
+	Due          string     `json:"due,omitempty"`     // YYYY-MM-DD, the local day the issue should be done by
 	Type         Type       `json:"issue_type"`
 	Assignee     string     `json:"assignee,omitempty"`
 	Worktree     string     `json:"worktree,omitempty"`

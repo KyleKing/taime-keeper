@@ -7,6 +7,7 @@ status, an estimate split into **active** (agent and machine) and **wait**
 history. One SQLite database on your machine is shared by every checkout,
 worktree, and Claude Code session, so at any moment `tk status` answers:
 
+- which goals will miss their due date, and which already have
 - what is done, in progress, waiting (and on what), ready, and blocked
 - how much agent work and waiting is left, the critical path, and an ETA
 - which sessions are live or idle, and what each one holds
@@ -70,7 +71,7 @@ a project's `.claude/settings.json`) and copy
 
 ```bash
 tk init                                   # optional: registers the repo; prefix from its name
-M=$(tk create "Ship v1" -t milestone -q)
+M=$(tk create "Ship v1" -t milestone --due fri -q)
 A=$(tk create "SQLite store" --parent $M --active 90m --basis "first principles" -q)
 B=$(tk create "CLI" --parent $M --blocked-by $A --active 2h --wait 4h --basis "like A, larger; needs review" -q)
 tk start $A
@@ -81,32 +82,23 @@ tk close $A --reason "merged #3"
 tk status
 ```
 
-Example `tk status` (from the quick start above, plus a third goal in progress):
+Example `tk status` from the quick start with `--due wed`, plus a third goal in
+progress, before the answer and close (goals first; `tk status --full` adds nested milestones, the forecast, and the in-progress,
+waiting, ready, and blocked lists):
 
 ```text
-github.com/kyleking/taime-keeper  (2026-12-16 04:39)
-2 open · 1 in progress · 1 waiting · 0 ready · 1 blocked · 0 deferred · 0 closed
-Forecast: 4h15m agent work + 4h00m waiting left · critical path 7h30m · ETA Wed 12:09 (in 7h30m; critical path binds)
-Uncalibrated: 0/3 closed estimates so far
+github.com/kyleking/taime-keeper  (2026-12-16 11:19)
 
-Milestones
-  tk-41aq  Ship v1  [..........] 0/3  left 4h15m +4h00m wait  done in ~7h30m
+Goals
+  tk-mqd0  Ship v1                                           [..........]  0/3   due Wed Dec 16  ETA Wed 19:10
 
-In progress
-  tk-cir3  P2 goal       in_progress      Hooks + skill  [est 45m]
-      by 3f2a9c1d in claude/hooks
-
-Waiting
-  tk-1rp0  P2 goal       waiting:review   SQLite store  [est 1h30m]  #store
-      on review for 0m
-
-Blocked
-  tk-egdi  P1 goal       open             CLI CRUD  [est 2h00m +4h00m wait]  #cli
-      by tk-1rp0
-
-Open questions (answer with: tk answer <n> "...")
-  #1 tk-egdi Should export match beads JSONL exactly?  (asked 0m ago)
+Waiting on you: 0
+Questions: 1 open · #1 tk-dxlu (tk questions)
+Work: 1 in progress · 1 waiting · 0 ready · 1 blocked · all done ETA Wed 19:10
+More: tk status --full
 ```
+
+Late, at-risk, and untracked goals lead the output on lines starting with `!`.
 
 ## Commands
 
@@ -115,9 +107,9 @@ before or after arguments, and most commands accept `--json`.
 
 | Area | Commands |
 | --- | --- |
-| Create and edit | `create`, `update`, `estimate`, `dep add/rm`, `label add/rm`, `link`, `comment` |
+| Create and edit | `create`, `update` (both take `--due fri\|YYYY-MM-DD`), `estimate`, `dep add/rm`, `label add/rm`, `link`, `comment` |
 | Status | `start`, `wait --on review\|ci\|human\|resource\|external`, `defer`, `open`, `close`, `reopen` |
-| Views | `status`, `ready`, `blocked`, `list`, `show`, `similar`, `calibrate`, `sessions` |
+| Views | `status [--full]`, `ready`, `blocked`, `list`, `show`, `similar`, `calibrate`, `sessions` |
 | Questions | `ask [--park]`, `questions`, `answer` |
 | History | `log`, `export [--events]` |
 | Setup | `init [--prefix]`, `where`, `prime`, `hook <event>` |

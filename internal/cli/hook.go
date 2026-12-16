@@ -127,7 +127,7 @@ func (a *app) hookSessionStart(ctx context.Context, in *hookInput) error {
 		}
 	}
 
-	brief, err := a.prime(ctx)
+	brief, err := a.prime(ctx, a.closeMerged(ctx))
 	if err != nil {
 		return err
 	}
@@ -429,7 +429,7 @@ func cmdPrime(ctx context.Context, a *app, args []string) error {
 		return err
 	}
 
-	brief, err := a.prime(ctx)
+	brief, err := a.prime(ctx, nil)
 	if err != nil {
 		return err
 	}
@@ -454,17 +454,22 @@ progress, ETA, and what is waiting. Rules:
   tk estimate <id> --active <agent/machine time> --wait <review/CI/human time> --basis "like X but ..."
 - Parked on review, CI, a human, or CPU? tk wait <id> --on review|ci|human|resource, then take the
   next ready item instead of idling. Questions that need not block: tk ask <id> "..." and continue.
-- Finish with tk close <id> --reason "..."; link PRs/artifacts with tk link <id> <url>.
+- Finish with tk close <id> --reason "..."; link PRs/artifacts with tk link <id> <url>. tk status and
+  session start close waiting issues whose linked PRs all merged.
+- Goals with a deadline get one: tk update <id> --due fri (or YYYY-MM-DD). Late and at-risk ones lead
+  tk status; say so to the user and re-plan rather than letting the date slip silently.
 - File discovered work: tk create "..." --parent <goal> (--blocked-by <id> when ordered).
 `
 
 // prime renders the SessionStart briefing: the rules and the current state,
 // scoped to what this session should do next.
-func (a *app) prime(ctx context.Context) (string, error) {
+func (a *app) prime(ctx context.Context, merged map[string]string) (string, error) {
 	r, err := a.report(ctx, 0)
 	if err != nil {
 		return "", err
 	}
+
+	r.Merged = merged
 
 	var b strings.Builder
 
@@ -477,9 +482,9 @@ func (a *app) prime(ctx context.Context) (string, error) {
 		return b.String(), nil
 	}
 
-	b.WriteString(primeRules)
-	b.WriteString("\n")
 	b.WriteString(a.statusText(r, 5)) //nolint:mnd // a short briefing
+	b.WriteString("\n")
+	b.WriteString(primeRules)
 
 	if ans := a.deliverAnswers(ctx); ans != "" {
 		b.WriteString("\n" + ans)

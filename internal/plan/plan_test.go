@@ -194,3 +194,55 @@ func TestParseAndFormatMinutes(t *testing.T) {
 		t.Error("Minutes rounding")
 	}
 }
+
+func TestCalibrationPerTypeAndWaitKind(t *testing.T) {
+	t.Parallel()
+
+	closed := func(id string, typ store.Type, estActive, actualActive int64, on string,
+		estWait, actualWait int64,
+	) store.Issue {
+		i := issue(id, store.StatusClosed, int(estActive))
+		i.Type, i.ActiveSec, i.WaitOn, i.WaitSec = typ, actualActive*60, on, actualWait*60
+		if estWait > 0 {
+			i.EstWaitMin = new(int(estWait))
+		}
+
+		return i
+	}
+
+	issues := make([]store.Issue, 0, 8)
+	issues = append(issues,
+		closed("b1", store.TypeBug, 10, 20, "review", 60, 30),
+		closed("b2", store.TypeBug, 10, 20, "review", 60, 30),
+		closed("b3", store.TypeBug, 10, 20, "review", 0, 30),
+		closed("g1", store.TypeGoal, 10, 40, "", 0, 0),
+		closed("never-started", store.TypeGoal, 10, 0, "", 120, 0),
+		closed("r3", store.TypeChore, 0, 0, "review", 60, 30),
+	)
+
+	onReview := issue("on-review", store.StatusWaiting, 0)
+	onReview.WaitOn, onReview.EstWaitMin = "review", new(60)
+	onCI := issue("on-ci", store.StatusWaiting, 0)
+	onCI.WaitOn = "ci"
+
+	gr := plan.NewGraph(append(issues, onReview, onCI), nil)
+	c := gr.Calibrate(now)
+
+	if c.WaitN != 3 || c.Wait("review") != 0.5 || c.Wait("human") != 0.5 {
+		t.Errorf("wait calibration %+v, want review x0.5 from 3 samples and the never-started issue left out", c)
+	}
+
+	if c.Active(store.TypeBug) != 2 || c.Active(store.TypeGoal) != 2 || c.ActiveByType[store.TypeGoal].N != 1 {
+		t.Errorf("active by type %+v, want bug x2 and goal falling back to pooled x2", c.ActiveByType)
+	}
+
+	if c.Typical("review") != 30 || c.Typical("ci") != 7 || !c.TypicalWait["ci"].Seeded {
+		t.Errorf("typical waits %+v, want review 30m measured and ci 7m seeded", c.TypicalWait)
+	}
+
+	f := gr.Forecast(now, 1)
+	if f.Remaining["on-review"].Wait != 30 || f.Remaining["on-ci"].Wait != 7 {
+		t.Errorf("remaining waits review %.0f ci %.0f, want 30 and 7", f.Remaining["on-review"].Wait,
+			f.Remaining["on-ci"].Wait)
+	}
+}

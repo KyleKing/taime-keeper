@@ -28,7 +28,7 @@ Based on beads, ported to SQLite (beads itself now runs on Dolt).
 | Table | Purpose |
 | --- | --- |
 | `projects` | key (normalized origin URL) and id prefix |
-| `issues` | beads fields (title, description, acceptance criteria, notes, status, priority 0-4, type, assignee, timestamps, close reason) plus `wait_on`, `worktree`, `branch`, `est_active_min`, `est_wait_min`, `est_basis`, `active_sec`, `wait_sec`, `state_since` |
+| `issues` | beads fields (title, description, acceptance criteria, notes, status, priority 0-4, type, assignee, timestamps, close reason) plus `wait_on`, `worktree`, `branch`, `est_active_min`, `est_wait_min`, `est_basis`, `active_sec`, `wait_sec`, `state_since`, `due` |
 | `dependencies` | `(issue_id, depends_on_id, type)` with type `blocks`, `parent-child`, `related`, `discovered-from` |
 | `labels`, `comments`, `links` | annotations; links are typed (`pr`, `ci`, `artifact`, `commit`, `doc`) |
 | `events` | append-only audit log (see below) |
@@ -64,11 +64,19 @@ There is deliberately no distribution modeling at estimate time.
 `plan.Forecast` is intentionally simple and explainable:
 
 1. **Calibration**: the median of actual / estimated over closed leaves,
-   separately for active and wait, applied once there are 3 samples and
-   clamped to [0.25, 4].
+   applied once there are 3 samples and clamped to [0.25, 4]. Active time is
+   calibrated per issue type and wait time per wait kind (`review`, `ci`,
+   `human`, ...), each falling back to the pooled median until it has 3
+   samples, because a CI wait and a human wait share nothing. A clock only
+   counts when the issue ran it: an issue closed without being started or
+   parked is bookkeeping, not a zero. `wait_on` outlives the wait, so a closed
+   issue keeps the kind it last waited on.
 2. **Remaining** per open leaf: calibrated estimate minus time already spent,
    floored at 0 (flagged as overrun). Unestimated leaves count at the median
-   estimate and are reported.
+   estimate and are reported. An issue parked on a kind with no wait estimate
+   counts that kind's typical wait: the median actual wait of 3 or more
+   closed issues, else a cold-start seed (review 21m, CI 7m, from measured
+   push-to-merge and push-to-green medians).
 3. **Critical path**: the longest chain through `blocks` edges, ancestor
    blockers, and parent-to-children edges, where each leaf costs its remaining
    active + wait.
@@ -79,6 +87,32 @@ There is deliberately no distribution modeling at estimate time.
 
 Waits overlap with other work, so they lengthen the critical path but do not
 consume slots. This is the main difference from tools that sum everything.
+
+## Goals and due dates
+
+Any issue can carry a due day (`due`, a local `YYYY-MM-DD`). `plan.Goal`
+gives a milestone's (or any issue's) progress and ETA: the later of its
+critical-path finish and its own remaining active work over the slots. It is
+**late** once its due day has ended, **no work tracked** when it is a
+milestone with nothing under it, and **at risk** when its ETA falls after the
+due day. `plan.Goals` orders open milestones as a tree (priority, then due
+day, then age) and `plan.AtRisk` lists every flagged issue, worst first. Both
+return structs, so `tk status`, the SessionStart briefing, and any other view
+render the same model rather than re-deriving it.
+
+Bare `tk status` answers the common question (which goals land on time):
+flagged issues, top-level milestones, and one line each for what waits on the
+user, open questions, and the rest of the work. `--full` adds nested
+milestones, the forecast, and the in-progress, waiting, ready, and blocked
+lists, which the briefing also uses.
+
+## Merged PRs
+
+`tk status` and SessionStart close every waiting issue whose linked PRs have
+all merged, from one `gh api graphql` query (10 s timeout). A failed query
+warns on stderr and changes nothing. Merges usually land from a queue long
+after the agent parked the issue, so a hook on `gh pr merge` would miss most of
+them.
 
 ## History
 

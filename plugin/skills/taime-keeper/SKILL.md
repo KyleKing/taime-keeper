@@ -55,12 +55,15 @@ Steps:
 
 1. `tk similar <id>` lists closed issues like this one with their estimate,
    what they actually took (active and wait), and the ratio. It also prints
-   the calibration factor (how far off estimates have been overall).
+   the calibration (how far off estimates have been, per issue type and per
+   wait kind, and how long each kind of wait usually takes).
 2. Pick the closest one or two. Decide if this one is **faster or slower**
    and say why in one line: more files, unfamiliar code, needs a migration,
    flaky tests, reuses a pattern that already exists, etc.
 3. Decide the wait separately: will it need review? How long does review
-   usually take here? Long CI? A question only the user can answer?
+   usually take here? Long CI? A question only the user can answer? Leave
+   `--wait` off when you have no better guess than usual: an issue parked with
+   `tk wait --on <kind>` and no wait estimate counts that kind's typical wait.
 4. Record it:
 
    ```bash
@@ -83,7 +86,18 @@ materially; the history keeps the old value.
   `--park` when that issue cannot continue without the answer). Keep working;
   the answer is injected into a later turn automatically.
 - `tk sessions` shows other live sessions and what they hold, so you do not
-  claim the same issue twice. `tk status` shows the whole picture.
+  claim the same issue twice. `tk status` shows goals first; `tk status --full`
+  shows the whole picture.
+- Leave merged PRs to tk: `tk status` and session start close waiting issues
+  whose linked PRs all merged.
+
+## Due dates
+
+A milestone or goal with a deadline gets one: `tk update <id> --due fri` (or
+`YYYY-MM-DD`; a weekday means the next one, today included). `tk status` and the
+session briefing open with every late, at-risk (ETA past the due day), or
+untracked (no work under it) issue. When one shows, tell the user and re-plan
+(add work, raise priority, or agree a new date) instead of letting it slip.
 
 ## Coordinated work across repositories
 
@@ -105,14 +119,14 @@ disable it for a session).
 
 | Command | Use |
 | --- | --- |
-| `tk create "title" [-t type] [--parent id] [--blocked-by id] [-p 0-4] [-l label] [--active 30m] [--wait 2h] [--basis "..."] [-q]` | New issue |
+| `tk create "title" [-t type] [--parent id] [--blocked-by id] [-p 0-4] [-l label] [--active 30m] [--wait 2h] [--basis "..."] [--due fri] [-q]` | New issue |
 | `tk show <id>` / `tk list [--status s] [-t type] [-l label] [--parent id]` | Inspect |
-| `tk update <id> [--title] [-d] [--notes] [--append-notes] [-p] [-t] [--parent]` | Edit |
+| `tk update <id> [--title] [-d] [--notes] [--append-notes] [-p] [-t] [--parent] [--due fri\|YYYY-MM-DD\|none]` | Edit |
 | `tk start` / `tk wait --on X` / `tk defer` / `tk open` / `tk close --reason` / `tk reopen` | Status |
 | `tk estimate <id> --active 45m --wait 2h --basis "..."` | Estimate |
 | `tk dep add|rm <issue> <depends-on> [--type blocks|related|discovered-from]` | Ordering |
 | `tk label add|rm <id> <label>...`, `tk link <id> <url>`, `tk comment <id> "..."` | Annotate |
-| `tk ready`, `tk blocked`, `tk status [--slots N]`, `tk similar <id>`, `tk calibrate` | Views |
+| `tk ready`, `tk blocked`, `tk status [--full] [--slots N]`, `tk similar <id>`, `tk calibrate` | Views |
 | `tk ask [<id>] "q" [--park]`, `tk questions`, `tk answer <n> "a"` | Async questions |
 | `tk log [<id>] [--since 2h] [--kind closed]`, `tk sessions`, `tk export [--events]` | History |
 

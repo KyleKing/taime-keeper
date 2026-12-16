@@ -21,6 +21,7 @@ type Sample struct {
 	Title        string     `json:"title"`
 	Type         store.Type `json:"issue_type"`
 	Basis        string     `json:"est_basis,omitempty"`
+	WaitOn       string     `json:"wait_on,omitempty"`
 	Labels       []string   `json:"labels,omitempty"`
 	ActualActive int        `json:"actual_active_min"`
 	ActualWait   int        `json:"actual_wait_min"`
@@ -28,14 +29,57 @@ type Sample struct {
 }
 
 // Calibration is how far past estimates were off, as the median ratio of
-// actual to estimated minutes. Factors stay 1 until MinSamples estimates
-// exist, and are clamped to [0.25, 4] so one outlier cannot dominate.
+// actual to estimated minutes: pooled, per active-work type, and per wait
+// kind. A factor stays 1 until MinSamples estimates exist, and is clamped to
+// [0.25, 4] so one outlier cannot dominate. Typical waits are median actual
+// wait minutes per kind, for issues that wait without a wait estimate.
 type Calibration struct {
-	ActiveFactor float64 `json:"active_factor"`
-	WaitFactor   float64 `json:"wait_factor"`
-	ActiveN      int     `json:"active_samples"`
-	WaitN        int     `json:"wait_samples"`
+	ActiveByType map[store.Type]Factor `json:"active_by_type,omitempty"`
+	WaitByKind   map[string]Factor     `json:"wait_by_kind,omitempty"`
+	TypicalWait  map[string]Typical    `json:"typical_wait,omitempty"`
+	ActiveFactor float64               `json:"active_factor"`
+	WaitFactor   float64               `json:"wait_factor"`
+	ActiveN      int                   `json:"active_samples"`
+	WaitN        int                   `json:"wait_samples"`
 }
+
+// Factor is one calibration ratio and how many closed issues it rests on.
+type Factor struct {
+	Factor float64 `json:"factor"`
+	N      int     `json:"samples"`
+}
+
+// Typical is the usual length of one kind of wait.
+type Typical struct {
+	Min    float64 `json:"minutes"`
+	N      int     `json:"samples"`
+	Seeded bool    `json:"seeded,omitempty"` // no MinSamples yet; the value is a cold-start default
+}
+
+// seedWaitMin are cold-start medians for a wait kind, from the 2026-12-16 HQ review-latency
+// measurement (final push to merge, final push to CI green). A kind's own samples replace them.
+var seedWaitMin = map[string]float64{"review": 21, "ci": 7} //nolint:mnd // measured minutes, see above
+
+// Active answers the active factor for an issue type, falling back to the pooled factor.
+func (c *Calibration) Active(t store.Type) float64 {
+	if f, ok := c.ActiveByType[t]; ok && f.N >= MinSamples {
+		return f.Factor
+	}
+
+	return c.ActiveFactor
+}
+
+// Wait answers the wait factor for a wait kind, falling back to the pooled factor.
+func (c *Calibration) Wait(kind string) float64 {
+	if f, ok := c.WaitByKind[kind]; ok && f.N >= MinSamples {
+		return f.Factor
+	}
+
+	return c.WaitFactor
+}
+
+// Typical answers how many minutes a wait of this kind usually takes, or 0 when unknown.
+func (c *Calibration) Typical(kind string) float64 { return c.TypicalWait[kind].Min }
 
 // Units and weights used by calibration, similarity, and duration formatting.
 const (
@@ -59,14 +103,20 @@ func SampleOf(i *store.Issue, now time.Time) Sample {
 	a, w := i.Elapsed(now)
 
 	return Sample{
-		ID: i.ID, Title: i.Title, Type: i.Type, Basis: i.EstBasis, Labels: i.Labels,
+		ID: i.ID, Title: i.Title, Type: i.Type, Basis: i.EstBasis, Labels: i.Labels, WaitOn: i.WaitOn,
 		EstActive: i.EstActiveMin, EstWait: i.EstWaitMin, ActualActive: Minutes(a), ActualWait: Minutes(w),
 	}
 }
 
-// Calibrate scores every closed leaf issue that had an estimate.
+// Calibrate scores every closed leaf. A clock counts only when the issue ran
+// it: an issue closed without ever being started or parked is bookkeeping,
+// not evidence that the work took no time.
 func (g *Graph) Calibrate(now time.Time) Calibration {
 	var active, wait []float64
+
+	activeByType := map[store.Type][]float64{}
+	waitByKind := map[string][]float64{}
+	waitMin := map[string][]float64{}
 
 	for k := range g.Issues {
 		i := &g.Issues[k]
@@ -74,20 +124,58 @@ func (g *Graph) Calibrate(now time.Time) Calibration {
 			continue
 		}
 
-		s := SampleOf(i, now)
-		if s.EstActive != nil && *s.EstActive > 0 && s.ActualActive > 0 {
-			active = append(active, float64(s.ActualActive)/float64(*s.EstActive))
+		a, w := i.Elapsed(now)
+		if i.EstActiveMin != nil && *i.EstActiveMin > 0 && a > 0 {
+			r := float64(a) / secPerMin / float64(*i.EstActiveMin)
+			active = append(active, r)
+			activeByType[i.Type] = append(activeByType[i.Type], r)
 		}
 
-		if s.EstWait != nil && *s.EstWait > 0 {
-			wait = append(wait, float64(s.ActualWait)/float64(*s.EstWait))
+		if w == 0 {
+			continue
+		}
+
+		if i.WaitOn != "" {
+			waitMin[i.WaitOn] = append(waitMin[i.WaitOn], float64(w)/secPerMin)
+		}
+
+		if i.EstWaitMin != nil && *i.EstWaitMin > 0 {
+			r := float64(w) / secPerMin / float64(*i.EstWaitMin)
+			wait = append(wait, r)
+			waitByKind[i.WaitOn] = append(waitByKind[i.WaitOn], r)
 		}
 	}
 
 	return Calibration{
-		ActiveFactor: factor(active), WaitFactor: factor(wait),
-		ActiveN: len(active), WaitN: len(wait),
+		ActiveFactor: factor(active), WaitFactor: factor(wait), ActiveN: len(active), WaitN: len(wait),
+		ActiveByType: factors(activeByType), WaitByKind: factors(waitByKind), TypicalWait: typicals(waitMin),
 	}
+}
+
+func factors[K comparable](ratios map[K][]float64) map[K]Factor {
+	out := map[K]Factor{}
+	for k, r := range ratios {
+		out[k] = Factor{Factor: factor(r), N: len(r)}
+	}
+
+	return out
+}
+
+func typicals(minutes map[string][]float64) map[string]Typical {
+	out := map[string]Typical{}
+	for kind, seed := range seedWaitMin {
+		out[kind] = Typical{Min: seed, N: len(minutes[kind]), Seeded: true}
+	}
+
+	for kind, m := range minutes {
+		if len(m) >= MinSamples {
+			out[kind] = Typical{Min: median(m), N: len(m)}
+		} else if _, seeded := out[kind]; !seeded {
+			out[kind] = Typical{N: len(m)}
+		}
+	}
+
+	return out
 }
 
 func factor(ratios []float64) float64 {
@@ -205,7 +293,8 @@ type Remaining struct {
 
 // Forecast is the projection for everything still open in a project.
 type Forecast struct {
-	ETA          time.Time            `json:"eta"`
+	ETA          time.Time `json:"eta"`
+	at           time.Time
 	Remaining    map[string]Remaining `json:"-"`
 	finish       map[string]float64
 	CriticalPath []string    `json:"critical_path"`
@@ -237,7 +326,7 @@ func (g *Graph) Forecast(now time.Time, slots int) *Forecast {
 	}
 
 	f := &Forecast{
-		Calibration: g.Calibrate(now), Slots: slots,
+		at: now, Calibration: g.Calibrate(now), Slots: slots,
 		Remaining: map[string]Remaining{}, finish: map[string]float64{},
 	}
 	f.FillMin = g.fillMinutes()
@@ -295,14 +384,19 @@ func (*Graph) remaining(i *store.Issue, now time.Time, f *Forecast) Remaining {
 		r.Filled = true
 	}
 
-	r.Active = estActive*f.Calibration.ActiveFactor - float64(a)/secPerMin
+	r.Active = estActive*f.Calibration.Active(i.Type) - float64(a)/secPerMin
 	if r.Active < 0 {
 		r.Active, r.Overrun = 0, i.Status == store.StatusInProgress
 	}
 
+	expected := 0.0
 	if i.EstWaitMin != nil {
-		r.Wait = math.Max(0, float64(*i.EstWaitMin)*f.Calibration.WaitFactor-float64(w)/secPerMin)
+		expected = float64(*i.EstWaitMin) * f.Calibration.Wait(i.WaitOn)
+	} else if i.WaitOn != "" {
+		expected = f.Calibration.Typical(i.WaitOn)
 	}
+
+	r.Wait = math.Max(0, expected-float64(w)/secPerMin)
 
 	return r
 }

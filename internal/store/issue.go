@@ -67,6 +67,7 @@ type NewIssue struct {
 	Notes        string
 	EstBasis     string
 	Parent       string
+	Due          string
 	Type         Type
 	Labels       []string
 	BlockedBy    []string
@@ -142,9 +143,9 @@ func (s *Store) CreateIssue(ctx context.Context, actor string, in NewIssue) (Iss
 
 		_, err = tx.ExecContext(ctx, `INSERT INTO issues(id, project, title, description, acceptance_criteria,
 			notes, priority, issue_type, est_active_min, est_wait_min, est_basis, state_since, created_at,
-			created_by, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+			created_by, updated_at, due) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
 			id, in.Project, in.Title, in.Description, in.Acceptance, in.Notes, in.Priority, string(in.Type),
-			intPtr(in.EstActiveMin), intPtr(in.EstWaitMin), in.EstBasis, now, now, actor, now)
+			intPtr(in.EstActiveMin), intPtr(in.EstWaitMin), in.EstBasis, now, now, actor, now, in.Due)
 		if err != nil {
 			return fmt.Errorf("inserting issue: %w", err)
 		}
@@ -213,7 +214,7 @@ func fmtEstimate(active, wait *int) string {
 
 const issueColumns = `id, project, title, description, acceptance_criteria, notes, status, wait_on, priority,
 	issue_type, assignee, worktree, branch, est_active_min, est_wait_min, est_basis, active_sec, wait_sec,
-	state_since, created_at, created_by, updated_at, started_at, closed_at, close_reason,
+	state_since, created_at, created_by, updated_at, started_at, closed_at, close_reason, due,
 	(SELECT depends_on_id FROM dependencies d WHERE d.issue_id = issues.id AND d.type = 'parent-child' LIMIT 1)`
 
 type scanner interface{ Scan(dest ...any) error }
@@ -230,7 +231,7 @@ func scanIssue(row scanner) (Issue, error) {
 	err := row.Scan(&i.ID, &i.Project, &i.Title, &i.Description, &i.Acceptance, &i.Notes, &status, &i.WaitOn,
 		&i.Priority, &typ, &i.Assignee, &i.Worktree, &i.Branch, &estActive, &estWait, &i.EstBasis,
 		&i.ActiveSec, &i.WaitSec, &stateSince, &created, &i.CreatedBy, &updated, &started, &closed,
-		&i.CloseReason, &parent)
+		&i.CloseReason, &i.Due, &parent)
 	if err != nil {
 		return Issue{}, err //nolint:wrapcheck // callers wrap with the query's context
 	}
@@ -409,6 +410,7 @@ type Patch struct {
 	Priority    *int
 	Type        *Type
 	Assignee    *string
+	Due         *string // YYYY-MM-DD, or empty to clear
 }
 
 // UpdateIssue applies p and records one updated event per changed field.
@@ -434,6 +436,7 @@ func (s *Store) UpdateIssue(ctx context.Context, actor, id string, p Patch) erro
 			{p.Acceptance, "acceptance_criteria", cur.Acceptance},
 			{p.Notes, "notes", cur.Notes},
 			{p.Assignee, "assignee", cur.Assignee},
+			{p.Due, "due", cur.Due},
 		}
 		if p.Type != nil {
 			t := string(*p.Type)
@@ -518,7 +521,7 @@ func (s *Store) applyTransition(ctx context.Context, tx *sql.Tx, actor string, c
 		closed = &now
 	}
 
-	waitOn := ""
+	waitOn := cur.WaitOn
 	if t.Status == StatusWaiting {
 		waitOn = t.WaitOn
 	}
@@ -545,7 +548,7 @@ func (s *Store) applyTransition(ctx context.Context, tx *sql.Tx, actor string, c
 	}
 
 	return s.event(ctx, tx, cur.Project, cur.ID, actor, transitionKind(cur.Status, t.Status),
-		string(cur.Status), string(t.Status), transitionData(&t, waitOn, active, wait))
+		string(cur.Status), string(t.Status), transitionData(&t, active, wait))
 }
 
 // transitionKind names the event recorded for a move from one status to another.
@@ -563,10 +566,10 @@ func transitionKind(from, to Status) string {
 }
 
 // transitionData is the event payload for a status change.
-func transitionData(t *Transition, waitOn string, active, wait int64) map[string]any {
+func transitionData(t *Transition, active, wait int64) map[string]any {
 	data := map[string]any{"active_sec": active, "wait_sec": wait}
-	if waitOn != "" {
-		data["wait_on"] = waitOn
+	if t.Status == StatusWaiting && t.WaitOn != "" {
+		data["wait_on"] = t.WaitOn
 	}
 
 	if t.Reason != "" {

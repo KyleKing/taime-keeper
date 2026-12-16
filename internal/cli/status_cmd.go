@@ -18,10 +18,13 @@ type report struct {
 	Forecast  *plan.Forecast `json:"forecast"`
 	Counts    map[string]int `json:"counts"`
 	// Released maps an issue whose claim was just released to why its holder looked gone.
-	Released   map[string]string `json:"released_claims,omitempty"`
+	Released map[string]string `json:"released_claims,omitempty"`
+	// Merged maps a waiting issue closed because its linked PRs merged to the close reason.
+	Merged     map[string]string `json:"closed_merged,omitempty"`
 	graph      *plan.Graph
 	Project    string           `json:"project"`
-	Milestones []plan.Progress  `json:"milestones"`
+	Goals      []plan.Goal      `json:"goals"`
+	AtRisk     []plan.Goal      `json:"at_risk"`
 	InProgress []store.Issue    `json:"in_progress"`
 	Waiting    []store.Issue    `json:"waiting"`
 	Ready      []store.Issue    `json:"ready"`
@@ -172,11 +175,9 @@ func (a *app) report(ctx context.Context, slots int) (*report, error) {
 		case store.StatusWaiting:
 			r.Waiting = append(r.Waiting, *i)
 		}
-
-		if i.Type == store.TypeMilestone && i.Status != store.StatusClosed {
-			r.Milestones = append(r.Milestones, g.Progress(i.ID, r.Forecast))
-		}
 	}
+
+	r.Goals, r.AtRisk = g.Goals(r.Forecast), g.AtRisk(r.Forecast)
 
 	r.Ready, r.Blocked = g.Ready(), g.BlockedIssues()
 	r.Counts["ready"], r.Counts["blocked"] = len(r.Ready), len(r.Blocked)
@@ -186,11 +187,15 @@ func (a *app) report(ctx context.Context, slots int) (*report, error) {
 	return r, err //nolint:wrapcheck // store errors carry context
 }
 
-func (r *report) releasedIssues() []store.Issue {
+func (r *report) releasedIssues() []store.Issue { return r.issuesIn(r.Released) }
+
+func (r *report) mergedIssues() []store.Issue { return r.issuesIn(r.Merged) }
+
+func (r *report) issuesIn(ids map[string]string) []store.Issue {
 	var out []store.Issue
 
 	for k := range r.graph.Issues {
-		if _, ok := r.Released[r.graph.Issues[k].ID]; ok {
+		if _, ok := ids[r.graph.Issues[k].ID]; ok {
 			out = append(out, r.graph.Issues[k])
 		}
 	}
@@ -202,50 +207,199 @@ func (r *report) releasedIssues() []store.Issue {
 const defaultStatusRows = 5
 
 func cmdStatus(ctx context.Context, a *app, args []string) error {
-	fs := a.flags("status", "[--slots N] [-n 5] [--json]")
+	fs := a.flags("status", "[--full] [--slots N] [-n 5] [--json]")
+	full := fs.Bool("full", false,
+		"every milestone, the forecast, and the in-progress, waiting, ready, and blocked lists")
 	slots := fs.Int("slots", 0, "parallel agents (default: live sessions or in-progress claimers, min 1)")
-	n := fs.Int("n", defaultStatusRows, "rows per section")
+	n := fs.Int("n", defaultStatusRows, "rows per section with --full")
 	asJSON := fs.Bool("json", false, "JSON output")
 
 	if _, err := parse(fs, args); err != nil {
 		return err
 	}
 
+	merged := a.closeMerged(ctx)
+
 	r, err := a.report(ctx, *slots)
 	if err != nil {
 		return err
 	}
 
-	if *asJSON {
-		return a.json(r)
-	}
+	r.Merged = merged
 
-	a.printf("%s", a.statusText(r, *n))
+	switch {
+	case *asJSON:
+		return a.json(r)
+	case *full:
+		a.printf("%s", a.statusText(r, *n))
+	default:
+		a.printf("%s", a.summaryText(r))
+	}
 
 	return nil
 }
 
+// summaryText is the bare tk status: what is late or at risk, the top-level
+// goals, and one line each for what waits on the user and the rest of the work.
+func (a *app) summaryText(r *report) string {
+	var b strings.Builder
+
+	pf := func(format string, args ...any) { fmt.Fprintf(&b, format, args...) }
+
+	a.headerText(&b, r)
+
+	var top []plan.Goal
+
+	for k := range r.Goals {
+		if r.Goals[k].Depth == 0 {
+			top = append(top, r.Goals[k])
+		}
+	}
+
+	goalsText(&b, r, top)
+	a.humanText(&b, r, false)
+
+	f := r.Forecast
+	pf("Work: %d in progress · %d waiting · %d ready · %d blocked", r.Counts["in_progress"], r.Counts["waiting"],
+		r.Counts["ready"], r.Counts["blocked"])
+
+	if f.Open > 0 {
+		pf(" · all done %s", etaText(r.Generated, f.ETA))
+	}
+
+	pf("\n")
+
+	if len(r.Merged) > 0 {
+		pf("Closed %d waiting issue(s) whose linked PRs all merged.\n", len(r.Merged))
+	}
+
+	if len(r.Released) > 0 {
+		pf("Released %d stale claim(s).\n", len(r.Released))
+	}
+
+	pf("More: tk status --full\n")
+
+	return b.String()
+}
+
+// headerText writes the project line and one line per late or at-risk issue.
+func (*app) headerText(b *strings.Builder, r *report) {
+	fmt.Fprintf(b, "%s  (%s)\n", r.Project, localTime(r.Generated).Format("2006-01-02 15:04"))
+
+	for k := range r.AtRisk {
+		g := &r.AtRisk[k]
+		line := fmt.Sprintf("! %-15s %s  %s  due %s", strings.ToUpper(string(g.Risk)), g.Issue.ID,
+			trunc(g.Issue.Title, goalTitleWidth), dueText(g.DueEnd))
+		if g.Risk == plan.AtRisk {
+			line += "  " + etaText(r.Generated, g.ETA)
+		}
+
+		fmt.Fprintln(b, line)
+	}
+}
+
+// goalTitleWidth is how much of a goal's title a status row shows.
+const goalTitleWidth = 48
+
+func goalsText(b *strings.Builder, r *report, goals []plan.Goal) {
+	if len(goals) == 0 {
+		return
+	}
+
+	fmt.Fprintf(b, "\nGoals\n")
+
+	for k := range goals {
+		g := &goals[k]
+		due := ""
+		if !g.DueEnd.IsZero() {
+			due = "due " + dueText(g.DueEnd)
+		}
+
+		eta := etaText(r.Generated, g.ETA)
+		if !g.Planned() {
+			eta = "no work tracked"
+		}
+
+		title := strings.Repeat("  ", g.Depth) + trunc(g.Issue.Title, goalTitleWidth-2*g.Depth)
+		row := fmt.Sprintf("  %s  %-*s  %s %2d/%-2d  %-14s  %s", g.Issue.ID, goalTitleWidth, title,
+			bar(g.DoneMin, g.TotalMin), g.Closed, g.Leaves, due, eta)
+
+		if g.Risk != plan.OnTrack && g.Risk != plan.Unplanned {
+			row += "  " + strings.ToUpper(string(g.Risk))
+		}
+
+		fmt.Fprintln(b, row)
+	}
+
+	fmt.Fprintln(b)
+}
+
+// humanText writes what waits on the user: issues parked on a human and open
+// questions, as one line each, or in full.
+func (*app) humanText(b *strings.Builder, r *report, full bool) {
+	var ids []string
+
+	for k := range r.Waiting {
+		if r.Waiting[k].WaitOn == store.WaitHuman {
+			ids = append(ids, r.Waiting[k].ID)
+		}
+	}
+
+	fmt.Fprintf(b, "Waiting on you: %d", len(ids))
+
+	if len(ids) > 0 {
+		fmt.Fprintf(b, " · %s", strings.Join(ids, ", "))
+	}
+
+	fmt.Fprintf(b, "\nQuestions: %d open", len(r.Questions))
+
+	if len(r.Questions) > 0 && !full {
+		qs := make([]string, 0, len(r.Questions))
+		for k := range r.Questions {
+			qs = append(qs, fmt.Sprintf("#%d %s", r.Questions[k].ID, r.Questions[k].IssueID))
+		}
+
+		fmt.Fprintf(b, " · %s (tk questions)", strings.Join(qs, ", "))
+	}
+
+	fmt.Fprintln(b)
+
+	if !full || len(r.Questions) == 0 {
+		return
+	}
+
+	fmt.Fprintf(b, "  answer with: tk answer <n> \"...\"\n")
+
+	for k := range r.Questions {
+		q := &r.Questions[k]
+		fmt.Fprintf(b, "  #%d %s %s  (asked %s ago)\n", q.ID, q.IssueID, q.Question, plan.Ago(r.Generated, q.AskedAt))
+	}
+}
+
+// etaWeek is how far ahead an ETA still reads well as a weekday and time.
+const etaWeek = 6 * 24 * time.Hour
+
+func etaText(now, eta time.Time) string {
+	if eta.Sub(now) < etaWeek {
+		return "ETA " + localTime(eta).Format("Mon 15:04")
+	}
+
+	return "ETA " + localTime(eta).Format("Mon Jan 2")
+}
+
+// dueText names the due day from the end of that day.
+func dueText(end time.Time) string { return end.Add(-time.Minute).Format("Mon Jan 2") }
+
 func (a *app) statusText(r *report, n int) string {
 	var b strings.Builder
 
-	f := r.Forecast
-	pf := func(format string, args ...any) { fmt.Fprintf(&b, format, args...) }
-
-	pf("%s  (%s)\n", r.Project, localTime(r.Generated).Format("2006-01-02 15:04"))
-	pf("%d open · %d in progress · %d waiting · %d ready · %d blocked · %d deferred · %d closed\n",
+	a.headerText(&b, r)
+	goalsText(&b, r, r.Goals)
+	a.humanText(&b, r, true)
+	fmt.Fprintf(&b, "%d open · %d in progress · %d waiting · %d ready · %d blocked · %d deferred · %d closed\n",
 		r.Counts["open"], r.Counts["in_progress"], r.Counts["waiting"], r.Counts["ready"], r.Counts["blocked"],
 		r.Counts["deferred"], r.Counts["closed"])
-	pf("%s\n", forecastText(f))
-
-	if len(r.Milestones) > 0 {
-		pf("\nMilestones\n")
-
-		for _, m := range r.Milestones {
-			pf("  %s  %s  %s %d/%d  left %s +%s wait  done in ~%s\n", m.Issue.ID, m.Issue.Title,
-				bar(m.DoneMin, m.TotalMin), m.Closed, m.Leaves, plan.FormatMinutes(int(m.ActiveMin)),
-				plan.FormatMinutes(int(m.WaitMin)), plan.FormatMinutes(int(m.FinishInMin)))
-		}
-	}
+	fmt.Fprintf(&b, "%s\n", forecastText(r.Forecast))
 
 	a.section(&b, "In progress", r.InProgress, n, func(i *store.Issue) string {
 		where := i.Branch
@@ -258,6 +412,9 @@ func (a *app) statusText(r *report, n int) string {
 	a.section(&b, "Released stale claims", r.releasedIssues(), n, func(i *store.Issue) string {
 		return r.Released[i.ID]
 	})
+	a.section(&b, "Closed: linked PRs merged", r.mergedIssues(), n, func(i *store.Issue) string {
+		return r.Merged[i.ID]
+	})
 	a.section(&b, "Waiting", r.Waiting, n, func(i *store.Issue) string {
 		return fmt.Sprintf("on %s for %s", i.WaitOn, plan.Ago(r.Generated, i.StateSince))
 	})
@@ -265,15 +422,6 @@ func (a *app) statusText(r *report, n int) string {
 	a.section(&b, "Blocked", r.Blocked, n, func(i *store.Issue) string {
 		return "by " + strings.Join(r.graph.OpenBlockers(i.ID), ", ")
 	})
-
-	if len(r.Questions) > 0 {
-		pf("\nOpen questions (answer with: tk answer <n> \"...\")\n")
-
-		for k := range r.Questions {
-			q := &r.Questions[k]
-			pf("  #%d %s %s  (asked %s ago)\n", q.ID, q.IssueID, q.Question, plan.Ago(r.Generated, q.AskedAt))
-		}
-	}
 
 	return b.String()
 }
@@ -315,13 +463,7 @@ func forecastText(f *plan.Forecast) string {
 		plan.FormatMinutes(int(math.Round(f.CriticalMin))), localTime(f.ETA).Format("Mon 15:04"),
 		plan.FormatMinutes(int(math.Round(f.ParallelMin))), bound)
 
-	c := f.Calibration
-	if c.ActiveN >= plan.MinSamples || c.WaitN >= plan.MinSamples {
-		s += fmt.Sprintf("\nCalibrated: active x%.2f (%d), wait x%.2f (%d)", c.ActiveFactor, c.ActiveN,
-			c.WaitFactor, c.WaitN)
-	} else {
-		s += fmt.Sprintf("\nUncalibrated: %d/%d closed estimates so far", c.ActiveN, plan.MinSamples)
-	}
+	s += "\n" + calibrationText(&f.Calibration)
 
 	if f.Unestimated > 0 {
 		s += fmt.Sprintf("\n%d of %d open leaves unestimated (counted at %s each)", f.Unestimated, f.Open,

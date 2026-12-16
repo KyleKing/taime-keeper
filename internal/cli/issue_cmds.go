@@ -19,6 +19,8 @@ const (
 	answerArgs  = 2 // question number, answer
 )
 
+const dueUsage = "the day it should be done by: YYYY-MM-DD or a weekday (fri is the next Friday, today included)"
+
 func cmdCreate(ctx context.Context, a *app, args []string) error {
 	fs := a.flags("create", `"title" [flags]`)
 	typ := fs.String("t", "goal", "type: milestone, goal, checkpoint, bug, chore")
@@ -30,6 +32,7 @@ func cmdCreate(ctx context.Context, a *app, args []string) error {
 	active := fs.String("active", "", "estimated active (agent/machine) time, e.g. 45m, 2h")
 	wait := fs.String("wait", "", "estimated wait time (review, CI, human), e.g. 4h")
 	basis := fs.String("basis", "", "why the estimate: which similar issues, faster or slower and why")
+	due := fs.String("due", "", dueUsage)
 	asJSON := fs.Bool("json", false, "print the issue as JSON")
 	quiet := fs.Bool("q", false, "print only the id")
 
@@ -66,6 +69,10 @@ func cmdCreate(ctx context.Context, a *app, args []string) error {
 
 	if in.EstWaitMin, err = optMinutes(*wait); err != nil {
 		return err
+	}
+
+	if in.Due, err = plan.ParseDue(*due, a.now()); err != nil {
+		return err //nolint:wrapcheck // already wrapped
 	}
 
 	if err := a.resolveRelations(ctx, &in, *parent, blockedBy); err != nil {
@@ -129,6 +136,7 @@ func cmdUpdate(ctx context.Context, a *app, args []string) error {
 	typ := fs.String("t", "", "type")
 	parent := fs.String("parent", "", "move under this parent")
 	assignee := fs.String("assignee", "", "assignee")
+	due := fs.String("due", "", dueUsage+", or none to clear")
 
 	pos, err := parse(fs, args)
 	if err != nil {
@@ -160,22 +168,8 @@ func cmdUpdate(ctx context.Context, a *app, args []string) error {
 	p.Notes, p.AppendNotes, p.Assignee = strFlag("notes", notes), strFlag("append-notes", appendNotes),
 		strFlag("assignee", assignee)
 
-	if set["p"] || set["priority"] {
-		n, err := parsePriority(*prio)
-		if err != nil {
-			return err
-		}
-
-		p.Priority = &n
-	}
-
-	if set["t"] {
-		t, err := store.ParseType(*typ)
-		if err != nil {
-			return err //nolint:wrapcheck // already wrapped
-		}
-
-		p.Type = &t
+	if err := a.parsedPatch(&p, set, *prio, *typ, *due); err != nil {
+		return err
 	}
 
 	if err := a.st.UpdateIssue(ctx, a.actor, id, p); err != nil {
@@ -194,6 +188,38 @@ func cmdUpdate(ctx context.Context, a *app, args []string) error {
 	}
 
 	return a.printIssueLine(ctx, "updated", id)
+}
+
+// parsedPatch sets the patch fields that need parsing, for the flags given.
+func (a *app) parsedPatch(p *store.Patch, set map[string]bool, prio, typ, due string) error {
+	if set["p"] || set["priority"] {
+		n, err := parsePriority(prio)
+		if err != nil {
+			return err
+		}
+
+		p.Priority = &n
+	}
+
+	if set["due"] {
+		d, err := plan.ParseDue(due, a.now())
+		if err != nil {
+			return err //nolint:wrapcheck // already wrapped
+		}
+
+		p.Due = &d
+	}
+
+	if set["t"] {
+		t, err := store.ParseType(typ)
+		if err != nil {
+			return err //nolint:wrapcheck // already wrapped
+		}
+
+		p.Type = &t
+	}
+
+	return nil
 }
 
 func (a *app) printIssueLine(ctx context.Context, verb, id string) error {
