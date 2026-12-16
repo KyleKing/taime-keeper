@@ -1,3 +1,9 @@
+## v0.2.0 (2026-12-16)
+
+### Feat
+
+- **status**: lead with goals and due-date risk, calibrate per wait kind, close merged PRs
+
 ## v0.1.3 (2026-12-16)
 
 ### Fix
