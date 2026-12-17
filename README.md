@@ -34,9 +34,9 @@ returns to the overview.
 | Tab | Overview | Detail |
 | --- | --- | --- |
 | Inbox | what waits on you, by kind, and the oldest | the question, what it parks, and an inline answer box |
-| Goals | a Gantt of every goal: `█` actual, `▒` wait, `░` forecast, `┊` now, `▲` due | predicted against actual time per issue, and the critical path |
+| Goals | a Gantt of every goal, with its legend beneath | predicted against actual time per issue, and the critical path |
 | Work | counts by status and the estimate calibration | one issue with its history and similar closed work |
-| Sessions | a 24 hour activity strip | what a session holds and its recent events |
+| Sessions | an activity strip back to the earliest session of the last day | what a session holds and its recent events |
 | Log | events per hour by kind | one event |
 
 Keys: `j`/`k` select, `r` or `enter` answers a question, `+`/`_` zoom the

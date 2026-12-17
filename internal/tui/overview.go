@@ -62,5 +62,5 @@ func (m *Model) inboxOverview(w, h int) []string {
 func (m *Model) bar(filled, bw int, face lipgloss.Style) string {
 	filled = max(min(filled, bw), 0)
 
-	return face.Render(strings.Repeat("█", filled)) + m.st.skin.Muted.Render(strings.Repeat("░", max(bw-filled, 0)))
+	return face.Render(strings.Repeat("█", filled)) + m.st.skin.Hairline.Render(strings.Repeat("─", max(bw-filled, 0)))
 }

@@ -2,36 +2,36 @@ tk   Inbox  5    Goals  3    Work  22    Sessions  4    Log  226           acme/
 ─────────────────────────────━━━━━━━━━──────────────────────────────────────────────────────────────────────────────────
 ── In progress 3 ─────────────────────────────── │ ── Work 22 ──────────────────────────────────────────────────────────
  ▸ NaN in quaternion normalize at high roll      │                                                                      
-   rate                                          │ ▸ In progress  ████████░░░░░░░░░░░░░░░░  3                           
-   rk-pd2u   5a8e1c97    2h18m/45m  ·            │ ▒ Waiting      ██████████░░░░░░░░░░░░░░  4                           
- ▸ IMU drift compensation                        │ ○ Ready        ███████████████░░░░░░░░░  6                           
-   rk-wfdx   0b9f2a6d    3h20m/3h00m  ·          │ ✗ Blocked      ████████████░░░░░░░░░░░░  5                           
- ▸ Hardware-in-the-loop sim run at three launch  │ ◆ Deferred     ██████████░░░░░░░░░░░░░░  4                           
+   rate                                          │ ▸ In progress  ████████────────────────  3                           
+   rk-pd2u   5a8e1c97    2h18m/45m               │ ◷ Waiting      ██████████──────────────  4                           
+ ▸ IMU drift compensation                        │ ○ Ready        ███████████████─────────  6                           
+   rk-wfdx   0b9f2a6d    3h20m/3h00m             │ ✗ Blocked      ████████████────────────  5                           
+ ▸ Hardware-in-the-loop sim run at three launch  │ ◆ Deferred     ██████████──────────────  4                           
    azimuths                                      │ ✓ Closed       ████████████████████████ 10                           
-   rk-uur8   7c1e4b52    28m/1h30m  ·            │                                                                      
+   rk-uur8   7c1e4b52    28m/1h30m               │                                                                      
 ── Waiting 4 ─────────────────────────────────── │ ── Calibration actual ÷ estimate ────────────────────────────────────
- ▒ Barometer offset calibration                  │ Active work                                                          
-   rk-tbnv   external    1d23h      ·            │   all          ███████████████░░░░░░░░░ ×1.3 n=10                    
- ▒ Abort sequencing state machine                │   bug          ░░░░░░░░░░░░░░░░░░░░░░░░ ·    n=2                     
-   rk-8zf9   review      3h40m      ·            │   checkpoint   ░░░░░░░░░░░░░░░░░░░░░░░░ ·    n=2                     
- ▒ Range safety review packet                    │   chore        ██████████░░░░░░░░░░░░░░ ×0.8 n=3                     
-   rk-lig6   human       2h35m      Thu 17       │   goal         █████████████████████░░░ ×1.7 n=3                     
- ▒ Hardware watchdog timer configuration         │ Waits                                                                
-   rk-0f31   ci          30m        ·            │   all          ████████████████░░░░░░░░ ×1.4 n=6                     
-── Ready 6 ───────────────────────────────────── │   ci           ░░░░░░░░░░░░░░░░░░░░░░░░ ·    n=2                     
- ○ Fuzz corpus for the frame parser              │   external     ░░░░░░░░░░░░░░░░░░░░░░░░ ·    n=1                     
-   rk-5bka   P1          est 1h00m  ·            │   review       █████████████████████░░░ ×1.8 n=3                     
+ ◷ Barometer offset calibration                  │ Active work                                                          
+   rk-tbnv   external    1d23h                   │   all          ███████████████───────── ×1.3 n=10                    
+ ◷ Abort sequencing state machine                │   bug          ──────────────────────── ·    n=2                     
+   rk-8zf9   review      3h40m                   │   checkpoint   ──────────────────────── ·    n=2                     
+ ◷ Range safety review packet                    │   chore        ██████████────────────── ×0.8 n=3                     
+   rk-lig6   human       2h35m      Thu 17       │   goal         █████████████████████─── ×1.7 n=3                     
+ ◷ Hardware watchdog timer configuration         │ Waits                                                                
+   rk-0f31   ci          30m                     │   all          ████████████████──────── ×1.4 n=6                     
+── Ready 6 ───────────────────────────────────── │   ci           ──────────────────────── ·    n=2                     
+ ○ Fuzz corpus for the frame parser              │   external     ──────────────────────── ·    n=1                     
+   rk-5bka   P1          est 1h00m               │   review       █████████████████████─── ×1.8 n=3                     
  ○ Countdown clock is off by one hour across     │                                                                      
    the DST change                                │                                                                      
    rk-lkji   P1          est 40m    Sun 20       │                                                                      
  ○ Operator login and roles                      │                                                                      
-   rk-7zi8   P2          est 3h20m  ·            │                                                                      
+   rk-7zi8   P2          est 3h20m               │                                                                      
  ○ Per-channel error counters                    │                                                                      
-   rk-a2kb   P2          est 45m    ·            │                                                                      
+   rk-a2kb   P2          est 45m                 │                                                                      
  ○ Draft the pre-launch checklist                │                                                                      
-   rk-lpth   P2          est 1h30m  ·            │                                                                      
+   rk-lpth   P2          est 1h30m               │                                                                      
  ○ Enable clippy pedantic on the flight crate    │                                                                      
-   rk-7k6z   P3          est 25m    ·            │                                                                      
+   rk-7k6z   P3          est 25m                 │                                                                      
 ── Blocked 5 ─────────────────────────────────── │                                                                      
  ✗ Redundant flight computer failover            │                                                                      
    rk-o4wv  by rk-8zf9, rk-wfdx                  │                                                                      

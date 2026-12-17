@@ -22,9 +22,9 @@ const (
 )
 
 // Kind glyphs: a question, a wait on the human, a fired follow-up, and a goal at risk.
-var kindGlyphs = [kindCount]string{"?", "▒", "↻", "!"}
+var kindGlyphs = [kindCount]string{"?", "◷", "↻", "!"}
 
-var kindNames = [kindCount]string{"questions", "wait on you", "follow-ups", "at risk"}
+var kindNames = [kindCount]string{"questions", "wait on you", "follow-ups", "off track"}
 
 // item is one row of the inbox: something that needs the human.
 type item struct {
@@ -166,6 +166,10 @@ func metaLine(widths []int, cells ...string) string {
 	for k, c := range cells {
 		if k > 0 {
 			b.WriteString("  ")
+		}
+
+		if c == missing {
+			c = ""
 		}
 
 		fmt.Fprintf(&b, "%-*s", widths[k], c)

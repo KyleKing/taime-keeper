@@ -5,10 +5,10 @@ tk   Inbox  5    Goals  3    Work  22    Sessions  4    Log  226           acme/
  ▲   Flight software                             │  >  Launch readiness  ◂  ██    █▒▒██░░·░             ▲               
      rk-m9u0   4/13   Tue 15  ETA Wed 16:05      │  >!   Flight software ◂  ██    █▒▒██░·▲░                             
    Ground control                                │     Ground control    ◂      █     █░                             ▲  
-   rk-kpk5   3/10   Wed 30  ETA Tue 00:13        │ 3 goals · 0 late · 1 at risk · 20 open · ETA Wed 16 16:05            
+   rk-kpk5   3/10   Wed 30  ETA Tue 00:13        │ 3 goals · 1 at risk · 20 open · ETA Wed 16 16:05                     
                                                  │                                                                      
-                                                 │                                                                      
-                                                 │                                                                      
+                                                 │ █ critical path  █ active  ▒ waiting  ░ forecast  ▀ estimate  ▲ due  
+                                                 │ ┊ now                                                                
                                                  │                                                                      
                                                  │                                                                      
                                                  │                                                                      

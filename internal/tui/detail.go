@@ -5,6 +5,7 @@ import (
 	"strings"
 
 	"charm.land/lipgloss/v2"
+	"github.com/charmbracelet/x/ansi"
 	"github.com/kyleking/aragonite/tui/card"
 	"github.com/kyleking/aragonite/tui/glyph"
 	"github.com/kyleking/aragonite/tui/palette"
@@ -64,7 +65,7 @@ func (m *Model) kindFace(it *item) lipgloss.Style {
 	return face
 }
 
-// factLines draws label/value pairs with values wrapped under the value column.
+// factLines draws label/value pairs with values wrapped under the value column, leaving out facts with no value.
 func (m *Model) factLines(facts []fact, w int) []string {
 	sk := &m.st.skin
 	vw := max(w-factLabelWidth-1, 1)
@@ -72,9 +73,8 @@ func (m *Model) factLines(facts []fact, w int) []string {
 	out := make([]string, 0, len(facts))
 
 	for _, f := range facts {
-		face := sk.Body
-		if f.value == missing {
-			face = sk.Muted
+		if f.value == missing || f.value == "" {
+			continue
 		}
 
 		for k, line := range palette.Wrap(glyph.Settle(f.value), vw) {
@@ -83,7 +83,7 @@ func (m *Model) factLines(facts []fact, w int) []string {
 				label = fmt.Sprintf("%-*s", factLabelWidth, f.label)
 			}
 
-			out = append(out, sk.Muted.Render(label)+" "+face.Render(line))
+			out = append(out, sk.Muted.Render(label)+" "+sk.Body.Render(line))
 		}
 	}
 
@@ -142,6 +142,48 @@ func (m *Model) renderChart(c gantt.Chart, w, h int, v chartView) []string {
 	return out
 }
 
+// keyed draws a goal chart in h lines, with the legend beneath it only where no chart row gives way to it.
+func (m *Model) keyed(c gantt.Chart, w, h int, v chartView) []string {
+	out := m.renderChart(c, w, h, v)
+
+	if legend := m.legend(w); len(out) > 0 && len(out)+1+len(legend) <= h {
+		out = append(append(out, ""), legend...)
+	}
+
+	return out
+}
+
+const legendGap = "  "
+
+// legend wraps the chart's key to w cells.
+func (m *Model) legend(w int) []string {
+	var out []string
+
+	line, used := "", 0
+
+	for _, entry := range gantt.Legend() {
+		var b strings.Builder
+		for _, run := range entry {
+			b.WriteString(m.st.ganttFace(run).Render(run.Text))
+		}
+
+		cell := b.String()
+		cw := ansi.StringWidth(cell)
+
+		if used > 0 && used+len(legendGap)+cw > w {
+			out, line, used = append(out, line), "", 0
+		}
+
+		if used > 0 {
+			line, used = line+legendGap, used+len(legendGap)
+		}
+
+		line, used = line+cell, used+cw
+	}
+
+	return append(out, ansi.Truncate(line, w, ""))
+}
+
 func (m *Model) ganttInput() gantt.Input {
 	r := m.snap.Report
 
@@ -174,7 +216,7 @@ func (m *Model) inboxDetail(it *item, w, h int) []string {
 		body = m.bodyLines(it.q.Question, inner, limit)
 		facts = m.questionFacts(it)
 	case kindWaiting:
-		title, note = cardTitle("▒", "waits on you"), ago(now, it.at)
+		title, note = cardTitle("◷", "waits on you"), ago(now, it.at)
 		body = m.issueBody(it.issue, inner, limit)
 		facts = m.waitingFacts(it)
 	case kindFollowup:
@@ -288,5 +330,5 @@ func (m *Model) goalDetail(g *plan.Goal, w, h int) []string {
 
 	chart := gantt.Selected(m.ganttInput(), g.Issue.ID)
 
-	return append(out, m.renderChart(chart, w, h-len(out), m.viewOf(g.Issue.ID))...)
+	return append(out, m.keyed(chart, w, h-len(out), m.viewOf(g.Issue.ID))...)
 }

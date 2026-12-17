@@ -137,7 +137,7 @@ func DetailIDs(r *report.Report) []string {
 	return out
 }
 
-var workMarks = [secCount]string{"▸", "▒", "○", "✗", "◆", "✓"}
+var workMarks = [secCount]string{"▸", "◷", "○", "✗", "◆", "✓"}
 
 // Column widths of a Work row's meta line.
 var workCols = []int{8, 10, 9, 6}

@@ -1,14 +1,14 @@
-tk   Inbox  4    Goals  4    Work  7    Sessions  2    Log  59             acme/rocket  1 live  ETA Wed 12:50  4 at risk
+tk   Inbox  4    Goals  4    Work  7    Sessions  2    Log  59     acme/rocket  1 live  ETA Wed 12:50  2 late  1 at risk
 ─────────────────━━━━━━━━━──────────────────────────────────────────────────────────────────────────────────────────────
- ! Beta cutoff                                   │     2h46m/cell                  Mon 14   Tue 15  Wed 16   Thu 17     
-   rk-698d   0/4    Sun 13  ETA Mon 20:00        │ ────────────────────────────────┬───┊────┬───────┬────────┬──────────
- ▲ Docs freeze                                   │   ! Beta cutoff                 ▲ ███░░░                             
-   rk-hys0   0/3    Tue 15  ETA Wed 12:50        │  >! Docs freeze             █▒▒▒▒▒▒▒▒░░░·········▲····░              
- · Pilot customer onboarding                     │     Pilot customer onboard…         ┊                              ▲ 
-   rk-1sob   ·      Thu 17  ·                    │ 3 goals · 1 late · 1 at risk · 7 open · ETA Wed 16 12:50             
+ ! Beta cutoff                                   │     2h54m/cell                    Mon 14  Tue 15  Wed 16  Thu 17     
+   rk-698d   0/4    Sun 13  ETA Mon 20:00        │ ──────────────────────────────────┬───┊───┬───────┬───────┬──────────
+ ▲ Docs freeze                                   │   ! Beta cutoff                   ▲████░░░                           
+   rk-hys0   0/3    Tue 15  ETA Wed 12:50        │  >! Docs freeze               █▒▒▒▒▒▒▒▒░░░········▲···░░             
+ · Pilot customer onboarding                     │     Pilot customer onboarding         ┊                            ▲ 
+   rk-1sob          Thu 17                       │ 3 goals · 1 late · 1 at risk · 7 open · ETA Wed 16 12:50             
  ! Payload bay vibration test plan               │                                                                      
-   rk-izq2   ·      Fri 11  ETA Mon 17:00        │                                                                      
-                                                 │                                                                      
+   rk-izq2          Fri 11  ETA Mon 17:00        │ █ critical path  █ active  ▒ waiting  ░ forecast  ▀ estimate  ▲ due  
+                                                 │ ┊ now                                                                
                                                  │                                                                      
                                                  │                                                                      
                                                  │                                                                      

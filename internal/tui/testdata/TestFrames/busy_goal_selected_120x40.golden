@@ -8,33 +8,33 @@ tk   Inbox  5    Goals  3    Work  22    Sessions  4    Log  226           acme/
    rk-kpk5   3/10   Wed 30  ETA Tue 00:13        │ Critical  on the critical path                                       
                                                  │ Held by   5a8e1c97 fix/quat-nan rk-pd2u, 0b9f2a6d fix/imu-drift      
                                                  │           rk-wfdx, 7c1e4b52 feat/ascent-guidance rk-uur8             
-                                                 │ Handoff   ·                                                          
                                                  │                                                                      
-                                                 │     1h42m/cell                        Mon 14        Tue 15           
-                                                 │ ──────────────────────────────────────┬──────┊──────┬────────────────
-                                                 │ ▌>  Launch readiness        ◂▒▒▒▒▒▒▒▒▒▒▒▒▒████░░░░░░░░░░░░░░░·······▸
-                                                 │  >!   Flight software       ◂▒▒▒▒▒▒▒▒▒▒▒▒▒████░░░░░░░··············▲▸
-                                                 │         Ascent guidance lo… ◂                █░░                     
-                                                 │   ✓       Tune the PID gai…                  ┊                       
-                                                 │           Hardware-in-the-…                  █░                      
-                                                 │           Add control-surf…                  ┊░░                     
-                                                 │   ✓     UART driver for th…                  ┊                       
-                                                 │   ✓     Ring-buffer flight…                  ┊                       
-                                                 │         IMU drift compensa…                ███░                      
-                                                 │         Abort sequencing s…               ██▒▒░                      
-                                                 │         Redundant flight c…                  ┊░░░░░░░                
-                                                 │   ✓     Deadlock between t…                  ┊                       
-                                                 │  >      Barometer offset c… ◂▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒······················▸
-                                                 │         Hardware watchdog …                  █░                      
-                                                 │         Enable clippy peda…                  ░░                      
-                                                 │         NaN in quaternion …                 █▄                       
-                                                 │       Range safety review …                 █▒░░                    ▸
-                                                 │       Environmental test c…                  ┊      ░░░░░░░░░···     
-                                                 │       Fairing separation t…                  ░░░                     
-                                                 │       Draft the pre-launch…                █▀░░                      
+                                                 │     1h09m/cell                       12:00      Mon 14    12:00      
+                                                 │ ─────────────────────────────────────┬──────────┬─────────┊──────────
+                                                 │ ▌>  Launch readiness            ◂▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒██████░░░░░░░░░▸
+                                                 │  >!   Flight software           ◂▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒██████░░░░░░░░░▸
+                                                 │         Ascent guidance loop    ◂                         █░░░       
+                                                 │   ✓       Tune the PID gain ta…                           ┊          
+                                                 │           Hardware-in-the-loop…                           █░         
+                                                 │           Add control-surface …                           ┊░░░       
+                                                 │   ✓     UART driver for the GN…                           ┊          
+                                                 │   ✓     Ring-buffer flight log…                           ┊          
+                                                 │         IMU drift compensation                         ███▄░░        
+                                                 │         Abort sequencing state…                      ███▒▒▒░         
+                                                 │         Redundant flight compu…                           ┊ ░░░░░░░░ 
+                                                 │   ✓     Deadlock between the l…                           ┊          
+                                                 │  >      Barometer offset calib… ◂▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒·········▸
+                                                 │         Hardware watchdog time…                          ██░         
+                                                 │         Enable clippy pedantic…                           ░          
+                                                 │         NaN in quaternion norm…                         ██▄          
+                                                 │       Range safety review pack…                        ██▒▒░░       ▸
+                                                 │       Environmental test campa…                           ┊        ░▸
+                                                 │       Fairing separation timin…                           ░░░░       
+                                                 │       Draft the pre-launch che…                        █▀ ░░         
                                                  │ Launch readiness · 4/17 done · ETA Wed 16 16:05                      
                                                  │                                                                      
-                                                 │                                                                      
+                                                 │ █ critical path  █ active  ▒ waiting  ░ forecast  ▀ estimate  ▲ due  
+                                                 │ ┊ now                                                                
                                                  │                                                                      
                                                  │                                                                      
 ? keys   j/k select   esc overview   +/_ zoom   h/l scroll   tab next tab   : command   ctrl+l reload   q quit          

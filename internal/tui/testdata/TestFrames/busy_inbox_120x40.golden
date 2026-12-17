@@ -2,20 +2,20 @@ tk   Inbox  5    Goals  3    Work  22    Sessions  4    Log  226           acme/
 ─────━━━━━━━━━──────────────────────────────────────────────────────────────────────────────────────────────────────────
  ? Is the launch window fixed to the range slot  │ ── Needs you 5 ──────────────────────────────────────────────────────
    on the 14th, or can we slip a week? It chan…  │                                                                      
-   ·         asked       40m   ·                 │ ? questions    ████████████████████████  3                           
- ? Do we standardize on NED or ENU for the       │ ▒ wait on you  ░░░░░░░░░░░░░░░░░░░░░░░░  0                           
-   body-frame axes? The drift fix differs by a…  │ ↻ follow-ups   ████████░░░░░░░░░░░░░░░░  1                           
-   rk-wfdx   asked       1h    ·                 │ ! at risk      ████████░░░░░░░░░░░░░░░░  1                           
+             asked       40m                     │ ? questions    ████████████████████████  3                           
+ ? Do we standardize on NED or ENU for the       │ ◷ wait on you  ────────────────────────  0                           
+   body-frame axes? The drift fix differs by a…  │ ↻ follow-ups   ████████────────────────  1                           
+   rk-wfdx   asked       1h                      │ ! off track    ████████────────────────  1                           
  ? The packet needs a flight termination         │                                                                      
    analysis. Do we reuse the vendor's FTS stud…  │ Oldest                                                               
    rk-lig6   parked      2h    Thu 17            │ ↻ Rotate the ground station API token before the demo · 3h           
  ↻ Rotate the ground station API token before    │                                                                      
    the demo                                      │     12h36m/cell                   Dec 14       Dec 21        Dec 28  
-   rk-paoo   fired       3h    ·                 │ ───────────────────────────────────┊───────────┬─────────────┬───────
+   rk-paoo   fired       3h                      │ ───────────────────────────────────┊───────────┬─────────────┬───────
  ! Flight software                               │  >  Launch readiness  ◂  ██    █▒▒██░░·░             ▲               
-   rk-m9u0   at risk     ·     Tue 15            │  >!   Flight software ◂  ██    █▒▒██░·▲░                             
+   rk-m9u0   at risk           Tue 15            │  >!   Flight software ◂  ██    █▒▒██░·▲░                             
                                                  │     Ground control    ◂      █     █░                             ▲  
-                                                 │ 3 goals · 0 late · 1 at risk · 20 open · ETA Wed 16 16:05            
+                                                 │ 3 goals · 1 at risk · 20 open · ETA Wed 16 16:05                     
                                                  │                                                                      
                                                  │                                                                      
                                                  │                                                                      

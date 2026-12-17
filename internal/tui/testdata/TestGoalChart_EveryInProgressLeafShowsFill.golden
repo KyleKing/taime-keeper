@@ -1,23 +1,23 @@
-    1h09m/cell                             12:00      Mon 14    12:00     Tue 15     12:00          
-───────────────────────────────────────────┬──────────┬─────────┊─────────┬──────────┬──────────────
-▌>  Launch readiness                  ◂▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒██████░░░░░░░░░░░░░░░░░░░░░·············▸
- >!   Flight software                 ◂▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒██████░░░░░░░░░·····················▲···▸
-        Ascent guidance loop          ◂                         █░░░                                
-  ✓       Tune the PID gain table fo…                           ┊                                   
-          Hardware-in-the-loop sim r…                           █░                                  
-          Add control-surface rate l…                           ┊░░░                                
-  ✓     UART driver for the GNSS mod…                           ┊                                   
-  ✓     Ring-buffer flight logger                               ┊                                   
-        IMU drift compensation                               ███▄░░                                 
-        Abort sequencing state machi…                      ███▒▒▒░                                  
-        Redundant flight computer fa…                           ┊ ░░░░░░░░                          
-  ✓     Deadlock between the logger …                           ┊                                   
- >      Barometer offset calibration  ◂▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒··································▸
-        Hardware watchdog timer conf…                          ██░                                  
-        Enable clippy pedantic on th…                           ░                                   
-        NaN in quaternion normalize …                         ██▄                                   
-      Range safety review packet                             ██▒▒░░                                ▸
-      Environmental test campaign                               ┊        ░░░░░░░░░░░░░·····         
-      Fairing separation timing marg…                           ░░░░                                
-      Draft the pre-launch checklist                         █▀ ░░                                  
+    1h16m/cell                                    12:00    Mon 14   12:00     Tue 15   12:00        
+──────────────────────────────────────────────────┬────────┬────────┊─────────┬────────┬────────────
+▌>  Launch readiness                         ◂▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒█████░░░░░░░░░░░░░░░░░░░░··········▸
+ >!   Flight software                        ◂▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒█████░░░░░░░░░···················▲·▸
+        Ascent guidance loop                 ◂                      █░░░                            
+  ✓       Tune the PID gain table for stage…                        ┊                               
+          Hardware-in-the-loop sim run at t…                        █░░                             
+          Add control-surface rate limits                           ┊ ░░                            
+  ✓     UART driver for the GNSS module                             ┊                               
+  ✓     Ring-buffer flight logger                                   ┊                               
+        IMU drift compensation                                    ███░░                             
+        Abort sequencing state machine                          ███▒▒░                              
+        Redundant flight computer failover                          ┊ ░░░░░░░░                      
+  ✓     Deadlock between the logger and the…                        ┊                               
+ >      Barometer offset calibration         ◂▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒······························▸
+        Hardware watchdog timer configurati…                       ██░                              
+        Enable clippy pedantic on the fligh…                        ░░                              
+        NaN in quaternion normalize at high…                       █▄                               
+      Range safety review packet                                  █▒▒░░                            ▸
+      Environmental test campaign                                   ┊        ░░░░░░░░░░░░····       
+      Fairing separation timing margins                             ░░░░                            
+      Draft the pre-launch checklist                              █▀░░                              
 Launch readiness · 4/17 done · ETA Wed 16 16:05                                                     

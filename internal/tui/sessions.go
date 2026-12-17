@@ -180,7 +180,7 @@ func (m *Model) sessionsPane(w, h int) []string {
 
 // sessionsOverview is the pane with nothing selected: one lane per session across the window.
 func (m *Model) sessionsOverview(w, h int) []string {
-	c := gantt.Chart{Window: SessionWindow}
+	c := gantt.Chart{Window: m.sessionSpan()}
 	counts := m.sessionCounts()
 
 	for k := range m.sessions {
@@ -191,6 +191,20 @@ func (m *Model) sessionsOverview(w, h int) []string {
 
 	return m.renderChart(c, w, h, chartView{})
 }
+
+// sessionSpan is how far back the earliest listed session started, so its lanes fill the chart, within SessionWindow.
+func (m *Model) sessionSpan() time.Duration {
+	now := m.snap.Report.Generated
+	span := sessionSpanFloor
+
+	for k := range m.sessions {
+		span = max(span, now.Sub(m.sessions[k].s.StartedAt))
+	}
+
+	return min(span+span/windowMargin, SessionWindow)
+}
+
+const sessionSpanFloor = time.Hour
 
 // lane draws a session's events across the window: work as bars, pauses of idleGap or more as the wait fill.
 func (m *Model) lane(n *sessionNode, selected bool) gantt.Row {

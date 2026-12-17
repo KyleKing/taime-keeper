@@ -52,7 +52,9 @@ func (st *styles) ganttFace(r gantt.Run) lipgloss.Style {
 
 	switch r.Class {
 	case gantt.ClassActive, gantt.ClassCritical, gantt.ClassPlain, gantt.ClassLabel:
-	case gantt.ClassWait, gantt.ClassSummary:
+	case gantt.ClassWait:
+		face = s.Edge
+	case gantt.ClassSummary:
 		face = s.Subtitle
 	case gantt.ClassAtRisk, gantt.ClassDue:
 		face = s.Warning

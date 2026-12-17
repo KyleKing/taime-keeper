@@ -2,23 +2,23 @@ tk   Inbox  5    Goals  3    Work  22    Sessions  4    Log  226
 ─────────────────────────────━━━━━━━━━──────────────────────────────────────────
 ── In progress 3 ───────────────────────────────────────────────────────────────
  ▸ NaN in quaternion normalize at high roll rate                                
-   rk-pd2u   5a8e1c97    2h18m/45m  ·                                           
+   rk-pd2u   5a8e1c97    2h18m/45m                                              
  ▸ IMU drift compensation                                                       
-   rk-wfdx   0b9f2a6d    3h20m/3h00m  ·                                         
+   rk-wfdx   0b9f2a6d    3h20m/3h00m                                            
  ▸ Hardware-in-the-loop sim run at three launch azimuths                        
-   rk-uur8   7c1e4b52    28m/1h30m  ·                                           
+   rk-uur8   7c1e4b52    28m/1h30m                                              
 ── Waiting 4 ───────────────────────────────────────────────────────────────────
- ▒ Barometer offset calibration                                                 
-   rk-tbnv   external    1d23h      ·                                           
- ▒ Abort sequencing state machine                                               
-   rk-8zf9   review      3h40m      ·                                           
- ▒ Range safety review packet                                                   
+ ◷ Barometer offset calibration                                                 
+   rk-tbnv   external    1d23h                                                  
+ ◷ Abort sequencing state machine                                               
+   rk-8zf9   review      3h40m                                                  
+ ◷ Range safety review packet                                                   
    rk-lig6   human       2h35m      Thu 17                                      
- ▒ Hardware watchdog timer configuration                                        
-   rk-0f31   ci          30m        ·                                           
+ ◷ Hardware watchdog timer configuration                                        
+   rk-0f31   ci          30m                                                    
 ── Ready 6 ─────────────────────────────────────────────────────────────────────
  ○ Fuzz corpus for the frame parser                                             
-   rk-5bka   P1          est 1h00m  ·                                           
+   rk-5bka   P1          est 1h00m                                              
  ○ Countdown clock is off by one hour across the DST change                     
    rk-lkji   P1          est 40m    Sun 20                                      
 ? keys   j/k select   ⏎ detail   tab next tab   : command   q quit              

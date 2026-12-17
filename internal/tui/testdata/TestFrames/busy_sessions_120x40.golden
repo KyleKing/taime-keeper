@@ -1,11 +1,11 @@
 tk   Inbox  5    Goals  3    Work  22    Sessions  4    Log  226           acme/rocket  3 live  ETA Wed 16:05  1 at risk
 ─────────────────────────────────────────━━━━━━━━━━━━───────────────────────────────────────────────────────────────────
-── Live 3 ────────────────────────────────────── │     37m/cell                12:00    18:00     Mon 14    06:00       
- ● feat/ascent-guidance · rocket-guidance        │ ────────────────────────────┬────────┬─────────┬─────────┬─────────┊─
-   7c1e4b52  seen 1m    holds rk-uur8            │     7c1e4b52 feat/ascent-g…                                   █▒▒███ 
- ● fix/imu-drift · rocket-imu                    │     0b9f2a6d fix/imu-drift                                   █▒███▒█ 
-   0b9f2a6d  seen 4m    holds rk-wfdx            │     5a8e1c97 fix/quat-nan                                     ██▒██┊ 
- ● fix/quat-nan · rocket-fix-nan                 │   ✓ c92f7e08 docs/prelaunch                              █▒▒▒███   ┊ 
+── Live 3 ────────────────────────────────────── │     41m/cell                    12:00   18:00    Mon 14   06:00      
+ ● feat/ascent-guidance · rocket-guidance        │ ────────────────────────────────┬───────┬────────┬────────┬────────┊─
+   7c1e4b52  seen 1m    holds rk-uur8            │     7c1e4b52 feat/ascent-guida…                                █▒███ 
+ ● fix/imu-drift · rocket-imu                    │     0b9f2a6d fix/imu-drift                                    █▒██▒█ 
+   0b9f2a6d  seen 4m    holds rk-wfdx            │     5a8e1c97 fix/quat-nan                                      ██▒██ 
+ ● fix/quat-nan · rocket-fix-nan                 │   ✓ c92f7e08 docs/prelaunch                               █▒▒▒███  ┊ 
    5a8e1c97  seen 14m   holds rk-pd2u            │ 4 sessions · 3 live · █ events ▒ idle ┊ now                          
 ── Ended 1 ───────────────────────────────────── │                                                                      
  · docs/prelaunch · rocket-docs                  │                                                                      

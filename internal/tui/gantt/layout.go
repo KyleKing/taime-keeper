@@ -82,7 +82,7 @@ type Options struct {
 	To         time.Time     // right edge of the time window
 	Summary    string        // a last line, cut to the width
 	Width      int           // display cells per line
-	LabelWidth int           // cells for labels; 0 fits the longest label, at most a third of Width
+	LabelWidth int           // cells for labels; 0 fits the longest label, at most two fifths of Width
 	Lookback   time.Duration // furthest the automatic window reaches back; 0 is 7 days, or 1 day when Focus is set
 	Focus      bool          // fit the window to the open leaves' work instead of every row
 }
@@ -130,7 +130,7 @@ func widths(rows []Row, o Options) (int, int) {
 			labelW = max(labelW, rows[k].Depth*indentCells+TextWidth(rows[k].Label))
 		}
 
-		labelW = min(labelW, width/3) //nolint:mnd // labels take at most a third
+		labelW = min(labelW, width*2/5) //nolint:mnd // labels take at most two fifths
 	}
 
 	labelW = max(min(labelW, width-markerCells-2-minBar), 0)
@@ -485,4 +485,27 @@ func abs(n int) int {
 	}
 
 	return n
+}
+
+// Legend names each mark the chart draws, one entry of runs per mark, styled like the chart's own.
+func Legend() [][]Run {
+	keys := []struct {
+		name string
+		run  Run
+	}{
+		{"critical path", Run{Text: string(glyphActive), Class: ClassActive, Critical: true}},
+		{"active", Run{Text: string(glyphActive), Class: ClassActive}},
+		{"waiting", Run{Text: string(glyphWait), Class: ClassWait}},
+		{"forecast", Run{Text: string(glyphForecastActive), Class: ClassForecastActive}},
+		{"estimate", Run{Text: string(glyphEstimate), Class: ClassEstimate}},
+		{"due", Run{Text: string(glyphDue), Class: ClassDue}},
+		{"now", Run{Text: string(glyphNow), Class: ClassNow}},
+	}
+
+	out := make([][]Run, len(keys))
+	for k, key := range keys {
+		out[k] = []Run{key.run, {Text: " " + key.name, Class: ClassSummary}}
+	}
+
+	return out
 }

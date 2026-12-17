@@ -2,18 +2,18 @@ tk   Inbox  5    Goals  3    Work  22    Sessions  4  ╭─ keys · 22 of 22 �
 ─────━━━━━━━━━────────────────────────────────────────│ a key explains itself · / filters                              │
  ? Is the launch window fixed to the range slot  │ ── │ ── General ─────────────────────────────────────────────────── │
    on the 14th, or can we slip a week? It chan…  │    │ ▌ q          quit                                              │
-   ·         asked       40m   ·                 │ ? q│   ctrl+c     quit                                              │
- ? Do we standardize on NED or ENU for the       │ ▒ w│   ?          keys                                              │
+             asked       40m                     │ ? q│   ctrl+c     quit                                              │
+ ? Do we standardize on NED or ENU for the       │ ◷ w│   ?          keys                                              │
    body-frame axes? The drift fix differs by a…  │ ↻ f│   :          command                                           │
-   rk-wfdx   asked       1h    ·                 │ ! a│   esc        clear the selection and show the overview         │
+   rk-wfdx   asked       1h                      │ ! o│   esc        clear the selection and show the overview         │
  ? The packet needs a flight termination         │    │   ctrl+l     reload the plan and check GitHub                  │
    analysis. Do we reuse the vendor's FTS stud…  │ Old│              show the welcome card again                       │
    rk-lig6   parked      2h    Thu 17            │ ↻ R│ ── Find ────────────────────────────────────────────────────── │
  ↻ Rotate the ground station API token before    │    │   /          filter the log by words, kind:, or actor: · only… │
    the demo                                      │    │ ── Move ────────────────────────────────────────────────────── │
-   rk-paoo   fired       3h    ·                 │ ───│   k/up       select the row above                              │
+   rk-paoo   fired       3h                      │ ───│   k/up       select the row above                              │
  ! Flight software                               │  > │   j/down     select the row below                              │
-   rk-m9u0   at risk     ·     Tue 15            │  >!│   gg/home    first row                                         │
+   rk-m9u0   at risk           Tue 15            │  >!│   gg/home    first row                                         │
                                                  │    │   G/end      last row                                          │
                                                  │ 3 g│   tab        next tab                                          │
                                                  │    │   shift+tab  previous tab                                      │

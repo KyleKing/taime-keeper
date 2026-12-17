@@ -2,18 +2,18 @@ tk   Inbox  5    Goals  3    Work  22    Sessions  4    Log  226           acme/
 ─────━━━━━━━━━──────────────────────────────────────────────────────────────────────────────────────────────────────────
  ? Is the launch window fixed to the range slot  │ ╭─ ? question #4 ───────────────────────────────────────── 40m ago ─╮
    on the 14th, or can we slip a week? It chan…  │ │ Is the launch window fixed to the range slot on the 14th, or can  │
-   ·         asked       40m   ·                 │ │ we slip a week? It changes whether the failover work can wait.    │
+             asked       40m                     │ │ we slip a week? It changes whether the failover work can wait.    │
  ? Do we standardize on NED or ENU for the       │ ╰───────────────────────────────────────────────────────────────────╯
-   body-frame axes? The drift fix differs by a…  │ Parks     ·                                                          
-   rk-wfdx   asked       1h    ·                 │ Blocks    ·                                                          
- ? The packet needs a flight termination         │ Asked by  5a8e1c97 fix/quat-nan · 40m ago                            
+   body-frame axes? The drift fix differs by a…  │ Asked by  5a8e1c97 fix/quat-nan · 40m ago                            
+   rk-wfdx   asked       1h                      │                                                                      
+ ? The packet needs a flight termination         │                                                                      
    analysis. Do we reuse the vendor's FTS stud…  │                                                                      
    rk-lig6   parked      2h    Thu 17            │                                                                      
  ↻ Rotate the ground station API token before    │                                                                      
    the demo                                      │                                                                      
-   rk-paoo   fired       3h    ·                 │                                                                      
+   rk-paoo   fired       3h                      │                                                                      
  ! Flight software                               │                                                                      
-   rk-m9u0   at risk     ·     Tue 15            │                                                                      
+   rk-m9u0   at risk           Tue 15            │                                                                      
                                                  │                                                                      
                                                  │                                                                      
                                                  │                                                                      

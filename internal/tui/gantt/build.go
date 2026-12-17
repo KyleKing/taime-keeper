@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"slices"
 	"sort"
+	"strings"
 	"time"
 
 	"github.com/kyleking/taime-keeper/internal/plan"
@@ -73,8 +74,17 @@ func Overview(in Input) Chart {
 		}
 	}
 
-	c.Summary = fmt.Sprintf("%d goals · %d late · %d at risk · %d open · ETA %s", len(goals), late, atRisk,
-		in.Forecast.Open, in.stamp(in.Forecast.ETA))
+	parts := []string{fmt.Sprintf("%d goals", len(goals))}
+	if late > 0 {
+		parts = append(parts, fmt.Sprintf("%d late", late))
+	}
+
+	if atRisk > 0 {
+		parts = append(parts, fmt.Sprintf("%d at risk", atRisk))
+	}
+
+	parts = append(parts, fmt.Sprintf("%d open", in.Forecast.Open), "ETA "+in.stamp(in.Forecast.ETA))
+	c.Summary = strings.Join(parts, " · ")
 
 	return c
 }

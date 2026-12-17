@@ -12,6 +12,7 @@ import (
 	"github.com/kyleking/aragonite/tui/keyhint"
 	"github.com/kyleking/aragonite/tui/split"
 
+	"github.com/kyleking/taime-keeper/internal/plan"
 	"github.com/kyleking/taime-keeper/internal/report"
 	"github.com/kyleking/taime-keeper/internal/tui/gantt"
 )
@@ -22,14 +23,20 @@ const (
 )
 
 // listSpec places the reading pane beside the list from 100 columns, and beneath it once opened below that.
-var listSpec = split.Spec{
-	SideMin: sideMin, MainMax: listMax, MinWidth: minWidth, MinHeight: minHeight,
-	BelowPercent: belowPercent, Pad: rulePad,
+// The list grows with the terminal so wide screens keep each title on one line.
+func listSpec(width int) split.Spec {
+	return split.Spec{
+		SideMin: sideMin, MainMax: max(listMin, min(width*listShare/percent, listMax)), MinWidth: minWidth,
+		MinHeight: minHeight, BelowPercent: belowPercent, Pad: rulePad,
+	}
 }
 
 const (
 	sideMin      = 100
-	listMax      = 48
+	listMin      = 48
+	listMax      = 88
+	listShare    = 40
+	percent      = 100
 	belowPercent = 50
 	rulePad      = 1
 	ruleCells    = 1
@@ -47,14 +54,15 @@ type geometry struct {
 
 func (m *Model) geometry() geometry {
 	rows := frame.Rows(frame.Frame{Strip: true}, m.height)
-	p := listSpec.Place(m.width, rows, m.open)
-	g := geometry{place: p, rows: rows, mainW: listSpec.MainWidth(p, m.width), detailW: m.width}
+	spec := listSpec(m.width)
+	p := spec.Place(m.width, rows, m.open)
+	g := geometry{place: p, rows: rows, mainW: spec.MainWidth(p, m.width), detailW: m.width}
 
 	switch p {
 	case split.Side:
 		g.mainH, g.detailW = rows, m.width-g.mainW-ruleCells-ruleSides*rulePad
 	case split.Below:
-		g.mainH = rows - listSpec.DetailHeight(p, rows)
+		g.mainH = rows - spec.DetailHeight(p, rows)
 	case split.None:
 		g.mainH = rows
 	}
@@ -163,12 +171,27 @@ func (m *Model) facts() []frame.Fact {
 		out = append(out, frame.Fact{Text: "ETA " + etaLabel(r.Generated, r.Forecast.ETA, m.loc), Tone: frame.Accent})
 	}
 
-	tone := frame.Muted
-	if len(r.AtRisk) > 0 {
-		tone = frame.Warning
+	late, atRisk := 0, 0
+
+	for k := range r.AtRisk {
+		switch r.AtRisk[k].Risk {
+		case plan.Late:
+			late++
+		case plan.AtRisk:
+			atRisk++
+		case plan.Unplanned, plan.OnTrack:
+		}
 	}
 
-	return append(out, frame.Fact{Text: fmt.Sprintf("%d at risk", len(r.AtRisk)), Tone: tone})
+	if late > 0 {
+		out = append(out, frame.Fact{Text: fmt.Sprintf("%d late", late), Tone: frame.Error})
+	}
+
+	if atRisk > 0 {
+		out = append(out, frame.Fact{Text: fmt.Sprintf("%d at risk", atRisk), Tone: frame.Warning})
+	}
+
+	return out
 }
 
 // projectName is the last two segments of a project key: owner/repo.
@@ -204,7 +227,7 @@ func (m *Model) body(rows int) []string {
 	list := func(w, h int) []string { return m.list(sel, w, h) }
 	pane := func(w, h int) []string { return m.pane(g.place, w, h) }
 
-	return listSpec.Render(g.place, m.st.split(), m.width, rows, list, pane)
+	return listSpec(m.width).Render(g.place, m.st.split(), m.width, rows, list, pane)
 }
 
 // list draws the tab's rows, under the filter prompt on the Log tab.
@@ -289,7 +312,7 @@ func (m *Model) goalsPane(w, h int) []string {
 		return m.goalDetail(&g.goal, w, h)
 	}
 
-	return m.renderChart(gantt.Overview(m.ganttInput()), w, h, m.viewOf(""))
+	return m.keyed(gantt.Overview(m.ganttInput()), w, h, m.viewOf(""))
 }
 
 func (m *Model) inboxPane(w, h int) []string {

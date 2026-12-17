@@ -15,10 +15,10 @@ tk   Inbox  5    Goals  3    Work  22    Sessions  4    Log  226
 7c1e4b52 feat/ascent-guidance · rocket-guidance                                 
 Status    live, seen 1m ago                                                     
 Holds     rk-uur8 Hardware-in-the-loop sim run at three launch azimuths         
-Closed    ·                                                                     
+Calls     23 tool, 9 work                                                       
                                                                                 
-    31m/cell                   12:00      18:00       Mon 14      06:00         
-───────────────────────────────┬──────────┬───────────┬───────────┬───────────┊─
-▌   7c1e4b52 feat/ascent-guid…                                          █▒▒█▒██ 
+    35m/cell                         12:00     18:00     Mon 14    06:00        
+─────────────────────────────────────┬─────────┬─────────┬─────────┬──────────┊─
+▌   7c1e4b52 feat/ascent-guidance                                        █▒▒███ 
 7c1e4b52 · live, seen 1m ago                                                    
 ? keys   j/k select   esc overview   tab next tab   : command   q quit          
