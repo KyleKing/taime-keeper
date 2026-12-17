@@ -39,8 +39,8 @@ tk list --ready                  # take the next item instead of idling
 tk close <id> --reason "merged in #12; added tests"
 ```
 
-Discovered work: `tk create "..." --parent <goal> [--blocked-by <id>]`, then
-estimate it. Progress notes: `tk update <id> --comment "..."` or
+Discovered work: `tk create "..." --parent <goal> [--blocked-by <id>]
+[--active 20m --basis "..." --start]`: one call makes, estimates, and claims it. Progress notes: `tk update <id> --comment "..."` or
 `--append-notes "..."`. `tk update` takes any mix of flags in one call.
 
 ## Estimating
@@ -156,7 +156,7 @@ disable it for a session).
 
 | Command | Use |
 | --- | --- |
-| `tk create "title" [-t type] [--parent id] [--blocked-by id] [-p 0-4] [-l label] [--active 30m] [--wait 2h] [--basis "..."] [--due fri] [-q]` | New issue |
+| `tk create "title" [-t type] [--parent id] [--blocked-by id] [-p 0-4] [-l label] [--active 30m] [--wait 2h] [--basis "..."] [--due fri] [--start] [-q]` | New issue (`--start` claims it) |
 | `tk create "..." -t followup [--from id\|url] [--until X]` | Later |
 | `tk update <id> [--title] [-d] [--notes] [--append-notes] [-p] [-t] [--parent] [--due fri\|YYYY-MM-DD\|none]` | Edit fields |
 | `tk update <id> --active 45m --wait 2h --basis "..."` | Estimate (re-estimating keeps history) |

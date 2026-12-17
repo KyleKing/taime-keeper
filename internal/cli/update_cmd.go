@@ -241,9 +241,15 @@ func (*app) planEstimate(_ context.Context, u *updateFlags, up *updatePlan) erro
 }
 
 func (a *app) planTransition(ctx context.Context, u *updateFlags, up *updatePlan) error {
+	if u.status == "" && u.until != "" {
+		u.status = string(store.StatusDeferred)
+
+		a.warnf("--until given without --status: deferring this issue (--status deferred --until %s)", u.until)
+	}
+
 	if u.status == "" {
-		if u.until != "" || u.note != "" {
-			return fmt.Errorf("%w: --until, --note, and --reason need --status", ErrUsage)
+		if u.note != "" {
+			return fmt.Errorf("%w: --note needs --status, e.g. --status deferred --note %q", ErrUsage, u.note)
 		}
 
 		return nil

@@ -27,6 +27,7 @@ func cmdCreate(ctx context.Context, a *app, args []string) error {
 	due := fs.String("due", "", dueUsage)
 	asJSON := fs.Bool("json", false, "print the issue as JSON")
 	quiet := fs.Bool("q", false, "print only the id")
+	start := fs.Bool("start", false, "start it right away (tk start)")
 	from := fs.String("from", "", "followup only: the issue id or URL it came out of")
 	until := fs.String("until", "", "followup only: "+untilUsage)
 
@@ -85,11 +86,30 @@ func cmdCreate(ctx context.Context, a *app, args []string) error {
 		return err
 	}
 
-	if err := a.addDeps(ctx, issue.ID, deps); err != nil {
+	if issue, err = a.finishCreate(ctx, issue, deps, *start); err != nil {
 		return err
 	}
 
 	return a.printCreated(&issue, *asJSON, *quiet)
+}
+
+func (a *app) finishCreate(ctx context.Context, issue store.Issue, deps []depEdit, start bool) (store.Issue, error) {
+	if err := a.addDeps(ctx, issue.ID, deps); err != nil {
+		return issue, err
+	}
+
+	if !start {
+		return issue, nil
+	}
+
+	return a.st.SetStatus(ctx, a.actor, issue.ID, a.startTransition()) //nolint:wrapcheck // store errors carry context
+}
+
+func (a *app) startTransition() store.Transition {
+	return store.Transition{
+		Status: store.StatusInProgress, Assignee: a.actor,
+		Worktree: a.proj.Worktree, Branch: a.proj.Branch,
+	}
 }
 
 func (a *app) printCreated(issue *store.Issue, asJSON, quiet bool) error {
@@ -339,10 +359,7 @@ type flagSet struct{ *flag.FlagSet }
 func cmdStart(ctx context.Context, a *app, args []string) error {
 	return a.transition(ctx, "start", "<id>...", args, func(*flagSet) func() (store.Transition, error) {
 		return func() (store.Transition, error) {
-			return store.Transition{
-				Status: store.StatusInProgress, Assignee: a.actor,
-				Worktree: a.proj.Worktree, Branch: a.proj.Branch,
-			}, nil
+			return a.startTransition(), nil
 		}
 	})
 }

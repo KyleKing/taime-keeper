@@ -463,7 +463,8 @@ progress, ETA, and what is waiting. Rules:
   and session start close waiting issues whose linked PRs all merged.
 - Goals with a deadline get one: tk update <id> --due fri (or YYYY-MM-DD). Late and at-risk ones lead
   tk status; say so to the user and re-plan rather than letting the date slip silently.
-- File discovered work: tk create "..." --parent <goal> (--blocked-by <id> when ordered).
+- File discovered work: tk create "..." --parent <goal> (--blocked-by <id> when ordered). One call
+  makes, estimates, and claims it: tk create "..." --parent <goal> --active 20m --wait 1h --basis "..." --start -q
 - Something to do later, not now: tk create "..." -t followup --from <id> --until <day|PR|issue>; it
   returns to tk list --ready when that fires. Set an issue aside the same way:
   tk update <id> --status deferred --until ... --note "why".

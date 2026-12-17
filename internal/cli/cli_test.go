@@ -231,7 +231,7 @@ func TestEditing(t *testing.T) { //nolint:paralleltest // newHarness uses t.Sete
 		{"update", x, "--basis", "no numbers"},
 		{"update", x, "--status", "closed"},
 		{"update", x, "--status", "open", "--until", "fri"},
-		{"update", x, "--until", "fri"},
+		{"update", x, "--note", "why"},
 		{"update", x, "--link-kind", "pr"},
 		{"show", "missing"},
 		{"show", x, "--similar", "--history"},
@@ -264,6 +264,14 @@ func TestRemovedCommandsPointToTheirReplacement(t *testing.T) { //nolint:paralle
 	if err == nil || !strings.Contains(err.Error(), `use tk update tk-1 --comment "looks good"`) {
 		t.Errorf("comment hint not filled from arguments: %v", err)
 	}
+}
+
+func TestCreateStartsAndEstimatesInOneCall(t *testing.T) { //nolint:paralleltest // newHarness uses t.Setenv
+	h := newHarness(t)
+
+	id := strings.TrimSpace(h.ok("create", "Parser", "--active", "20m", "--basis", "small", "--start", "-q"))
+	out := h.ok("show", id)
+	h.contains(out, "in_progress", "20m")
 }
 
 func TestQuestionsAndHooks(t *testing.T) { //nolint:paralleltest // newHarness uses t.Setenv
@@ -702,6 +710,9 @@ func TestFollowupsAndDefer_ReopenWhenTheirTriggerFires(t *testing.T) { //nolint:
 		"until Mon Dec 21 09:00")
 	h.contains(h.ok("show", goal, "--json"), `"until": "at:`)
 	h.excludes(h.ok("update", goal, "--status", "open"), "until")
+
+	h.contains(h.ok("update", goal, "--comment", "later", "--until", "3d"), "deferring", "--status deferred --until 3d")
+	h.contains(h.ok("show", goal), "deferred")
 
 	for _, bad := range [][]string{
 		{"create", "x", "-t", "followup", "--until", "whenever"},
