@@ -70,7 +70,6 @@ func (a *app) releaseStaleClaims(ctx context.Context) (map[string]string, error)
 }
 
 func (a *app) staleClaims(ctx context.Context, held []store.Issue) map[string]string {
-	now := a.now()
 	byHolder := map[string]string{}
 	stale := map[string]string{}
 
@@ -82,7 +81,7 @@ func (a *app) staleClaims(ctx context.Context, held []store.Issue) map[string]st
 
 		why, seen := byHolder[i.Assignee]
 		if !seen {
-			why = a.holderIdle(ctx, i, now)
+			why = a.holderIdle(ctx, i)
 			byHolder[i.Assignee] = why
 		}
 
@@ -94,26 +93,8 @@ func (a *app) staleClaims(ctx context.Context, held []store.Issue) map[string]st
 	return stale
 }
 
-func (a *app) holderIdle(ctx context.Context, i *store.Issue, now time.Time) string {
-	last, _ := a.st.LastEventAt(ctx, i.Assignee) //nolint:errcheck // an unreadable log reads as no activity
-
-	if sess, err := a.st.GetSession(ctx, i.Assignee); err == nil {
-		if sess.EndedAt != nil {
-			return "session ended " + plan.Ago(now, *sess.EndedAt) + " ago"
-		}
-
-		last = latest(last, sess.LastSeen)
-	}
-
-	if last.IsZero() {
-		last = i.StateSince
-	}
-
-	if now.Sub(last) < liveWindow {
-		return ""
-	}
-
-	return "no activity for " + plan.Ago(now, last)
+func (a *app) holderIdle(ctx context.Context, i *store.Issue) string {
+	return a.actorIdle(ctx, i.Assignee, i.StateSince)
 }
 
 func latest(a, b time.Time) time.Time {
@@ -183,6 +164,8 @@ func (a *app) buildReport(ctx context.Context, slots int, released map[string]st
 	r.Followups, r.Deferred = g.FollowupsDue(), g.Deferred()
 	r.Counts["ready"], r.Counts["blocked"] = len(r.Ready), len(r.Blocked)
 
+	r.Checkouts = a.heldCheckouts(ctx)
+
 	r.Questions, err = a.st.Questions(ctx, store.QuestionFilter{Project: a.proj.Key, Open: true})
 
 	return r, err //nolint:wrapcheck // store errors carry context
@@ -244,6 +227,7 @@ func (a *app) summaryText(r *report.Report) string {
 	goalsText(&b, r, top)
 	a.humanText(&b, r)
 	a.sessionsText(&b, r)
+	a.checkoutsText(&b, r.Checkouts)
 	followupsText(&b, r)
 
 	f := r.Forecast

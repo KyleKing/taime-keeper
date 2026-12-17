@@ -578,10 +578,14 @@ func TestHooks_SessionKeepsItsProjectAfterCdIntoANestedRepository(t *testing.T) 
 
 func TestStatus_ReleasesClaimsHeldByFinishedWork(t *testing.T) { //nolint:paralleltest // newHarness uses t.Setenv
 	h, goal := coordinator(t)
+	coordDir, workerDir := h.dir, t.TempDir()
+
 	h.env["TK_ACTOR"] = "worker"
+	h.dir = workerDir
 	h.ok("start", goal)
 
 	h.env["TK_ACTOR"] = "coord"
+	h.dir = coordDir
 	out := h.ok("status")
 	h.contains(out, "1 in progress")
 
@@ -594,12 +598,14 @@ func TestStatus_ReleasesClaimsHeldByFinishedWork(t *testing.T) { //nolint:parall
 	h.contains(out, "Released stale claims", "no activity for 1h", "0 in progress")
 
 	h.env["TK_ACTOR"] = "worker"
+	h.dir = workerDir
 	h.ok("start", goal)
 	h.stdin = `{"session_id":"worker"}`
 	h.ok("hook", "session-start")
 	h.ok("hook", "session-end")
 
 	h.env["TK_ACTOR"] = "coord"
+	h.dir = coordDir
 	h.contains(h.ok("status", "--full"), "session ended")
 }
 
@@ -746,4 +752,83 @@ func TestHandoff_ShownToTheNextSessionThatStartsIt(t *testing.T) { //nolint:para
 	if _, err := h.run("handoff", goal, "--question", "only a question"); err == nil {
 		t.Error("handoff with no state or next step accepted")
 	}
+}
+
+func TestCheckouts_HoldsAndReservations(t *testing.T) { //nolint:paralleltest // newHarness uses t.Setenv
+	h := newHarness(t)
+	root := t.TempDir()
+
+	for _, lane := range []string{"lane-a", "lane-b", "lane-c"} {
+		dir := filepath.Join(root, lane)
+		if err := os.Mkdir(dir, 0o700); err != nil {
+			t.Fatal(err)
+		}
+
+		//nolint:gosec // G204: fixed git invocation in a temp dir
+		initCmd := exec.CommandContext(context.Background(), "git", "-C", dir, "init", "-q", "-b", "main")
+		if out, err := initCmd.CombinedOutput(); err != nil {
+			t.Fatalf("git init: %v %s", err, out)
+		}
+	}
+
+	if err := os.WriteFile(filepath.Join(root, "lane-b", "wip.txt"), []byte("x"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	goal := strings.TrimSpace(h.ok("create", "Goal", "--active", "1h", "-q"))
+	other := strings.TrimSpace(h.ok("create", "Other", "--active", "1h", "-q"))
+
+	h.dir = filepath.Join(root, "lane-c")
+	h.contains(h.ok("checkouts", "--reserve", "lane-c", "--for", "kyle", "--why", "manual work",
+		"--until", "2026-12-20"), "reserved")
+
+	h.env["TK_ACTOR"] = "agent-1"
+	if _, err := h.run("start", goal); !errors.Is(err, cli.ErrCheckoutTaken) {
+		t.Fatalf("start in a reserved checkout = %v, want ErrCheckoutTaken", err)
+	}
+
+	h.stdin = `{"session_id":"scout","source":"startup"}`
+	h.contains(h.ok("hook", "session-start"), "reserved for kyle (manual work) until 2026-12-20")
+	h.ok("hook", "session-end")
+
+	h.env["TK_ACTOR"] = "user:kyle"
+	h.ok("start", other)
+	h.ok("update", other, "--status", "open")
+
+	h.dir = filepath.Join(root, "lane-a")
+	h.env["TK_ACTOR"] = "agent-1"
+	h.ok("start", goal)
+
+	h.env["TK_ACTOR"] = "agent-2"
+	_, err := h.run("start", other)
+	if !errors.Is(err, cli.ErrCheckoutTaken) || !strings.Contains(err.Error(), "held by agent-1 for "+goal) {
+		t.Fatalf("second claim of lane-a = %v, want it held by agent-1", err)
+	}
+
+	h.ok("start", other, "--force")
+
+	out := h.ok("checkouts", "--root", root)
+	h.contains(out, "lane-a", "held", "agent-1 on "+goal, "agent-2 on "+other, "lane-b", "free", "[main dirty]",
+		"lane-c", "reserved", "kyle: manual work", "[main clean]")
+	h.contains(h.ok("status"), "Checkouts held or reserved: 2")
+
+	h.ok("close", goal)
+	h.ok("close", other)
+	h.advance(2 * time.Hour)
+
+	out = h.ok("checkouts", "--root", root)
+	if strings.Contains(out, "held") {
+		t.Errorf("closed items still hold lane-a:\n%s", out)
+	}
+
+	h.env["TK_ACTOR"] = "agent-3"
+	h.ok("checkouts", "--unreserve", "lane-c")
+
+	h.dir = filepath.Join(root, "lane-c")
+	h.ok("start", other)
+	h.advance(2 * time.Hour)
+	h.contains(h.ok("checkouts", "--root", root), "agent-3 on "+other, "STALE: no activity for 2h")
+
+	h.env["TK_ACTOR"] = "agent-4"
+	h.ok("start", goal)
 }

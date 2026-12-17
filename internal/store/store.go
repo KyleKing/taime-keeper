@@ -114,7 +114,7 @@ func (s *Store) Close() error {
 // Now answers the store's clock, truncated to the second it persists.
 func (s *Store) Now() time.Time { return s.now().UTC().Truncate(time.Second) }
 
-const schemaVersion = 3
+const schemaVersion = 4
 
 const schema = `
 CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);
@@ -232,6 +232,14 @@ CREATE TABLE IF NOT EXISTS sessions (
   tool_calls      INTEGER NOT NULL DEFAULT 0,
   work_calls      INTEGER NOT NULL DEFAULT 0,
   ended_at        TEXT
+);
+
+CREATE TABLE IF NOT EXISTS reservations (
+  path       TEXT PRIMARY KEY,
+  person     TEXT NOT NULL,
+  reason     TEXT NOT NULL DEFAULT '',
+  until      TEXT NOT NULL DEFAULT '',
+  created_at TEXT NOT NULL
 );
 `
 

@@ -102,6 +102,10 @@ func (a *app) finishCreate(ctx context.Context, issue store.Issue, deps []depEdi
 		return issue, nil
 	}
 
+	if err := a.claimCheckout(ctx); err != nil {
+		return issue, err
+	}
+
 	return a.st.SetStatus(ctx, a.actor, issue.ID, a.startTransition()) //nolint:wrapcheck // store errors carry context
 }
 
@@ -278,6 +282,12 @@ func (a *app) transitionOne(ctx context.Context, ref string, t store.Transition)
 		return err
 	}
 
+	if t.Status == store.StatusInProgress {
+		if err := a.claimCheckout(ctx); err != nil {
+			return err
+		}
+	}
+
 	issue, err := a.st.SetStatus(ctx, a.actor, id, t)
 	if err != nil {
 		return err //nolint:wrapcheck // store errors carry context
@@ -357,8 +367,12 @@ func (a *app) suggestNext(ctx context.Context, why string) {
 type flagSet struct{ *flag.FlagSet }
 
 func cmdStart(ctx context.Context, a *app, args []string) error {
-	return a.transition(ctx, "start", "<id>...", args, func(*flagSet) func() (store.Transition, error) {
+	return a.transition(ctx, "start", "<id>... [--force]", args, func(fs *flagSet) func() (store.Transition, error) {
+		force := fs.Bool("force", false, "claim even when another session holds this checkout or a person reserved it")
+
 		return func() (store.Transition, error) {
+			a.force = *force
+
 			return a.startTransition(), nil
 		}
 	})

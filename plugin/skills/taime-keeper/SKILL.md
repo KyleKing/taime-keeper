@@ -164,6 +164,7 @@ disable it for a session).
 | `tk update <id> [--link url]... [--link-kind k] [--link-title t] [--comment "..."]` | Links and comments |
 | `tk update <id> --status deferred\|open [--until X] [--note "..."]` | Set aside, return, reopen |
 | `tk start` / `tk wait --on X` / `tk close --reason` | Status |
+| `tk checkouts [--reserve <dir>... --why "..."]` | Which sibling checkouts are held or reserved; `tk start` refuses a held or reserved one unless `--force` |
 | `tk handoff <id> --state "..." --next "..."` | Next session |
 | `tk list [--ready [-n N] \| --blocked] [--status s] [-t type] [-l label] [--parent id]` | Find work |
 | `tk show <id> [--similar [-n 8] [--all] \| --history [--since 2h] [--kind closed]]` | Inspect, compare, history |

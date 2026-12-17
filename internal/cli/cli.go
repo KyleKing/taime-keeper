@@ -37,11 +37,13 @@ type Env struct {
 
 // app is one invocation's state.
 type app struct {
-	st      *store.Store
 	proj    project.Context
+	st      *store.Store
+	rootDir string
 	actor   string
 	env     Env
 	offline bool
+	force   bool
 }
 
 type command struct {
@@ -51,21 +53,22 @@ type command struct {
 
 func commands() map[string]command {
 	return map[string]command{
-		"create":  {cmdCreate, "Create a milestone, goal, checkpoint, bug, chore, or followup"},
-		"update":  {cmdUpdate, "Edit an issue: fields, estimate, labels, deps, links, comment, defer or reopen"},
-		"start":   {cmdStart, "Claim an issue for this session and mark it in progress"},
-		"wait":    {cmdWait, "Park an issue on review, ci, human, resource, or external"},
-		"close":   {cmdClose, "Close an issue with a reason"},
-		"show":    {cmdShow, "Show one issue; --similar for past work, --history for its events"},
-		"list":    {cmdList, "List issues; --ready, --blocked, or filter by status, type, label, parent"},
-		"status":  {cmdStatus, "Goals, ETA, questions, live sessions; --full adds forecast and calibration"},
-		"ask":     {cmdAsk, "Queue a question for the user without blocking"},
-		"handoff": {cmdHandoff, "Leave state, next step, and open questions for the next session"},
-		"export":  {cmdExport, "Write issues (or --events) as JSONL"},
-		"prime":   {cmdPrime, "Print the agent briefing the SessionStart hook injects"},
-		"hook":    {cmdHook, "Claude Code hook handler: hook <event> (reads JSON on stdin)"},
-		"where":   {cmdWhere, "Show the database path, project key, prefix, and actor"},
-		"init":    {cmdInit, "Register this project, optionally with --prefix"},
+		"checkouts": {cmdCheckouts, "Who holds or reserved each sibling checkout; --reserve keeps agents out of one"},
+		"create":    {cmdCreate, "Create a milestone, goal, checkpoint, bug, chore, or followup"},
+		"update":    {cmdUpdate, "Edit an issue: fields, estimate, labels, deps, links, comment, defer or reopen"},
+		"start":     {cmdStart, "Claim an issue for this session and mark it in progress"},
+		"wait":      {cmdWait, "Park an issue on review, ci, human, resource, or external"},
+		"close":     {cmdClose, "Close an issue with a reason"},
+		"show":      {cmdShow, "Show one issue; --similar for past work, --history for its events"},
+		"list":      {cmdList, "List issues; --ready, --blocked, or filter by status, type, label, parent"},
+		"status":    {cmdStatus, "Goals, ETA, questions, live sessions; --full adds forecast and calibration"},
+		"ask":       {cmdAsk, "Queue a question for the user without blocking"},
+		"handoff":   {cmdHandoff, "Leave state, next step, and open questions for the next session"},
+		"export":    {cmdExport, "Write issues (or --events) as JSONL"},
+		"prime":     {cmdPrime, "Print the agent briefing the SessionStart hook injects"},
+		"hook":      {cmdHook, "Claude Code hook handler: hook <event> (reads JSON on stdin)"},
+		"where":     {cmdWhere, "Show the database path, project key, prefix, and actor"},
+		"init":      {cmdInit, "Register this project, optionally with --prefix"},
 	}
 }
 

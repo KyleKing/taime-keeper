@@ -12,6 +12,7 @@ the human mostly reads, and occasionally answers queued questions.
 ```text
 cmd/tk            thin main: version, wiring, exit codes (2 = usage)
 internal/cli      commands for agents and integrations, text/JSON rendering, Claude Code hook handlers
+internal/checkout who holds or reserved each sibling checkout (holders derived from issues and sessions)
 internal/report   the shared Report value behind tk status, the briefing, and the TUI
 internal/tui      Bubble Tea reader; tui/gantt draws the timeline
 internal/scenario seeded mock plans for tests and demos
@@ -70,6 +71,7 @@ Based on beads, ported to SQLite (beads itself now runs on Dolt).
 | `events` | append-only audit log (see below) |
 | `questions` | async question queue with delivery tracking |
 | `sessions` | hook-observed agent sessions: worktree, branch, last seen, tool and work calls this turn |
+| `reservations` | a checkout path set aside for a person, with a reason and a last day |
 
 Types are `milestone`, `goal`, `checkpoint`, `bug`, `chore`, `followup` (`task`,
 `feature`, and `epic` are accepted as aliases). Statuses are `open`,
@@ -180,6 +182,25 @@ state, next step, and open questions, with links stored as ordinary issue links.
 Writing one releases the writer's claim. Only the latest is kept on the issue;
 earlier ones stay in `events`. The briefing shows handoffs on issues the
 session holds (after a compact or resume) and on ready issues.
+
+## Checkouts
+
+Agents work in sibling checkouts of one repository (`hq-0-cero`, `hq-1-uno`, ...)
+that share a plan only by project, so tk cannot see two agents land in one. A
+checkout's holders are derived, not stored: an issue `in_progress` or `waiting`
+with that `worktree`, and a live session whose `worktree` it is. A hold therefore
+ends when the issue closes, the session ends, or `tk handoff` releases the claim,
+and a holder quiet for the live window stays listed marked `STALE` (the
+claim-release rule `tk status` already applies). Only a reservation is new state,
+because a person's manual work leaves no issue or session behind.
+
+`tk start` (and `create --start`) refuses a checkout another live holder has or a
+person reserved, unless `--force`; a reservation is open to its own person, and a
+lapsed one (past its last day) or a stale holder blocks nothing. SessionStart
+puts a warning at the top of the briefing when its checkout is refused, and
+`tk status` lists the held and reserved siblings under the same parent without
+asking git. Branch and clean or dirty cost a `git status` per checkout, so only
+`tk checkouts` pays for them.
 
 ## History
 

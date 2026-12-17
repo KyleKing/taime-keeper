@@ -5,6 +5,7 @@ package report
 import (
 	"time"
 
+	"github.com/kyleking/taime-keeper/internal/checkout"
 	"github.com/kyleking/taime-keeper/internal/plan"
 	"github.com/kyleking/taime-keeper/internal/store"
 )
@@ -32,9 +33,11 @@ type Report struct {
 	Questions  []store.Question  `json:"open_questions"`
 	Sessions   []store.Session   `json:"live_sessions"`
 	// Holds maps each actor holding in-progress work, live session or not, to the ids it holds.
-	Holds     map[string][]string `json:"holds"`
-	Followups []store.Issue       `json:"followups_due"`
-	Deferred  []plan.Deferral     `json:"deferred"`
+	Holds map[string][]string `json:"holds"`
+	// Checkouts lists the sibling checkouts that are held or reserved, without branch or dirty state.
+	Checkouts []checkout.Row  `json:"checkouts,omitempty"`
+	Followups []store.Issue   `json:"followups_due"`
+	Deferred  []plan.Deferral `json:"deferred"`
 }
 
 // ReleasedIssues answers the issues whose claims were just released.

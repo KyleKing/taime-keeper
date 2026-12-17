@@ -516,6 +516,7 @@ func (a *app) prime(ctx context.Context, merged, woken map[string]string) (strin
 	var b strings.Builder
 
 	fmt.Fprintf(&b, "# taime-keeper: %s (you are %s)\n", a.proj.Key, shortActor(a.actor))
+	b.WriteString(a.checkoutWarning(ctx))
 
 	if len(r.Graph.Issues) == 0 {
 		b.WriteString(noPlanBrief)

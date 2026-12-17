@@ -138,6 +138,7 @@ before or after arguments, and most commands accept `--json`.
 | Status | `start`, `wait --on review\|ci\|human\|resource\|external`, `close` |
 | Next session | `handoff <id> --state --next [--question] [--link]` |
 | Views | `status [--full]` (goals, ETA, questions, live sessions, calibration), `list [--ready\|--blocked] [-t followup]`, `show <id> [--similar\|--history]` |
+| Checkouts | `checkouts [--root DIR]` (who holds or reserved each sibling checkout), `checkouts --reserve <dir>... [--for P] [--why T] [--until fri]`, `checkouts --unreserve <dir>...`; `start --force` overrides a refusal |
 | Questions | `ask [--park]` (people answer in the TUI) |
 | Export | `export [--events --since --kind --actor]` |
 | Setup | `init [--prefix]`, `where`, `prime`, `hook <event>` |
