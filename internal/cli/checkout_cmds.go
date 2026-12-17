@@ -93,18 +93,40 @@ func (a *app) checkoutRows(ctx context.Context, dirs []checkout.Dir) ([]checkout
 	}), nil
 }
 
+// currentCheckout answers the row for the checkout this command runs in. Reservations outside the
+// requested dirs add rows of their own, so the row is found by path, never by position.
+func (a *app) currentCheckout(ctx context.Context) (*checkout.Row, error) {
+	path := a.proj.Worktree
+	if resolved, err := filepath.EvalSymlinks(path); err == nil {
+		path = resolved
+	}
+
+	rows, err := a.checkoutRows(ctx, []checkout.Dir{{Path: path}})
+	if err != nil {
+		return nil, err
+	}
+
+	for k := range rows {
+		if rows[k].Path == path {
+			return &rows[k], nil
+		}
+	}
+
+	return nil, fmt.Errorf("%w: no row for %s", store.ErrNotFound, path)
+}
+
 // claimCheckout refuses a claim in a checkout another live session holds or a person reserved.
 func (a *app) claimCheckout(ctx context.Context) error {
 	if a.force {
 		return nil
 	}
 
-	rows, err := a.checkoutRows(ctx, []checkout.Dir{{Path: a.proj.Worktree}})
+	row, err := a.currentCheckout(ctx)
 	if err != nil {
 		return err
 	}
 
-	if why := checkout.Conflict(&rows[0], a.actor); why != "" {
+	if why := checkout.Conflict(row, a.actor); why != "" {
 		return fmt.Errorf("%w: %s is %s; pick a free one from tk checkouts, or --force",
 			ErrCheckoutTaken, filepath.Base(a.proj.Worktree), why)
 	}
@@ -137,12 +159,12 @@ func (a *app) heldCheckouts(ctx context.Context) []checkout.Row {
 
 // checkoutWarning tells a session starting in a checkout it should not use who does.
 func (a *app) checkoutWarning(ctx context.Context) string {
-	rows, err := a.checkoutRows(ctx, []checkout.Dir{{Path: a.proj.Worktree}})
+	row, err := a.currentCheckout(ctx)
 	if err != nil {
 		return ""
 	}
 
-	why := checkout.Conflict(&rows[0], a.actor)
+	why := checkout.Conflict(row, a.actor)
 	if why == "" {
 		return ""
 	}

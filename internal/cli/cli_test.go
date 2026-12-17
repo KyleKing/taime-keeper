@@ -756,20 +756,7 @@ func TestHandoff_ShownToTheNextSessionThatStartsIt(t *testing.T) { //nolint:para
 
 func TestCheckouts_HoldsAndReservations(t *testing.T) { //nolint:paralleltest // newHarness uses t.Setenv
 	h := newHarness(t)
-	root := t.TempDir()
-
-	for _, lane := range []string{"lane-a", "lane-b", "lane-c"} {
-		dir := filepath.Join(root, lane)
-		if err := os.Mkdir(dir, 0o700); err != nil {
-			t.Fatal(err)
-		}
-
-		//nolint:gosec // G204: fixed git invocation in a temp dir
-		initCmd := exec.CommandContext(context.Background(), "git", "-C", dir, "init", "-q", "-b", "main")
-		if out, err := initCmd.CombinedOutput(); err != nil {
-			t.Fatalf("git init: %v %s", err, out)
-		}
-	}
+	root := makeLanes(t, "lane-a", "lane-b", "lane-c")
 
 	if err := os.WriteFile(filepath.Join(root, "lane-b", "wip.txt"), []byte("x"), 0o600); err != nil {
 		t.Fatal(err)
@@ -831,4 +818,52 @@ func TestCheckouts_HoldsAndReservations(t *testing.T) { //nolint:paralleltest //
 
 	h.env["TK_ACTOR"] = "agent-4"
 	h.ok("start", goal)
+}
+
+func makeLanes(t *testing.T, names ...string) string {
+	t.Helper()
+
+	root := t.TempDir()
+
+	for _, lane := range names {
+		dir := filepath.Join(root, lane)
+		if err := os.Mkdir(dir, 0o700); err != nil {
+			t.Fatal(err)
+		}
+
+		//nolint:gosec // G204: fixed git invocation in a temp dir
+		initCmd := exec.CommandContext(context.Background(), "git", "-C", dir, "init", "-q", "-b", "main")
+		if out, err := initCmd.CombinedOutput(); err != nil {
+			t.Fatalf("git init: %v %s", err, out)
+		}
+	}
+
+	return root
+}
+
+func TestStart_IgnoresAnEarlierReservedCheckout(t *testing.T) { //nolint:paralleltest // newHarness uses t.Setenv
+	h := newHarness(t)
+	root := makeLanes(t, "lane-0", "lane-5", "lane-9")
+	goal := strings.TrimSpace(h.ok("create", "Goal", "--active", "1h", "-q"))
+
+	h.dir = filepath.Join(root, "lane-0")
+	h.ok("checkouts", "--reserve", "lane-0", "--for", "kyle", "--why", "manual work")
+
+	h.env["TK_ACTOR"] = "agent-1"
+	h.dir = filepath.Join(root, "lane-5")
+	h.stdin = `{"session_id":"agent-1","source":"startup"}`
+
+	if out := h.ok("hook", "session-start"); strings.Contains(out, "WARNING") {
+		t.Errorf("lane-5 is free but the session warned:\n%s", out)
+	}
+
+	h.ok("start", goal)
+
+	h.env["TK_ACTOR"] = "agent-2"
+	h.dir = filepath.Join(root, "lane-0")
+
+	_, err := h.run("start", goal)
+	if !errors.Is(err, cli.ErrCheckoutTaken) || !strings.Contains(err.Error(), "lane-0 is reserved for kyle") {
+		t.Fatalf("start in reserved lane-0 = %v, want it named as reserved for kyle", err)
+	}
 }
