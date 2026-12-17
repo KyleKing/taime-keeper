@@ -10,10 +10,10 @@ tk   Inbox  5    Goals  3    Work  22    Sessions  4    Log  226           acme/
    0b9f2a6d  seen 4m    holds rk-wfdx                                      │                                            
                                                              ━━  ━  ━━┊    │                       12:00     Mon 14     
                                                                            │ ──────────────────────┬─────────┬─────────┊
- ● fix/quat-nan · rocket-fix-nan                                           │ ▌   7c1e4b52 feat/as…                   ━ ┊
-   5a8e1c97  seen 14m   holds rk-pd2u                                      │       Rotate the gro…                     ┊
-                                                                 ━━   ┊    │       Hardware watch…                     ┊
-                                                                           │       Hardware-in-th…                     ┊
+ ● fix/quat-nan · rocket-fix-nan                                           │ ▌   7c1e4b52 feat/as…                  ▆━▆▆
+   5a8e1c97  seen 14m   holds rk-pd2u                                      │       Rotate the gro…                  ▆  ┊
+                                                                 ━━   ┊    │       Hardware watch…                    ▆┊
+                                                                           │       Hardware-in-th…                    ▆┊
 ── Ended 1 ─────────────────────────────────────────────────────────────── │ 7c1e4b52 · live, seen 1m ago               
  · docs/prelaunch · rocket-docs                                            │                                            
    c92f7e08  seen 2h                                                       │ ── Recent events ──────────────────────────

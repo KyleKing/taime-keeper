@@ -61,11 +61,16 @@ func newStyles(a Appearance) *styles {
 	}
 }
 
-// ganttCell draws a chart run: a fill as background color behind blank cells, anything else as styled glyphs.
-func (st *styles) ganttCell(r gantt.Run) string {
+// ganttCell draws a chart run. On a row with space above and below, a fill is background color behind blank cells;
+// in a stack of rows it keeps its glyph, inked in the fill color, so the rows stay apart.
+func (st *styles) ganttCell(r gantt.Run, spaced bool) string {
 	bg, ok := st.fillColor(r)
-	if !st.color || !ok {
+
+	switch {
+	case !st.color || !ok:
 		return st.ganttFace(r).Render(r.Text)
+	case !spaced:
+		return lipgloss.NewStyle().Foreground(bg).Render(r.Text)
 	}
 
 	text := strings.Repeat(" ", ansi.StringWidth(r.Text))

@@ -14,27 +14,27 @@ tk   Inbox   Goals  8    Work  60    Sessions  3    Log  328                    
        Guidance, navigation, and control experiments for the ascent and    │                                            
        coast phases                                                        │                              12:00         
        rk-q9ak   4/40                                                      │ ─────────────────────────────┊─────────────
-   ◂                    ┊   ETA Mon 18:51                                  │ ▌>  Launch readiness… ◂      ┊             
-                                                                           │  >    Flight softwar… ◂      ┊             
-         Attitude estimation filter redesign and its validation against    │  >      Guidance, na… ◂      ┊             
-         recorded flight data                                              │  >        Attitude e… ◂   ━  ┊            ▸
-         rk-ytzr   3/32   due Mon 28                                       │  >          Sensor f… ◂   ━  ┊             
-   ◂                    ┊                                            ▲     │  >            遥测与… ◂   ━━ ┊             
-                                                                           │                 ＦＬ…     ━━━━             
-           Sensor fusion bias models for the gyroscope, accelerometer,     │                 Fix …        ┊             
-           magnetometer, and barometer                                     │                 遥测…        ┊             
+   ◂                    ┊   ETA Mon 18:51                                  │ ▌>  Launch readiness… ◂▆▆▆▆▆▆▆░░░░░░░░░░░░░
+                                                                           │  >    Flight softwar… ◂▆▆▆▆▆▆▆░░░░░░░░░░░░░
+         Attitude estimation filter redesign and its validation against    │  >      Guidance, na… ◂▆▆▆▆▆▆▆░░░░░░░░░░░░░
+         recorded flight data                                              │  >        Attitude e… ◂▆▆▆━▆▆▆░░░░░░░░░░░░▸
+         rk-ytzr   3/32   due Mon 28                                       │  >          Sensor f… ◂▆▆▆━▆▆▆░░░░░░░░░░░░ 
+   ◂                    ┊                                            ▲     │  >            遥测与… ◂▆▆▆━━▆▆░░░░░░░░░░░░ 
+                                                                           │                 ＦＬ…  ▆▆▆━━━━░░░░         
+           Sensor fusion bias models for the gyroscope, accelerometer,     │                 Fix …        ░░            
+           magnetometer, and barometer                                     │                 遥测…        ░░░░░         
            rk-657v   1/16                                                  │   ✓             Add …        ┊             
-   ◂                    ┊  ETA Mon 18:51                                   │                 Inve…        ┊             
-                                                                           │                 ＦＬ…        ┊             
-             遥测与姿态估计的联合标定：在三种温度下重新测量零偏并更新补…   │                 Fix …     ━━━━             
-             rk-mh97   1/8                                                 │  >              遥测…        ┊             
-   ◂                    ┊  ETA Mon 18:51                                   │               비행 …         ┊             
-                                                                           │               飛行制…        ┊             
-           運用手順書の整備と、打ち上げ前レビューで指摘された項目の反映    │               Reconc…    ━━━━━             
-           rk-12ao   1/8                                                   │               地上局…        ┊             
-   ◂                    ┊  ETA Mon 15:02                                   │               Pin th…        ┊             
-                                                                           │               비행 …         ┊             
-       ＧＲＯＵＮＤ ＣＯＮＴＲＯＬ ＣＯＮＳＯＬＥ ＲＥＷＲＩＴＥ           │               飛行制…        ┊             
-       rk-fnag   1/8                                                       │  >            Reconc…     ━━━━             
+   ◂                    ┊  ETA Mon 18:51                                   │                 Inve…       ▆▆░            
+                                                                           │                 ＦＬ…        ░░            
+             遥测与姿态估计的联合标定：在三种温度下重新测量零偏并更新补…   │                 Fix …   ▆▄━━━━             
+             rk-mh97   1/8                                                 │  >              遥测…        ┊    ░░░░░░░░ 
+   ◂                    ┊  ETA Mon 18:51                                   │               비행 …       ▆▆▆░░░          
+                                                                           │               飛行制…        ░░░░░         
+           運用手順書の整備と、打ち上げ前レビューで指摘された項目の反映    │               Reconc…  ▆▆━━━━━░░           
+           rk-12ao   1/8                                                   │               地上局…        ░░░           
+   ◂                    ┊  ETA Mon 15:02                                   │               Pin th…        ░░            
+                                                                           │               비행 …         ░░░░░░░░░     
+       ＧＲＯＵＮＤ ＣＯＮＴＲＯＬ ＣＯＮＳＯＬＥ ＲＥＷＲＩＴＥ           │               飛行制…        ░░░░░░░░      
+       rk-fnag   1/8                                                       │  >            Reconc…   ▆▆━━━━░░░░░        
                         ┊  ETA Mon 15:03                                   │ Launch readiness for the first orbital att…
 ? keys   j/k select   esc overview   +/_ zoom   h/l scroll   tab next tab   : command   ctrl+l reload   q quit          

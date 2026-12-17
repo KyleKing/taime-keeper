@@ -145,7 +145,7 @@ func (m *Model) chartLines(c gantt.Chart, w int, v chartView, bare bool) []strin
 		var b strings.Builder
 
 		for _, run := range l.Runs {
-			b.WriteString(m.st.ganttCell(run))
+			b.WriteString(m.st.ganttCell(run, bare))
 		}
 
 		out[k] = b.String()

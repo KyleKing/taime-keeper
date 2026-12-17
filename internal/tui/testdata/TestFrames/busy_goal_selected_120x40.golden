@@ -13,26 +13,26 @@ tk   Inbox  5    Goals  3    Work  22    Sessions  4    Log  226           acme/
    rk-kpk5   3/10   due Wed 30                                             │                                            
    ◂                  ┊                                              ▲     │                               Mon 14       
                                                                            │ ──────────────────────────────┬──────────┊─
-                                                                           │ ▌>  Launch readiness  ◂━━━━━━━━━━━━      ┊▸
-                                                                           │  >!   Flight software ◂━━━━━━━━━━━━      ┊▸
-                                                                           │         Ascent guida… ◂                  ┊ 
+                                                                           │ ▌>  Launch readiness  ◂━━━━━━━━━━━━▆▆▆▆▆▆▆▸
+                                                                           │  >!   Flight software ◂━━━━━━━━━━━━▆▆▆▆▆▆▆▸
+                                                                           │         Ascent guida… ◂                 ▆▆░
                                                                            │   ✓       Tune the P…                    ┊ 
-                                                                           │           Hardware-i…                    ┊ 
-                                                                           │           Add contro…                    ┊ 
+                                                                           │           Hardware-i…                   ▆▆░
+                                                                           │           Add contro…                    ┊░
                                                                            │   ✓     UART driver …                    ┊ 
                                                                            │   ✓     Ring-buffer …                    ┊ 
-                                                                           │         IMU drift co…                    ┊ 
-                                                                           │         Abort sequen…                 ━━━━ 
-                                                                           │         Redundant fl…                    ┊ 
+                                                                           │         IMU drift co…                ▆▆▆▆▄░
+                                                                           │         Abort sequen…              ▆▆▆━━━━░
+                                                                           │         Redundant fl…                    ┊░
                                                                            │   ✓     Deadlock bet…                    ┊ 
                                                                            │  >      Barometer of… ◂━━━━━━━━━━━━━━━━━━━▸
-                                                                           │         Hardware wat…                    ━ 
-                                                                           │         Enable clipp…                    ┊ 
-                                                                           │         NaN in quate…                    ┊ 
-                                                                           │       Range safety r…                  ━━━▸
+                                                                           │         Hardware wat…                   ▆━ 
+                                                                           │         Enable clipp…                    ░ 
+                                                                           │         NaN in quate…                  ▆▄▄ 
+                                                                           │       Range safety r…                 ▆━━━▸
                                                                            │       Environmental …                    ┊▸
-                                                                           │       Fairing separa…                    ┊ 
-                                                                           │       Draft the pre-…                  ▀ ┊ 
+                                                                           │       Fairing separa…                    ░░
+                                                                           │       Draft the pre-…                ▆▆▀ ░ 
                                                                            │ Launch readiness · 4/17 done · ETA Wed 16 …
                                                                            │                                            
                                                                            │                                            

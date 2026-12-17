@@ -10,7 +10,7 @@ tk   Inbox  5    Goals  3    Work  22    Sessions  4    Log  226           acme/
                                                  │                                                                      
  ▸ Hardware-in-the-loop sim run at three launch  │                            08:00         10:00        12:00          
    azimuths                                      │ ───────────────────────────┬─────────────┬────────────┊──────────────
-   rk-uur8   7c1e4b52    28m/1h30m               │ ▌   IMU drift compensation             ━━             ┊              
+   rk-uur8   7c1e4b52    28m/1h30m               │ ▌   IMU drift compensation    ▆▆▆▆▆▆▆▆▆━━▆▆▆▆▆▆▆▆▆▆▄▄▄▄░░░░░░░░░░░░  
                                                  │ ETA Mon 13:52                                                        
 ── Waiting 4 ─────────────────────────────────── │                                                                      
  ◷ Barometer offset calibration                  │ ── Similar closed ───────────────────────────────────────────────────
