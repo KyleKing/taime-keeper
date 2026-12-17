@@ -1,5 +1,5 @@
 tk   Inbox   Goals   Work   Sessions   Log                                       acme/rocket  0 live
-─────────────━━━━━──────────────────────────────────────────────────────────────────────────────────
+─────━━━━━──────────────────────────────────────────────────────────────────────────────────────────
                                                                                                     
                                                                                                     
                                                                                                     
@@ -11,11 +11,11 @@ tk   Inbox   Goals   Work   Sessions   Log                                      
                                                                                                     
                                                                                                     
                                                                                                     
-                          ╭─ No goals ───────────────────────────────────╮                          
-                          │ Agents add them with tk create -t milestone. │                          
-                          │                                              │                          
-                          │ 1 inbox  q quit                              │                          
-                          ╰──────────────────────────────────────────────╯                          
+                    ╭─ Nothing needs you ──────────────────────────────────────╮                    
+                    │ No questions, waits, fired follow-ups, or goals at risk. │                    
+                    │                                                          │                    
+                    │ q quit                                                   │                    
+                    ╰──────────────────────────────────────────────────────────╯                    
                                                                                                     
                                                                                                     
                                                                                                     
@@ -27,4 +27,4 @@ tk   Inbox   Goals   Work   Sessions   Log                                      
                                                                                                     
                                                                                                     
                                                                                                     
-? keys   j/k select   tab next tab   : command   ctrl+l reload   q quit                             
+? keys   j/k select   r reply   tab next tab   : command   ctrl+l reload   q quit                   

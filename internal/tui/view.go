@@ -259,6 +259,46 @@ func (m *Model) list(sel string, w, h int) []string {
 	return m.renderList(rows, sel, m.off[m.tab], w, h)
 }
 
+// full answers whether a tab has rows to list.
+func (m *Model) full(t tabID) bool {
+	switch t {
+	case tabInbox:
+		return len(m.items) > 0
+	case tabGoals:
+		return len(m.goals) > 0
+	case tabWork:
+		return m.workChip() > 0
+	case tabSessions:
+		return len(m.sessions) > 0
+	case tabLog:
+		return len(m.logEvents) > 0
+	case tabCount:
+	}
+
+	return false
+}
+
+// nextFull is the first tab after t, wrapping, that has rows, or the Inbox when none does.
+func (m *Model) nextFull(t tabID) tabID {
+	for k := range tabCount {
+		if n := (t + 1 + k) % tabCount; m.full(n) {
+			return n
+		}
+	}
+
+	return tabInbox
+}
+
+// emptyHints point an empty tab at the next tab with rows, then quit.
+func (m *Model) emptyHints() []keyhint.Hint {
+	quit := keyhint.Hint{Key: "q", What: whatQuit}
+	if n := m.nextFull(m.tab); n != m.tab && m.full(n) {
+		return []keyhint.Hint{{Key: strconv.Itoa(int(n) + 1), What: strings.ToLower(tabNames[n])}, quit}
+	}
+
+	return []keyhint.Hint{quit}
+}
+
 // emptyState is the card a tab shows in place of its list, when there is none to show.
 func (m *Model) emptyState() (empty.Empty, bool) {
 	switch {
@@ -269,27 +309,27 @@ func (m *Model) emptyState() (empty.Empty, bool) {
 	case m.tab == tabInbox && len(m.items) == 0:
 		return empty.Empty{
 			Title: "Nothing needs you", Why: "No questions, waits, fired follow-ups, or goals at risk.",
-			Hints: []keyhint.Hint{{Key: "2", What: "goals"}, {Key: "q", What: whatQuit}},
+			Hints: m.emptyHints(),
 		}, true
 	case m.tab == tabGoals && len(m.goals) == 0:
 		return empty.Empty{
 			Title: "No goals", Why: "Agents add them with tk create -t milestone.",
-			Hints: []keyhint.Hint{{Key: "1", What: whatInbox}, {Key: "q", What: whatQuit}},
+			Hints: m.emptyHints(),
 		}, true
 	case m.tab == tabWork && m.workChip() == 0:
 		return empty.Empty{
 			Title: "No open work", Why: "Agents add issues with tk create.",
-			Hints: []keyhint.Hint{{Key: "1", What: whatInbox}, {Key: "q", What: whatQuit}},
+			Hints: m.emptyHints(),
 		}, true
 	case m.tab == tabSessions && len(m.sessions) == 0:
 		return empty.Empty{
 			Title: "No sessions", Why: "No Claude Code session has touched this plan in the last day.",
-			Hints: []keyhint.Hint{{Key: "1", What: whatInbox}, {Key: "q", What: whatQuit}},
+			Hints: m.emptyHints(),
 		}, true
 	case m.tab == tabLog && len(m.logEvents) == 0:
 		return empty.Empty{
 			Title: "No events", Why: "Every change to the plan lands here.",
-			Hints: []keyhint.Hint{{Key: "1", What: whatInbox}, {Key: "q", What: whatQuit}},
+			Hints: m.emptyHints(),
 		}, true
 	}
 

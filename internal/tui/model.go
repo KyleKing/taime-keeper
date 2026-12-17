@@ -220,10 +220,7 @@ func (m *Model) loaded(msg loadedMsg) tea.Cmd {
 	m.apply(msg.snap)
 
 	if first {
-		m.tab = tabInbox
-		if len(m.items) == 0 {
-			m.tab = tabGoals
-		}
+		m.tab = m.nextFull(tabCount - 1)
 	}
 
 	if msg.note != nil {
