@@ -11,7 +11,7 @@ tk   Inbox   Goals  8    Work  60    Sessions  3    Log  328                    
    rk-mgrv   2c9e5b07    56m/1h50m               │                                                                      
  ▸ Add retries                                   │     4m/cell                           11:00          12:00           
    rk-fr8u   81f6d3a4    47m/20m                 │ ──────────────────────────────────────┬──────────────┊───────────────
- ▸ Investigate why the hardware-in-the-loop      │ ▌   地上局コンソールのカウント…    ███████████████████░░░░░░░░░░░░   
+ ▸ Investigate why the hardware-in-the-loop      │ ▌   地上局コンソールのカウント…    ▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆░░░░░░░░░░░░   
    simulation drifts by more than half a degre…  │ ETA Mon 12:53                                                        
    rk-tsqj   2c9e5b07    38m/50m                 │                                                                      
  ▸ ＦＬＩＧＨＴ ＳＯＦＴＷＡＲＥ                 │ ── Similar closed ───────────────────────────────────────────────────

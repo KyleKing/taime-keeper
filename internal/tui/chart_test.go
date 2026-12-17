@@ -62,7 +62,8 @@ func TestGoalChart_EveryInProgressLeafShowsFill(t *testing.T) {
 
 		checked++
 
-		if !strings.ContainsAny(lines[axisLines+k].Text(), "█▄▒") {
+		fills := gantt.Mark(gantt.KindActive) + gantt.Mark(gantt.KindWait) + "▄"
+		if !strings.ContainsAny(lines[axisLines+k].Text(), fills) {
 			t.Errorf("in-progress leaf %q shows no fill: %q", d.Title, lines[axisLines+k].Text())
 		}
 	}

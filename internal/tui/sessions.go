@@ -148,7 +148,7 @@ func sessionTitle(s *store.Session) string {
 func holdsNote(ids []string) string {
 	switch len(ids) {
 	case 0:
-		return "holds nothing"
+		return missing
 	case 1:
 		return "holds " + ids[0]
 	}
@@ -187,7 +187,8 @@ func (m *Model) sessionsOverview(w, h int) []string {
 		c.Rows = append(c.Rows, m.lane(&m.sessions[k], false))
 	}
 
-	c.Summary = fmt.Sprintf("%d sessions · %d live · █ events ▒ idle ┊ now", len(m.sessions), counts[sessLive])
+	c.Summary = fmt.Sprintf("%d sessions · %d live · %s events %s idle ┊ now", len(m.sessions), counts[sessLive],
+		gantt.Mark(gantt.KindActive), gantt.Mark(gantt.KindWait))
 
 	return m.renderChart(c, w, h, chartView{})
 }

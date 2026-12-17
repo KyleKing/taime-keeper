@@ -23,7 +23,8 @@ const (
 	scopeActor  = "actor"
 	hoursShown  = 24
 	topKinds    = 6
-	sparkSteps  = "▁▂▃▄▅▆▇█"
+	sparkSteps  = "▁▂▃▄▅▆"
+	hourCellMax = 3
 	promptCaret = "▏"
 	eventClosed = "closed"
 )
@@ -94,9 +95,6 @@ func buildLog(s Snapshot) ([]store.Event, map[string][]store.Event) {
 	return newest, by
 }
 
-// Column widths of a log row's meta line.
-var logCols = []int{5, 13, 8}
-
 func (m *Model) logRows() []row {
 	evs := m.shown()
 	rows := make([]row, 0, len(evs))
@@ -105,10 +103,10 @@ func (m *Model) logRows() []row {
 
 	for k := range evs {
 		e := &evs[k]
+		name, change := m.eventParts(e)
 		r := row{
-			id: fmt.Sprintf("e%d", e.ID), mark: logMark(e.Kind), markFace: m.logFace(e), title: m.eventSubject(e),
-			recede: quietKind(e.Kind),
-			meta:   metaLine(logCols, e.TS.In(m.loc).Format("15:04"), e.Kind, shortActor(orMissing(e.Actor))),
+			id: fmt.Sprintf("e%d", e.ID), mark: logMark(e.Kind), markFace: m.logFace(e), title: name, meta: change,
+			lead: e.TS.In(m.loc).Format("15:04"), titleRows: 1, recede: quietKind(e.Kind),
 		}
 
 		if d := dayLabel(now.In(m.loc), e.TS.In(m.loc)); d != day {
@@ -182,32 +180,53 @@ func quietKind(kind string) bool {
 
 // eventSubject is what an event is about: its issue's title and what changed, or its own text.
 func (m *Model) eventSubject(e *store.Event) string {
+	name, change := m.eventParts(e)
+	if change == "" {
+		return name
+	}
+
+	return name + " · " + change
+}
+
+// eventParts splits an event into what it is about (its issue's title, or a session or snapshot) and what changed.
+func (m *Model) eventParts(e *store.Event) (string, string) {
 	change := eventChange(e)
 
+	switch e.Kind {
+	case "dep_added":
+		change = "depends on " + m.issueName(e.NewValue)
+	case "estimated":
+		change = "estimate " + change
+	}
+
 	if e.IssueID != "" {
-		name := e.IssueID
-
-		if i := m.snap.Report.Graph.Issue(e.IssueID); i != nil {
-			name = i.Title
+		name := m.issueName(e.IssueID)
+		if change == name {
+			change = ""
 		}
 
-		if change == "" || change == name {
-			return name
-		}
-
-		return name + " · " + change
+		return name, change
 	}
 
 	switch e.Kind {
 	case "session_start":
-		return "session started · " + e.NewValue
+		return "session started", change
 	case "session_end":
-		return "session ended · " + e.NewValue
+		return "session ended", change
 	case "snapshot":
-		return "forecast snapshot · " + e.NewValue
+		return "forecast snapshot", change
 	}
 
-	return orMissing(change)
+	return orMissing(change), ""
+}
+
+// issueName is an issue's title, or its id when the snapshot does not hold it.
+func (m *Model) issueName(id string) string {
+	if i := m.snap.Report.Graph.Issue(id); i != nil {
+		return i.Title
+	}
+
+	return id
 }
 
 func eventChange(e *store.Event) string {
@@ -283,26 +302,36 @@ func (m *Model) logOverview(w, h int) []string {
 		note += " · filtered"
 	}
 
+	cw := max(min((w-barLabelWidth-5)/hoursShown, hourCellMax), 1) //nolint:mnd // the count and its gutters
 	out := []string{sk.Rule("Events per hour", note, w), ""}
-	out = append(out, m.sparkLine("all", total[:], sum(total[:]), true))
+	out = append(out, m.sparkLine("all", total[:], sum(total[:]), slices.Max(total[:]), cw, true))
 
 	kinds := slices.Sorted(maps.Keys(counts))
 	slices.SortStableFunc(kinds, func(a, b string) int { return counts[b] - counts[a] })
+	kinds = kinds[:min(len(kinds), topKinds)]
+	peak := 0
 
-	for _, k := range kinds[:min(len(kinds), topKinds)] {
+	for _, k := range kinds {
 		b := buckets[k]
-		out = append(out, m.sparkLine(k, b[:], counts[k], false))
+		peak = max(peak, slices.Max(b[:]))
 	}
 
-	out = append(out, sk.Muted.Render(fmt.Sprintf("%-*s %s", barLabelWidth, "", axisLabel(hoursShown))))
+	for _, k := range kinds {
+		b := buckets[k]
+		out = append(out, m.sparkLine(k, b[:], counts[k], peak, cw, false))
+	}
+
+	axis := axisLabel(hoursShown, hoursShown*cw)
+	out = append(out, sk.Subtitle.Render(fmt.Sprintf("%-*s %s", barLabelWidth, "", axis)))
 
 	return out[:min(h, len(out))]
 }
 
-func axisLabel(n int) string {
-	left, right := fmt.Sprintf("-%dh", n), "now"
+// axisLabel spans width cells from hours ago to now.
+func axisLabel(hours, width int) string {
+	left, right := fmt.Sprintf("-%dh", hours), "now"
 
-	return left + strings.Repeat(" ", max(n-len(left)-len(right), 1)) + right
+	return left + strings.Repeat(" ", max(width-len(left)-len(right), 1)) + right
 }
 
 func sum(v []int) int {
@@ -314,22 +343,22 @@ func sum(v []int) int {
 	return n
 }
 
-// sparkLine draws counts per hour as one glyph each, tallest to the row's own peak.
-func (m *Model) sparkLine(label string, counts []int, total int, strong bool) string {
+// sparkLine draws counts per hour as cw cells each, scaled to peak. The tallest step stops short of a full cell so
+// stacked rows stay apart.
+func (m *Model) sparkLine(label string, counts []int, total, peak, cw int, strong bool) string {
 	sk := &m.st.skin
 	steps := []rune(sparkSteps)
-	peak := max(slices.Max(counts), 1)
+	peak = max(peak, 1)
 
 	var b strings.Builder
 
 	for _, c := range counts {
-		if c == 0 {
-			b.WriteRune(' ')
-
-			continue
+		g := " "
+		if c > 0 {
+			g = string(steps[(min(c, peak)*len(steps)-1)/peak])
 		}
 
-		b.WriteRune(steps[(c*len(steps)-1)/peak])
+		b.WriteString(strings.Repeat(g, cw))
 	}
 
 	face := sk.Subtitle

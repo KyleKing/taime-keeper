@@ -3,6 +3,7 @@ package tui
 import (
 	"fmt"
 	"slices"
+	"strconv"
 	"strings"
 	"time"
 
@@ -25,6 +26,9 @@ const (
 var kindGlyphs = [kindCount]string{"?", "◷", "↻", "!"}
 
 var kindNames = [kindCount]string{"questions", "wait on you", "follow-ups", "off track"}
+
+// kindHeads title the inbox list's sections.
+var kindHeads = [kindCount]string{"Questions", "Waiting on you", "Follow-ups", "Off track"}
 
 // item is one row of the inbox: something that needs the human.
 type item struct {
@@ -136,28 +140,47 @@ func (it *item) issueID() string {
 	return it.issue.ID
 }
 
-// Column widths of an inbox row's meta line.
-var inboxCols = []int{8, 10, 4, 6}
+// Column widths of an inbox row's meta line: the issue, then the two facts its kind needs.
+var inboxCols = []int{8, 8, 6}
 
 func (m *Model) inboxRows() []row {
-	now := m.snap.Report.Generated
 	rows := make([]row, 0, len(m.items))
+	n := counts(m.items)
+	prev := kindCount
 
 	for k := range m.items {
 		it := &m.items[k]
-		age := missing
-
-		if !it.at.IsZero() {
-			age = ago(now, it.at)
+		r := row{
+			id: it.id, mark: kindGlyphs[it.kind], markFace: m.kindFace(it), title: it.title(), meta: m.inboxMeta(it),
 		}
 
-		rows = append(rows, row{
-			id: it.id, mark: kindGlyphs[it.kind], markFace: m.kindFace(it), title: it.title(),
-			meta: metaLine(inboxCols, it.issueID(), it.state(), age, it.due()),
-		})
+		if it.kind != prev {
+			r.section, r.note = kindHeads[it.kind], strconv.Itoa(n[it.kind])
+			prev = it.kind
+		}
+
+		rows = append(rows, r)
 	}
 
 	return rows
+}
+
+// inboxMeta is the facts beside an item that its section heading does not already say.
+func (m *Model) inboxMeta(it *item) string {
+	age := missing
+	if !it.at.IsZero() {
+		age = ago(m.snap.Report.Generated, it.at)
+	}
+
+	switch it.kind {
+	case kindQuestion:
+		return metaLine(inboxCols, it.issueID(), it.state(), age)
+	case kindRisk:
+		return metaLine(inboxCols, it.issueID(), it.state(), it.due())
+	case kindWaiting, kindFollowup, kindCount:
+	}
+
+	return metaLine(inboxCols, it.issueID(), age, it.due())
 }
 
 func metaLine(widths []int, cells ...string) string {

@@ -2,17 +2,17 @@ tk   Inbox   Goals  8    Work  60    Sessions  3    Log  328                    
 ─────────────━━━━━━━━━──────────────────────────────────────────────────────────────────────────────────────────────────
    Launch readiness for the first orbital        │     14h39m/cell                           Dec 14      Dec 21         
    attempt, covering every safety, range, and …  │ ───────────────────────────────────────────┊──────────┬──────────────
-   rk-5usv   6/66           ETA Tue 04:57        │  >  Launch readiness for the f… ◂ ██ ██ ██ █░                        
-     Flight software, from the guidance loop to  │  >    Flight software, from th… ◂    ██ ██ █░                        
-     the failover logic and the flight data re…  │  >      Guidance, navigation, … ◂    ██    █░                        
-     rk-2svw   5/57           ETA Tue 02:39      │  >        Attitude estimation … ◂    ██    █                       ▲ 
-       Guidance, navigation, and control         │  >          Sensor fusion bias… ◂          █                         
-       experiments for the ascent and coast ph…  │  >            遥测与姿态估计的… ◂          █                         
-       rk-q9ak   4/40           ETA Mon 22:05    │             運用手順書の整備と… ◂          █                         
-         Attitude estimation filter redesign     │         ＧＲＯＵＮＤ　ＣＯＮＴ…         ██ █                         
+   rk-5usv   6/66           ETA Tue 04:57        │  >  Launch readiness for the f… ◂ ▆▆ ▆▆ ▆▆ ▆░                        
+     Flight software, from the guidance loop to  │  >    Flight software, from th… ◂    ▆▆ ▆▆ ▆░                        
+     the failover logic and the flight data re…  │  >      Guidance, navigation, … ◂    ▆▆    ▆░                        
+     rk-2svw   5/57           ETA Tue 02:39      │  >        Attitude estimation … ◂    ▆▆    ▆                       ▲ 
+       Guidance, navigation, and control         │  >          Sensor fusion bias… ◂          ▆                         
+       experiments for the ascent and coast ph…  │  >            遥测与姿态估计的… ◂          ▆                         
+       rk-q9ak   4/40           ETA Mon 22:05    │             運用手順書の整備と… ◂          ▆                         
+         Attitude estimation filter redesign     │         ＧＲＯＵＮＤ　ＣＯＮＴ…         ▆▆ ▆                         
          and its validation against recorded f…  │ 8 goals · 60 open · ETA Tue 15 04:57                                 
          rk-ytzr   3/32   Mon 28  ETA Mon 19:30  │                                                                      
-           Sensor fusion bias models for the     │ █ critical path  █ active  ▒ waiting  ░ forecast  ▀ estimate  ▲ due  
+           Sensor fusion bias models for the     │ ▆ critical path  ▆ active  ━ waiting  ░ forecast  ▀ estimate  ▲ due  
            gyroscope, accelerometer, magnetome…  │ ┊ now                                                                
            rk-657v   1/16           ETA Mon 18…  │                                                                      
              遥测与姿态估计的联合标定：在三种…   │                                                                      

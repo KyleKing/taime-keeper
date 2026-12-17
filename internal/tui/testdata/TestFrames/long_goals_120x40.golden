@@ -14,27 +14,27 @@ tk   Inbox   Goals  8    Work  60    Sessions  3    Log  328                    
          rk-ytzr   3/32   Mon 28  ETA Mon 19:30  │                                                                      
            Sensor fusion bias models for the     │     19m/cell                       09:00     12:00    15:00     18:00
            gyroscope, accelerometer, magnetome…  │ ───────────────────────────────────┬─────────┊────────┬─────────┬────
-           rk-657v   1/16           ETA Mon 18…  │ ▌>  Launch readiness for the f… ◂ ██████▒█████░░░░░░░░░░░░░░░░░░░░░░░
-             遥测与姿态估计的联合标定：在三种…   │  >    Flight software, from th… ◂ ██████▒█████░░░░░░░░░░░░░░░░░░░░░░░
-             rk-mh97   1/8            ETA Mon …  │  >      Guidance, navigation, … ◂ ██████▒█████░░░░░░░░░░░░░░░░░░░░░░░
-           運用手順書の整備と、打ち上げ前レビ…   │  >        Attitude estimation … ◂ ████▒▒▒▒████░░░░░░░░░░░░░░░░░░░░░░▸
-           rk-12ao   1/8            ETA Mon 15…  │  >          Sensor fusion bias… ◂ ████▒▒▒▒████░░░░░░░░░░░░░░░░░░░░░░ 
-       ＧＲＯＵＮＤ ＣＯＮＴＲＯＬ               │  >            遥测与姿态估计的… ◂  ███▒▒▒▒▒███░░░░░░░ ░░░░░░░░░░░░░░ 
-       ＣＯＮＳＯＬＥ ＲＥＷＲＩＴＥ             │                 ＦＬＩＧＨＴ　…    ███▒▒▒▒▒▒▒▒░░░░░░░                
+           rk-657v   1/16           ETA Mon 18…  │ ▌>  Launch readiness for the f… ◂ ▆▆▆▆▆▆━▆▆▆▆▆░░░░░░░░░░░░░░░░░░░░░░░
+             遥测与姿态估计的联合标定：在三种…   │  >    Flight software, from th… ◂ ▆▆▆▆▆▆━▆▆▆▆▆░░░░░░░░░░░░░░░░░░░░░░░
+             rk-mh97   1/8            ETA Mon …  │  >      Guidance, navigation, … ◂ ▆▆▆▆▆▆━▆▆▆▆▆░░░░░░░░░░░░░░░░░░░░░░░
+           運用手順書の整備と、打ち上げ前レビ…   │  >        Attitude estimation … ◂ ▆▆▆▆━━━━▆▆▆▆░░░░░░░░░░░░░░░░░░░░░░▸
+           rk-12ao   1/8            ETA Mon 15…  │  >          Sensor fusion bias… ◂ ▆▆▆▆━━━━▆▆▆▆░░░░░░░░░░░░░░░░░░░░░░ 
+       ＧＲＯＵＮＤ ＣＯＮＴＲＯＬ               │  >            遥测与姿态估计的… ◂  ▆▆▆━━━━━▆▆▆░░░░░░░ ░░░░░░░░░░░░░░ 
+       ＣＯＮＳＯＬＥ ＲＥＷＲＩＴＥ             │                 ＦＬＩＧＨＴ　…    ▆▆▆━━━━━━━━░░░░░░░                
        rk-fnag   1/8            ETA Mon 15:03    │                 Fix typo in th…              ░░                      
                                                  │                 遥测数据帧解析…              ░░░░░░░                 
                                                  │   ✓             Add retries                  ┊                       
-                                                 │                 Investigate wh…            ███░                      
+                                                 │                 Investigate wh…            ▆▆▆░                      
                                                  │                 ＦＬＩＧＨＴ　…              ░░░                     
-                                                 │                 Fix typo in th…    ██▄▒▒▒▒▒▒▒▒                       
+                                                 │                 Fix typo in th…    ▆▆▄━━━━━━━━                       
                                                  │  >              遥测数据帧解析…              ┊        ░░░░░░░░░░░░░░ 
-                                                 │               비행 컴퓨터 이중…           ████░░░░░                  
+                                                 │               비행 컴퓨터 이중…           ▆▆▆▆░░░░░                  
                                                  │               飛行制御ソフトウ…              ░░░░░░░                 
-                                                 │               Reconcile downli…   ███▒▒▒▒▒▒▒▒▒░░░                    
+                                                 │               Reconcile downli…   ▆▆▆━━━━━━━━━░░░                    
                                                  │               地上局コンソール…              ░░░░░                   
                                                  │               Pin the toolchai…              ░░                      
                                                  │               비행 컴퓨터 이중…              ░░░░░░░░░░░░░░░         
                                                  │               飛行制御ソフトウ…              ░░░░░░░░░░░░░░          
-                                                 │  >            Reconcile downli…    ███▒▒▒▒▒▒▒▒░░░░░░░░░              
+                                                 │  >            Reconcile downli…    ▆▆▆━━━━━━━━░░░░░░░░░              
                                                  │ Launch readiness for the first orbital attempt, covering every safet…
 ? keys   j/k select   esc overview   +/_ zoom   h/l scroll   tab next tab   : command   ctrl+l reload   q quit          

@@ -36,7 +36,7 @@ const (
 
 // Glyphs. Each fill kind has its own shape so the chart reads without color.
 const (
-	glyphActive         = '█'
+	glyphActive         = '▆'
 	glyphAxis           = '─'
 	glyphDue            = '▲'
 	glyphDone           = '✓'
@@ -49,7 +49,7 @@ const (
 	glyphOverrun        = '▄'
 	glyphSelected       = '▌'
 	glyphTick           = '┬'
-	glyphWait           = '▒'
+	glyphWait           = '━'
 )
 
 // Run is a stretch of text with one style. Critical marks the critical path,
@@ -260,6 +260,13 @@ func cleanText(s string) string {
 
 		return r
 	}, s)
+}
+
+// Mark is the glyph a fill kind draws with, for text that names it.
+func Mark(k Kind) string {
+	r, _ := fillGlyph(k)
+
+	return string(r)
 }
 
 func fillGlyph(k Kind) (rune, Class) {

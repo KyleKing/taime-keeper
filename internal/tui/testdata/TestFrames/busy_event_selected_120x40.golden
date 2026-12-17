@@ -1,40 +1,40 @@
 tk   Inbox  5    Goals  3    Work  22    Sessions  4    Log  226           acme/rocket  3 live  ETA Wed 16:05  1 at risk
 ────────────────────────────────────────────────────────━━━━━━━━━───────────────────────────────────────────────────────
 ── Today 34 ──────────────────────────────────── │ #226 claimed                                                         
- ▸ Hardware-in-the-loop sim run at three launch  │ When      Mon Dec 14 11:32:00 · 28m ago                              
-   azimuths · open → in_progress                 │ Actor     7c1e4b52 feat/ascent-guidance                              
-   11:32  claimed        7c1e4b52                │ Issue     rk-uur8 Hardware-in-the-loop sim run at three launch       
- · Hardware watchdog timer configuration ·       │           azimuths                                                   
-   https://github.com/acme/rocket/actions/runs…  │ Old       open                                                       
-   11:30  linked         7c1e4b52                │ New       in_progress                                                
- → Hardware watchdog timer configuration ·       │                                                                      
-   in_progress → waiting                         │ ── Data ─────────────────────────────────────────────────────────────
-   11:30  status         7c1e4b52                │ {                                                                    
- ? Is the launch window fixed to the range slot  │   "active_sec": 0,                                                   
-   on the 14th, or can we slip a week? It chan…  │   "branch": "feat/ascent-guidance",                                  
-   11:20  asked          5a8e1c97                │   "wait_sec": 0,                                                     
- # NaN in quaternion normalize at high roll      │   "worktree": "/home/dev/rocket-guidance"                            
-   rate · Repro above 240 deg/s roll. Clamping…  │ }                                                                    
-   11:00  commented      5a8e1c97                │                                                                      
- ? IMU drift compensation · Do we standardize    │                                                                      
-   on NED or ENU for the body-frame axes? The …  │                                                                      
-   10:50  asked          0b9f2a6d                │                                                                      
- ▸ Hardware watchdog timer configuration · open  │                                                                      
-   → in_progress                                 │                                                                      
-   10:45  claimed        7c1e4b52                │                                                                      
- ▸ IMU drift compensation · waiting →            │                                                                      
-   in_progress                                   │                                                                      
-   10:00  claimed        0b9f2a6d                │                                                                      
- · session ended · other                         │                                                                      
-   09:55  session_end    c92f7e08                │                                                                      
- → Fuzz corpus for the frame parser ·            │                                                                      
-   in_progress → open                            │                                                                      
-   09:52  status         c92f7e08                │                                                                      
- · Fuzz corpus for the frame parser · Minimize   │                                                                      
-   the crashers and add them as regression tes…  │                                                                      
-   09:52  handoff        c92f7e08                │                                                                      
- · NaN in quaternion normalize at high roll      │                                                                      
-   rate · https://github.com/acme/rocket/issue…  │                                                                      
-   09:50  linked         5a8e1c97                │                                                                      
- ▸ NaN in quaternion normalize at high roll      │                                                                      
+ ▸ 11:32 Hardware-in-the-loop sim run at three…  │ When      Mon Dec 14 11:32:00 · 28m ago                              
+         open → in_progress                      │ Actor     7c1e4b52 feat/ascent-guidance                              
+ · 11:30 Hardware watchdog timer configuration   │ Issue     rk-uur8 Hardware-in-the-loop sim run at three launch       
+         https://github.com/acme/rocket/action…  │           azimuths                                                   
+ → 11:30 Hardware watchdog timer configuration   │ Old       open                                                       
+         in_progress → waiting                   │ New       in_progress                                                
+ ? 11:20 Is the launch window fixed to the ran…  │                                                                      
+ # 11:00 NaN in quaternion normalize at high r…  │ ── Data ─────────────────────────────────────────────────────────────
+         Repro above 240 deg/s roll. Clamping …  │ {                                                                    
+ ? 10:50 IMU drift compensation                  │   "active_sec": 0,                                                   
+         Do we standardize on NED or ENU for t…  │   "branch": "feat/ascent-guidance",                                  
+ ▸ 10:45 Hardware watchdog timer configuration   │   "wait_sec": 0,                                                     
+         open → in_progress                      │   "worktree": "/home/dev/rocket-guidance"                            
+ ▸ 10:00 IMU drift compensation                  │ }                                                                    
+         waiting → in_progress                   │                                                                      
+ · 09:55 session ended                           │                                                                      
+         other                                   │                                                                      
+ → 09:52 Fuzz corpus for the frame parser        │                                                                      
+         in_progress → open                      │                                                                      
+ · 09:52 Fuzz corpus for the frame parser        │                                                                      
+         Minimize the crashers and add them as…  │                                                                      
+ · 09:50 NaN in quaternion normalize at high r…  │                                                                      
+         https://github.com/acme/rocket/issues…  │                                                                      
+ ▸ 09:42 NaN in quaternion normalize at high r…  │                                                                      
+         open → in_progress                      │                                                                      
+ · 09:40 NaN in quaternion normalize at high r…  │                                                                      
+         safety                                  │                                                                      
+ · 09:40 NaN in quaternion normalize at high r…  │                                                                      
+         depends on Flight software              │                                                                      
+ · 09:40 NaN in quaternion normalize at high r…  │                                                                      
+         estimate active=45m wait=-              │                                                                      
+ + 09:40 NaN in quaternion normalize at high r…  │                                                                      
+ → 09:40 IMU drift compensation                  │                                                                      
+         in_progress → waiting                   │                                                                      
+ ▸ 09:30 Fuzz corpus for the frame parser        │                                                                      
+         open → in_progress                      │                                                                      
 ? keys   j/k select   esc overview   / filter   tab next tab   : command   ctrl+l reload   q quit                       

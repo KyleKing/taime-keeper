@@ -10,7 +10,7 @@ tk   Inbox  5    Goals  3    Work  22    Sessions  4    Log  226           acme/
    azimuths                                      │                                                                      
    rk-uur8   7c1e4b52    28m/1h30m               │     9m/cell                08:00         10:00        12:00          
 ── Waiting 4 ─────────────────────────────────── │ ───────────────────────────┬─────────────┬────────────┊──────────────
- ◷ Barometer offset calibration                  │ ▌   IMU drift compensation    █████████▒▒██████████▄▄▄▄░░░░░░░░░░░░  
+ ◷ Barometer offset calibration                  │ ▌   IMU drift compensation    ▆▆▆▆▆▆▆▆▆━━▆▆▆▆▆▆▆▆▆▆▄▄▄▄░░░░░░░░░░░░  
    rk-tbnv   external    1d23h                   │ ETA Mon 13:52                                                        
  ◷ Abort sequencing state machine                │                                                                      
    rk-8zf9   review      3h40m                   │ ── Similar closed ───────────────────────────────────────────────────

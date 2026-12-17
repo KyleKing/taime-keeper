@@ -9,19 +9,24 @@ import (
 	"github.com/kyleking/aragonite/tui/palette"
 )
 
-// row is one entry of a list: a mark, a title wrapped to two lines, and a dim meta line.
+// row is one entry of a list: a mark, an optional lead column, a title wrapped to two lines, and a quieter meta
+// line when there is one.
 type row struct {
 	markFace lipgloss.Style
 	id       string
 	mark     string
-	title    string
-	meta     string
+	// lead is a fixed column between the mark and the title, such as a time.
+	lead  string
+	title string
+	meta  string
 	// section, when set, is the heading drawn above this row, the first of its section.
 	section string
 	// note is the section heading's count.
-	note   string
-	depth  int
-	recede bool
+	note  string
+	depth int
+	// titleRows caps the title's lines, maxTitleRows when zero.
+	titleRows int
+	recede    bool
 }
 
 const (
@@ -31,22 +36,44 @@ const (
 	maxTitleRows = 2
 )
 
-func (r *row) textWidth(w int) int { return max(w-rowGutter-rowIndent*r.depth-rowRightPad, 1) }
+func (r *row) leadWidth() int {
+	if r.lead == "" {
+		return 0
+	}
+
+	return ansi.StringWidth(r.lead) + 1
+}
+
+func (r *row) textWidth(w int) int {
+	return max(w-rowGutter-r.leadWidth()-rowIndent*r.depth-rowRightPad, 1)
+}
+
+func (r *row) maxTitle() int {
+	if r.titleRows > 0 {
+		return r.titleRows
+	}
+
+	return maxTitleRows
+}
 
 func (r *row) titleLines(w int) []string {
 	tw := r.textWidth(w)
 	lines := palette.Wrap(glyph.Settle(strings.Join(strings.Fields(r.title), " ")), tw)
 
-	if len(lines) > maxTitleRows {
-		rest := strings.Join(lines[maxTitleRows-1:], " ")
-		lines = append(lines[:maxTitleRows-1], ansi.Truncate(rest, tw, "…"))
+	if n := r.maxTitle(); len(lines) > n {
+		rest := strings.Join(lines[n-1:], " ")
+		lines = append(lines[:n-1], ansi.Truncate(rest, tw, "…"))
 	}
 
 	return lines
 }
 
 func (r *row) height(w int) int {
-	h := len(r.titleLines(w)) + 1
+	h := len(r.titleLines(w))
+	if r.meta != "" {
+		h++
+	}
+
 	if r.section != "" {
 		h++
 	}
@@ -58,14 +85,14 @@ func (r *row) height(w int) int {
 func (m *Model) rowLines(r *row, w int, selected bool) []string {
 	sk := &m.st.skin
 	title := sk.Body
-	meta := sk.Muted
+	meta := sk.Subtitle
 
 	if r.recede {
-		title = sk.Muted
+		title, meta = sk.Subtitle, sk.Muted
 	}
 
 	indent := strings.Repeat(" ", rowIndent*r.depth)
-	cont := strings.Repeat(" ", rowGutter) + indent
+	cont := strings.Repeat(" ", rowGutter+r.leadWidth()) + indent
 	titles := r.titleLines(w)
 	out := make([]string, 0, len(titles)+1)
 
@@ -73,12 +100,17 @@ func (m *Model) rowLines(r *row, w int, selected bool) []string {
 		head := cont
 		if k == 0 {
 			head = " " + r.markFace.Render(r.mark) + " " + indent
+			if r.lead != "" {
+				head += sk.Subtitle.Render(r.lead) + " "
+			}
 		}
 
 		out = append(out, head+title.Render(t))
 	}
 
-	out = append(out, cont+meta.Render(ansi.Truncate(r.meta, r.textWidth(w), "…")))
+	if r.meta != "" {
+		out = append(out, cont+meta.Render(ansi.Truncate(r.meta, r.textWidth(w), "…")))
+	}
 
 	for k := range out {
 		if selected {

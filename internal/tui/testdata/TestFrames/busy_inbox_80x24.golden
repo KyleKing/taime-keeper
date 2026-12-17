@@ -1,21 +1,21 @@
 tk   Inbox  5    Goals  3    Work  22    Sessions  4    Log  226 
 ─────━━━━━━━━━──────────────────────────────────────────────────────────────────
+── Questions 3 ─────────────────────────────────────────────────────────────────
  ? Is the launch window fixed to the range slot on the 14th, or can we slip a   
    week? It changes whether the failover work can wait.                         
-             asked       40m                                                    
+             asked     40m                                                      
  ? Do we standardize on NED or ENU for the body-frame axes? The drift fix       
    differs by a sign flip on two axes.                                          
-   rk-wfdx   asked       1h                                                     
+   rk-wfdx   asked     1h                                                       
  ? The packet needs a flight termination analysis. Do we reuse the vendor's FTS 
    study, or does the range want our own?                                       
-   rk-lig6   parked      2h    Thu 17                                           
+   rk-lig6   parked    2h                                                       
+── Follow-ups 1 ────────────────────────────────────────────────────────────────
  ↻ Rotate the ground station API token before the demo                          
-   rk-paoo   fired       3h                                                     
+   rk-paoo   3h                                                                 
+── Off track 1 ─────────────────────────────────────────────────────────────────
  ! Flight software                                                              
-   rk-m9u0   at risk           Tue 15                                           
-                                                                                
-                                                                                
-                                                                                
+   rk-m9u0   at risk   Tue 15                                                   
                                                                                 
                                                                                 
                                                                                 

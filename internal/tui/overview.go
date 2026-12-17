@@ -58,9 +58,11 @@ func (m *Model) inboxOverview(w, h int) []string {
 	return out
 }
 
-// bar draws filled of bw cells in face, the rest as track.
+// bar draws filled of bw cells in face, the rest as track, with the chart's own fill so stacked bars stay apart.
 func (m *Model) bar(filled, bw int, face lipgloss.Style) string {
 	filled = max(min(filled, bw), 0)
 
-	return face.Render(strings.Repeat("█", filled)) + m.st.skin.Hairline.Render(strings.Repeat("─", max(bw-filled, 0)))
+	track := m.st.skin.Hairline.Render(strings.Repeat("─", max(bw-filled, 0)))
+
+	return face.Render(strings.Repeat(gantt.Mark(gantt.KindActive), filled)) + track
 }
