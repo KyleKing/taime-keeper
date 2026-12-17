@@ -99,6 +99,8 @@ func (m *Model) run(action string, pressed []string) tea.Cmd {
 		return m.startAnswer()
 	case actionChartEarlier, actionChartLater, actionChartReset, actionChartZoomIn, actionChartZoomOut:
 		m.steer(action)
+	case actionGoalsLayout:
+		m.layout = (m.layout + 1) % (layoutTimeline + 1)
 	default:
 		m.navigate(action, pressed)
 	}
@@ -139,6 +141,10 @@ func (m *Model) gate() keys.Gate {
 		case keys.ActionSearch:
 			if m.tab != tabLog {
 				return keys.Refuse("only the log filters")
+			}
+		case actionGoalsLayout:
+			if m.tab != tabGoals {
+				return keys.Refuse("only the goals list switches layout")
 			}
 		case actionChartEarlier, actionChartLater, actionChartReset, actionChartZoomIn, actionChartZoomOut:
 			if !m.chartShown() {

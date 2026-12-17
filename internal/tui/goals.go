@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"slices"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/charmbracelet/x/ansi"
@@ -40,40 +41,42 @@ func buildGoals(s Snapshot) []goalNode {
 	return out
 }
 
-// Column widths of a goal row's meta line.
-var goalCols = []int{8, 14, 10}
-
 func (m *Model) goalRows() []row {
 	rows := make([]row, 0, len(m.goals))
-	chart := m.inline(m.goalsChart, m.viewOf(""))
 	today := m.closedToday()
 
 	for k := range m.goals {
 		g := &m.goals[k].goal
-		progress := missing
-
-		if g.Leaves > 0 {
-			progress = fmt.Sprintf("%d/%d", g.Closed, g.Leaves)
-		}
-
-		if n := today(g.Issue.ID); n > 0 {
-			progress += fmt.Sprintf(" +%d today", n)
-		}
-
-		due := missing
-		if g.Issue.Due != "" {
-			due = "due " + dueLabel(g.Issue.Due)
-		}
-
 		mark, face := m.riskMark(g.Risk)
-		rows = append(rows, row{
-			id: g.Issue.ID, mark: mark, markFace: face, title: g.Issue.Title, depth: g.Depth,
-			recede: g.Leaves > 0 && g.Closed == g.Leaves, chart: chart,
-			meta: metaLine(goalCols, g.Issue.ID, progress, due),
-		})
+		r := row{
+			id: g.Issue.ID, mark: mark, markFace: face, title: g.Issue.Title, depth: g.Depth, titleRows: 1,
+			recede: g.Leaves > 0 && g.Closed == g.Leaves, cols: m.goalCells(g, today(g.Issue.ID), m.layout),
+		}
+
+		if m.layout == layoutTimeline {
+			r.titleCells = timelineTitle
+			r.bar = func(w int) string { return m.goalBar(g, w) }
+		}
+
+		rows = append(rows, r)
 	}
 
 	return rows
+}
+
+// goalsHead is the line above the Goals list: each column's name, then the timeline's hours.
+func (m *Model) goalsHead(w int) string {
+	r := row{cols: goalHeader(m.layout)}
+	line := strings.Repeat(" ", rowGutter) + pad("Goal", r.titleWidth(w)) + strings.Repeat(" ", asideGap) + r.cols
+
+	if m.layout == layoutTimeline {
+		r.titleCells = timelineTitle
+		r.bar = m.timelineAxis
+		line = strings.Repeat(" ", rowGutter) + pad("Goal", r.titleWidth(w)) + strings.Repeat(" ", asideGap) + r.cols +
+			strings.Repeat(" ", asideGap) + r.bar(r.barCells(w))
+	}
+
+	return fit(m.st.skin.Subtitle.Render(line), w)
 }
 
 // goalsChart is every goal on a window from a working day back to just past the last forecast end, on hour
@@ -275,19 +278,29 @@ func (m *Model) criticalNote(id string) string {
 func (m *Model) holders(id string) string {
 	g := m.snap.Report.Graph
 
-	var held []string
+	var who []string
+
+	ids := map[string][]string{}
 
 	for _, i := range append([]*store.Issue{g.Issue(id)}, g.Descendants(id)...) {
 		if i.Status != store.StatusInProgress {
 			continue
 		}
 
-		if h := holder(i) + " " + i.ID; !slices.Contains(held, h) {
-			held = append(held, h)
+		h := holder(i)
+		if _, ok := ids[h]; !ok {
+			who = append(who, h)
 		}
+
+		ids[h] = append(ids[h], i.ID)
 	}
 
-	return orMissing(joinList(held))
+	held := make([]string, 0, len(who))
+	for _, h := range who {
+		held = append(held, h+" ("+strings.Join(ids[h], ", ")+")")
+	}
+
+	return orMissing(strings.Join(held, "; "))
 }
 
 func handoffNote(i *store.Issue) string {

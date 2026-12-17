@@ -83,6 +83,7 @@ type Model struct {
 	refresh     time.Duration
 	height      int
 	tab         tabID
+	layout      goalLayout
 	ap          Appearance
 	loadErr     bool
 	statusErr   bool

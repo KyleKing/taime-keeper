@@ -1,20 +1,18 @@
 tk   Inbox  4    Goals 4   Work 7   Sessions 2   Log 59            acme/rocket  1 live  ETA Wed 12:50  2 late  1 at risk
 ─────────────────━━━━━━━────────────────────────────────────────────────────────────────────────────────────────────────
-            12:00        Tue 15        12:00        Wed 16        12:00    │ ── Off track 3 ────────────────────────────
- ! Beta cutoff                                                             │                                            
-   rk-698d   0/4             due Sun 13                                    │ ! Beta cutoff  20h over · lands 20:00      
-   ◂  ━     ┊          ETA 17:00 · 17h over                                │   held by e8d27a0c main rk-yhaq            
+   Goal                  Done                 Due     ETA        Late      │ ── Off track 3 ────────────────────────────
+ ! Beta cutoff           ────────  0/4        Sun 13  20:00      20h over  │                                            
+ ▲ Docs freeze           ────────  0/3        Tue 15  Wed 12:50  at risk   │ ! Beta cutoff  20h over · lands 20:00      
+ · Pilot customer onbo…                       Thu 17  12:00                │   held by e8d27a0c main (rk-yhaq)          
+ ! Payload bay vibrati…                       Fri 11  17:00      2d over   │                                            
+                                                                           │ ▲ Docs freeze  12h over · lands Wed 12:50  
                                                                            │                                            
- ▲ Docs freeze                                                             │ ▲ Docs freeze  12h over · lands Wed 12:50  
-   rk-hys0   0/3             due Tue 15                                    │                                            
-   ◂━━━━━━━━━         ┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄▲┄┄┄┄┄┄┄┄┄┄┄┄┄         │ ! Payload bay vibra…  2d over · lands 17:00
+                                                                           │ ! Payload bay vibra…  2d over · lands 17:00
                                                                            │                                            
- · Pilot customer onboarding                                               │                                            
-   rk-1sob                   due Thu 17                                    │ ── Lands next ─────────────────────────────
-            ┊                                                           ▸  │ 20:00      Beta cutoff                     
+                                                                           │                                            
+                                                                           │ ── Lands next ─────────────────────────────
+                                                                           │ 20:00      Beta cutoff                     
                                                                            │ Wed 12:50  Docs freeze                     
- ! Payload bay vibration test plan                                         │                                            
-   rk-izq2                   due Fri 11                                    │                                            
                                                                            │                                            
                                                                            │                                            
                                                                            │                                            
@@ -37,4 +35,6 @@ tk   Inbox  4    Goals 4   Work 7   Sessions 2   Log 59            acme/rocket  
                                                                            │                                            
                                                                            │                                            
                                                                            │                                            
-? keys   j/k select   +/_ zoom   h/l scroll   tab next tab   : command   ctrl+l reload   q quit                         
+                                                                           │                                            
+                                                                           │                                            
+? keys   j/k select   +/_ zoom   h/l scroll   L layout   tab next tab   : command   ctrl+l reload   q quit              

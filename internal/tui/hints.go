@@ -4,6 +4,7 @@ import (
 	"slices"
 
 	"github.com/kyleking/aragonite/tui/keyhint"
+	"github.com/kyleking/aragonite/tui/keys"
 )
 
 // Footer priorities: the lowest hint is shed first when the line runs out of room.
@@ -16,6 +17,21 @@ const (
 	prioAnswer = 7
 	prioEnter  = 8
 )
+
+// tabHints is the one key only the current tab answers.
+func (m *Model) tabHints(gate keys.Gate) []keyhint.Hint {
+	switch m.tab {
+	case tabGoals:
+		return []keyhint.Hint{{Key: "L", What: "layout", Priority: prioAnswer}}
+	case tabLog:
+		return []keyhint.Hint{{Key: "/", What: "filter", Priority: prioAnswer}}
+	case tabInbox:
+		return []keyhint.Hint{gate.Mark(keyhint.Hint{Key: "r", What: "reply", Priority: prioAnswer}, actionAnswer)}
+	case tabWork, tabSessions, tabCount:
+	}
+
+	return nil
+}
 
 func (m *Model) hints() []keyhint.Hint {
 	if m.answer != nil {
@@ -56,14 +72,7 @@ func (m *Model) hints() []keyhint.Hint {
 		}
 	}
 
-	if m.tab == tabLog {
-		h = append(h, keyhint.Hint{Key: "/", What: "filter", Priority: prioAnswer})
-	}
-
-	if m.tab == tabInbox {
-		h = append(h, gate.Mark(keyhint.Hint{Key: "r", What: "reply", Priority: prioAnswer}, actionAnswer))
-	}
-
+	h = append(h, m.tabHints(gate)...)
 	h = append(h,
 		keyhint.Hint{Key: "tab", What: "next tab", Priority: prioTab},
 		keyhint.Hint{Key: ":", What: "command", Priority: prioMove},

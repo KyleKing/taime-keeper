@@ -12,6 +12,7 @@ const (
 	actionChartReset   = "chart-reset"
 	actionChartZoomIn  = "chart-zoom-in"
 	actionChartZoomOut = "chart-zoom-out"
+	actionGoalsLayout  = "goals-layout"
 	actionPrevTab      = "prev-tab"
 	actionSelect       = "select"
 	actionTab          = "tab"
@@ -49,6 +50,7 @@ func toolBindings() []keys.Binding {
 		b(keys.GroupView, actionChartEarlier, "scroll the chart earlier", "h", "left"),
 		b(keys.GroupView, actionChartLater, "scroll the chart later", "l", "right"),
 		b(keys.GroupView, actionChartReset, "fit the chart to the open work", "0"),
+		b(keys.GroupView, actionGoalsLayout, "switch the goals list between table and timeline", "L"),
 		b(keys.GroupWrite, actionSelect, "open the item, answer a question, or expand the closed issues", keyEnter),
 		b(keys.GroupWrite, actionAnswer, "answer the selected question", "r"),
 	}

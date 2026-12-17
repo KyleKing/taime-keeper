@@ -1,17 +1,9 @@
 tk   Inbox  5    Goals 3   Work 22   Sessions 4   Log 226
 ─────────────────━━━━━━━────────────────────────────────────────────────────────
-            12:00         Tue 15        12:00         Wed 16        12:00       
-   Launch readiness                                                             
-   rk-7jtd   4/17            due Wed 23                                         
-   ◂━       ┊                            ┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄       ▸ 
-                                                                                
- ▲   Flight software                                                            
-     rk-m9u0   4/13            due Tue 15                                       
-   ◂━       ┊            ┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄▲┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄         
-                                                                                
-   Ground control                                                               
-   rk-kpk5   3/10            due Wed 30                                         
-   ◂        ┊                                                                 ▸ 
+   Goal                        Done                 Due     ETA        Late     
+   Launch readiness            ━───────  4/17       Wed 23  Wed 16:05           
+ ▲   Flight software           ━━──────  4/13       Tue 15  Wed 16:05  at risk  
+   Ground control              ━━──────  3/10       Wed 30  Tue 00:15           
                                                                                 
                                                                                 
                                                                                 
@@ -21,4 +13,12 @@ tk   Inbox  5    Goals 3   Work 22   Sessions 4   Log 226
                                                                                 
                                                                                 
                                                                                 
-? keys   j/k select   ⏎ detail   tab next tab   : command   q quit              
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+? keys   j/k select   ⏎ detail   L layout   tab next tab   : command   q quit   

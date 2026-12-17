@@ -1,4 +1,4 @@
-tk   Inbox  5    Goals 3   Work 22   Sessions 4   Log ╭─ keys · 22 of 22 ──────────────────────────────────────────────╮
+tk   Inbox  5    Goals 3   Work 22   Sessions 4   Log ╭─ keys · 23 of 23 ──────────────────────────────────────────────╮
 ─────━━━━━━━━━────────────────────────────────────────│ a key explains itself · / filters                              │
 ── Questions 3 ───────────────────────────────── │ ── │ ── General ─────────────────────────────────────────────────── │
  ? Is the launch window fixed to the range slot  │    │ ▌ q          quit                                              │
@@ -24,11 +24,11 @@ tk   Inbox  5    Goals 3   Work 22   Sessions 4   Log ╭─ keys · 22 of 22 �
                                                  │    │   h/left     scroll the chart earlier · open the goals chart … │
                                                  │    │   l/right    scroll the chart later · open the goals chart fi… │
                                                  │    │   0          fit the chart to the open work · open the goals … │
+                                                 │    │   L          switch the goals list between table and timeline… │
                                                  │    │ ── Write ───────────────────────────────────────────────────── │
                                                  │    │   enter      open the item, answer a question, or expand the … │
                                                  │    │   r          answer the selected question · select a question… │
                                                  │    │ ── General · q  quit ───────────────────────────────────────── │
-                                                 │    │                                                                │
                                                  │    │                                                                │
                                                  │    │                                                                │
                                                  │    │                                                                │

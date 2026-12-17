@@ -1,40 +1,40 @@
 tk   Inbox   Goals 8   Work 60   Sessions 3   Log 328                                 acme/rocket  3 live  ETA Tue 05:00
 ─────────────━━━━━━━────────────────────────────────────────────────────────────────────────────────────────────────────
-        06:00   09:00   12:00   15:00   18:00   21:00   Tue 15  03:00      │ rk-5usv Launch readiness for the first orbi
-   Launch readiness for the first orbital attempt, covering every safety,  │ ETA       Tue 05:00                        
-   range, and regulatory deliverable the vehicle needs                     │ Progress  6 of 66 done                     
-   rk-5usv   6/66                                                          │ Critical  critical path runs through       
-   ◂                    ┊                                                  │           rk-2svw                          
-                                                                           │ Held by   d5a2f8e1                         
-     Flight software, from the guidance loop to the failover logic and     │           feature/guidance-navigation-cont…
-     the flight data recorder                                              │           rk-k7dt, 81f6d3a4                
-     rk-2svw   5/57                                                        │           ui/ＧＲＯＵＮＤ-ＣＯＮＳＯＬＥ   
-   ◂                    ┊                                                  │           rk-a1ri, 81f6d3a4                
-                                                                           │           ui/ＧＲＯＵＮＤ-ＣＯＮＳＯＬＥ   
-       Guidance, navigation, and control experiments for the ascent and    │                                            
-       coast phases                                                        │                              12:00         
-       rk-q9ak   4/40                                                      │ ─────────────────────────────┊─────────────
-   ◂                ━   ┊                            ETA 18:55             │ ▌>  Launch readiness… ◂▆▆▆▆▆▆▆░░░░░░░░░░░░░
+   Goal                  Done                 Due     ETA        Late      │ rk-5usv Launch readiness for the first orbi
+   Launch readiness fo…  ────────  6/66               Tue 05:00            │ ETA       Tue 05:00                        
+     Flight software, …  ────────  5/57               Tue 02:40            │ Progress  6 of 66 done                     
+       Guidance, navig…  ────────  4/40               22:05                │ Critical  critical path runs through       
+         Attitude esti…  ────────  3/32       Mon 28  19:30                │           rk-2svw                          
+           Sensor fusi…  ────────  1/16               18:55                │ Held by   d5a2f8e1                         
+             遥测与姿…   ━───────  1/8                18:55                │           feature/guidance-navigation-cont…
+           運用手順書…   ━───────  1/8                15:05                │           (rk-k7dt, rk-0k24); 81f6d3a4     
+       ＧＲＯＵＮＤ Ｃ…  ━───────  1/8                15:05                │           ui/ＧＲＯＵＮＤ-ＣＯＮＳＯＬＥ   
+                                                                           │           (rk-a1ri, rk-fr8u); 2c9e5b07     
+                                                                           │           feature/遥测-解析器-重构         
+                                                                           │                                            
+                                                                           │                              12:00         
+                                                                           │ ─────────────────────────────┊─────────────
+                                                                           │ ▌>  Launch readiness… ◂▆▆▆▆▆▆▆░░░░░░░░░░░░░
                                                                            │  >    Flight softwar… ◂▆▆▆▆▆▆▆░░░░░░░░░░░░░
-         Attitude estimation filter redesign and its validation against    │  >      Guidance, na… ◂▆▆▆▆▆▆▆░░░░░░░░░░░░░
-         recorded flight data                                              │  >        Attitude e… ◂▆▆▆━▆▆▆░░░░░░░░░░░░▸
-         rk-ytzr   3/32            due Mon 28                              │  >          Sensor f… ◂▆▆▆━▆▆▆░░░░░░░░░░░░ 
-   ◂               ━━━  ┊                                               ▸  │  >            遥测与… ◂▆▆▆━━▆▆░░░░░░░░░░░░ 
+                                                                           │  >      Guidance, na… ◂▆▆▆▆▆▆▆░░░░░░░░░░░░░
+                                                                           │  >        Attitude e… ◂▆▆▆━▆▆▆░░░░░░░░░░░░▸
+                                                                           │  >          Sensor f… ◂▆▆▆━▆▆▆░░░░░░░░░░░░ 
+                                                                           │  >            遥测与… ◂▆▆▆━━▆▆░░░░░░░░░░░░ 
                                                                            │                 ＦＬ…  ▆▆▆━━━━░░░░         
-           Sensor fusion bias models for the gyroscope, accelerometer,     │                 Fix …        ░░ ETA 12:30  
-           magnetometer, and barometer                                     │                 遥测…        ░░░░░         
-           rk-657v   1/16                                                  │   ✓             Add …        ┊             
-   ◂               ━━━  ┊                    ETA 18:55                     │                 Inve…       ▆▆░ ETA 12:35  
+                                                                           │                 Fix …        ░░ ETA 12:30  
+                                                                           │                 遥测…        ░░░░░         
+                                                                           │   ✓             Add …        ┊             
+                                                                           │                 Inve…       ▆▆░ ETA 12:35  
                                                                            │                 ＦＬ…        ░░ ETA 12:45  
-             遥测与姿态估计的联合标定：在三种温度下重新测量零偏并更新补…   │                 Fix …   ▆▄━━━━             
-             rk-mh97   1/8                                                 │  >              遥测…        ┊    ░░░░░░░░ 
-   ◂               ━━━  ┊                    ETA 18:55                     │               비행 …       ▆▆▆░░░ ETA 13:40
+                                                                           │                 Fix …   ▆▄━━━━             
+                                                                           │  >              遥测…        ┊    ░░░░░░░░ 
+                                                                           │               비행 …       ▆▆▆░░░ ETA 13:40
                                                                            │               飛行制…        ░░░░░         
-           運用手順書の整備と、打ち上げ前レビューで指摘された項目の反映    │               Reconc…  ▆▆━━━━━░░ ETA 13:10 
-           rk-12ao   1/8                                                   │               地上局…        ░░░ ETA 13:15 
-   ◂               ━━━━ ┊         ETA 15:05                                │               Pin th…        ░░ ETA 12:30  
+                                                                           │               Reconc…  ▆▆━━━━━░░ ETA 13:10 
+                                                                           │               地上局…        ░░░ ETA 13:15 
+                                                                           │               Pin th…        ░░ ETA 12:30  
                                                                            │               비행 …         ░░░░░░░░░     
-       ＧＲＯＵＮＤ ＣＯＮＴＲＯＬ ＣＯＮＳＯＬＥ ＲＥＷＲＩＴＥ           │               飛行制…        ░░░░░░░░      
-       rk-fnag   1/8                                                       │  >            Reconc…   ▆▆━━━━░░░░░        
-   ◂               ━━━━━━         ETA 15:05                                │ Launch readiness for the first orbital att…
-? keys   j/k select   esc overview   +/_ zoom   h/l scroll   tab next tab   : command   ctrl+l reload   q quit          
+                                                                           │               飛行制…        ░░░░░░░░      
+                                                                           │  >            Reconc…   ▆▆━━━━░░░░░        
+                                                                           │ Launch readiness for the first orbital att…
+? keys   j/k select   esc overview   +/_ zoom   h/l scroll   L layout   tab next tab   : command   q quit               

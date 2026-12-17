@@ -111,7 +111,7 @@ func (m *Model) listRows(t tabID, h int) int {
 		return h - 1
 	}
 
-	if slices.ContainsFunc(m.rows(t), func(r row) bool { return r.chart != nil }) {
+	if t == tabGoals || slices.ContainsFunc(m.rows(t), func(r row) bool { return r.chart != nil }) {
 		return h - 1
 	}
 
@@ -257,6 +257,10 @@ func (m *Model) list(sel string, w, h int) []string {
 
 	if m.tab == tabLog && m.logf.on() {
 		return append([]string{m.filterLine(w)}, m.renderList(rows, sel, m.off[m.tab], w, h-1)...)
+	}
+
+	if m.tab == tabGoals && len(rows) > 0 {
+		return append([]string{m.goalsHead(w)}, m.renderList(rows, sel, m.off[m.tab], w, h-1)...)
 	}
 
 	if axis, ok := axisHeader(rows, w); ok {

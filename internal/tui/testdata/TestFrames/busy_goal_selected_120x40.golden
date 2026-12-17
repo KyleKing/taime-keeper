@@ -1,17 +1,17 @@
 tk   Inbox  5    Goals 3   Work 22   Sessions 4   Log 226                  acme/rocket  3 live  ETA Wed 16:05  1 at risk
 ─────────────────━━━━━━━────────────────────────────────────────────────────────────────────────────────────────────────
-           12:00        Tue 15       12:00        Wed 16       12:00       │ rk-7jtd Launch readiness                   
-   Launch readiness                                                        │ Due       Wed 23                           
-   rk-7jtd   4/17            due Wed 23                                    │ ETA       Wed 16:05                        
-   ◂━      ┊                          ┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄       ▸  │ Risk      on track                         
+   Goal                  Done                 Due     ETA        Late      │ rk-7jtd Launch readiness                   
+   Launch readiness      ━───────  4/17       Wed 23  Wed 16:05            │ Due       Wed 23                           
+ ▲   Flight software     ━━──────  4/13       Tue 15  Wed 16:05  at risk   │ ETA       Wed 16:05                        
+   Ground control        ━━──────  3/10       Wed 30  Tue 00:15            │ Risk      on track                         
                                                                            │ Progress  4 of 17 done                     
- ▲   Flight software                                                       │ Critical  on the critical path             
-     rk-m9u0   4/13            due Tue 15                                  │ Held by   5a8e1c97 fix/quat-nan rk-pd2u,   
-   ◂━      ┊           ┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄▲┄┄┄┄┄┄┄┄┄┄┄┄┄┄          │           0b9f2a6d fix/imu-drift rk-wfdx,  
+                                                                           │ Critical  on the critical path             
+                                                                           │ Held by   5a8e1c97 fix/quat-nan (rk-pd2u); 
+                                                                           │           0b9f2a6d fix/imu-drift (rk-wfdx);
                                                                            │           7c1e4b52 feat/ascent-guidance    
-   Ground control                                                          │           rk-uur8                          
-   rk-kpk5   3/10            due Wed 30                                    │                                            
-   ◂       ┊                                                            ▸  │                               Mon 14       
+                                                                           │           (rk-uur8)                        
+                                                                           │                                            
+                                                                           │                               Mon 14       
                                                                            │ ──────────────────────────────┬──────────┊─
                                                                            │ ▌>  Launch readiness  ◂━━━━━━━━━━━━▆▆▆▆▆▆▆▸
                                                                            │  >!   Flight software ◂━━━━━━━━━━━━▆▆▆▆▆▆▆▸
@@ -37,4 +37,4 @@ tk   Inbox  5    Goals 3   Work 22   Sessions 4   Log 226                  acme/
                                                                            │                                            
                                                                            │                                            
                                                                            │                                            
-? keys   j/k select   esc overview   +/_ zoom   h/l scroll   tab next tab   : command   ctrl+l reload   q quit          
+? keys   j/k select   esc overview   +/_ zoom   h/l scroll   L layout   tab next tab   : command   q quit               

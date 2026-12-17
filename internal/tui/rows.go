@@ -23,7 +23,11 @@ type row struct {
 	title string
 	// aside is quieter text flush right on the title's line, taking at most asideShare percent of the row.
 	aside string
-	meta  string
+	// cols is styled fixed-width text right after the title on its line, never cut.
+	cols string
+	// bar, when set, draws the rest of the title's line past cols, given its width.
+	bar  func(w int) string
+	meta string
 	// section, when set, is the heading drawn above this row, the first of its section.
 	section string
 	// note is the section heading's count.
@@ -31,7 +35,9 @@ type row struct {
 	depth int
 	// titleRows caps the title's lines, maxTitleRows when zero.
 	titleRows int
-	recede    bool
+	// titleCells, when set, fixes the title's width with its indent, so cols and bar line up across rows.
+	titleCells int
+	recede     bool
 }
 
 const (
@@ -64,6 +70,29 @@ func (r *row) asideWidth(w int) int {
 	return min(ansi.StringWidth(r.aside), r.textWidth(w)*asideShare/percent) + asideGap
 }
 
+func (r *row) colsWidth() int {
+	if r.cols == "" {
+		return 0
+	}
+
+	return ansi.StringWidth(r.cols) + asideGap
+}
+
+// titleWidth is the cells the title gets on its line.
+func (r *row) titleWidth(w int) int {
+	rest := r.textWidth(w) - r.asideWidth(w) - r.colsWidth()
+	if r.titleCells > 0 {
+		rest = min(rest, min(r.titleCells, r.textWidth(w)*timelineShare/percent)-rowIndent*r.depth)
+	}
+
+	return max(rest, 1)
+}
+
+// barCells is the cells left for the bar past the title and cols.
+func (r *row) barCells(w int) int {
+	return max(r.textWidth(w)-r.titleWidth(w)-r.colsWidth()-asideGap, 1)
+}
+
 func (r *row) maxTitle() int {
 	if r.titleRows > 0 {
 		return r.titleRows
@@ -73,7 +102,7 @@ func (r *row) maxTitle() int {
 }
 
 func (r *row) titleLines(w int) []string {
-	tw := r.textWidth(w) - r.asideWidth(w)
+	tw := r.titleWidth(w)
 	lines := palette.Wrap(glyph.Settle(strings.Join(strings.Fields(r.title), " ")), tw)
 
 	if n := r.maxTitle(); len(lines) > n {
@@ -126,10 +155,8 @@ func (m *Model) rowLines(r *row, w int, selected bool) []string {
 		}
 
 		line := head + title.Render(t)
-		if k == 0 && r.aside != "" {
-			aw := r.asideWidth(w) - asideGap
-			pad := strings.Repeat(" ", max(r.textWidth(w)-aw-ansi.StringWidth(t), 0))
-			line += pad + meta.Render(ansi.Truncate(r.aside, aw, "…"))
+		if k == 0 {
+			line += r.tail(t, w, meta)
 		}
 
 		out = append(out, line)
@@ -155,6 +182,27 @@ func (m *Model) rowLines(r *row, w int, selected bool) []string {
 
 	if r.section != "" {
 		out = append([]string{fit(sk.Rule(r.section, r.note, w), w)}, out...)
+	}
+
+	return out
+}
+
+// tail is what follows the title on its first line: cols and the bar, then the aside flush right.
+func (r *row) tail(t string, w int, meta lipgloss.Style) string {
+	var out string
+
+	if r.cols != "" || r.bar != nil {
+		out += strings.Repeat(" ", max(r.titleWidth(w)-ansi.StringWidth(t), 0)+asideGap) + r.cols
+	}
+
+	if r.bar != nil {
+		out += strings.Repeat(" ", asideGap) + r.bar(r.barCells(w))
+	}
+
+	if r.aside != "" {
+		aw := r.asideWidth(w) - asideGap
+		gap := strings.Repeat(" ", max(r.textWidth(w)-aw-ansi.StringWidth(t), 0))
+		out += gap + meta.Render(ansi.Truncate(r.aside, aw, "…"))
 	}
 
 	return out

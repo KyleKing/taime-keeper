@@ -1,17 +1,16 @@
 tk   Inbox  5    Goals 3   Work 22   Sessions 4   Log 226                  acme/rocket  3 live  ETA Wed 16:05  1 at risk
 ─────────────────━━━━━━━────────────────────────────────────────────────────────────────────────────────────────────────
-           12:00        Tue 15       12:00        Wed 16       12:00       │ ── Off track 1 ────────────────────────────
-   Launch readiness                                                        │                                            
-   rk-7jtd   4/17            due Wed 23                                    │ ▲ Flight softw…  16h over · lands Wed 16:05
-   ◂━      ┊                          ┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄       ▸  │   ? Do we standardize on NED or ENU for th…
-                                                                           │   held by 5a8e1c97 fix/quat-nan rk-pd2u, 0…
- ▲   Flight software                                                       │                                            
-     rk-m9u0   4/13            due Tue 15                                  │                                            
-   ◂━      ┊           ┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄▲┄┄┄┄┄┄┄┄┄┄┄┄┄┄          │ ── Lands next ─────────────────────────────
+   Goal                  Done                 Due     ETA        Late      │ ── Off track 1 ────────────────────────────
+   Launch readiness      ━───────  4/17       Wed 23  Wed 16:05            │                                            
+ ▲   Flight software     ━━──────  4/13       Tue 15  Wed 16:05  at risk   │ ▲ Flight softw…  16h over · lands Wed 16:05
+   Ground control        ━━──────  3/10       Wed 30  Tue 00:15            │   ? Do we standardize on NED or ENU for th…
+                                                                           │   held by 5a8e1c97 fix/quat-nan (rk-pd2u);…
+                                                                           │                                            
+                                                                           │                                            
+                                                                           │ ── Lands next ─────────────────────────────
                                                                            │ Tue 00:15  Ground control                  
-   Ground control                                                          │ Wed 16:05  Launch readiness                
-   rk-kpk5   3/10            due Wed 30                                    │ Wed 16:05  Flight software                 
-   ◂       ┊                                                            ▸  │                                            
+                                                                           │ Wed 16:05  Launch readiness                
+                                                                           │ Wed 16:05  Flight software                 
                                                                            │                                            
                                                                            │                                            
                                                                            │                                            
@@ -37,4 +36,5 @@ tk   Inbox  5    Goals 3   Work 22   Sessions 4   Log 226                  acme/
                                                                            │                                            
                                                                            │                                            
                                                                            │                                            
-? keys   j/k select   +/_ zoom   h/l scroll   tab next tab   : command   ctrl+l reload   q quit                         
+                                                                           │                                            
+? keys   j/k select   +/_ zoom   h/l scroll   L layout   tab next tab   : command   ctrl+l reload   q quit              
