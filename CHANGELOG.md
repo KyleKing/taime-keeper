@@ -1,3 +1,23 @@
+## v0.6.0 (2026-12-17)
+
+### Feat
+
+- **tui**: trial a goals table and a one-line timeline side by side, switched with L
+- **checkouts**: show who holds or reserved each sibling checkout and refuse claims on taken ones
+- **tui**: color log outcomes, fold planning bursts, tag each row's session, and summarize today beside the log
+- **tui**: fit the goals chart to the working day, say how far late a goal lands, and list what holds each one
+- **tui**: draw each goal's and session's bar inside its list row on one shared axis
+- **tui**: draw chart spans as background fills with direct ETA labels instead of a legend
+- **tui**: merge each issue's events per minute in the log, fold session noise, and chart activity over the whole span
+
+### Fix
+
+- **tui**: draw only the Inbox count as a chip and the footer status in subtitle
+- **tui**: keep glyph bars in stacked charts so neighboring rows stay apart
+- **tui**: open on the first tab with rows and point empty tabs at the next one
+- **tui**: put a blank line between rows of wrapping lists and above section headings
+- **tui**: group the inbox, lead log rows with time, raise meta contrast, and keep stacked bars apart
+
 ## v0.5.1 (2026-12-17)
 
 ### Fix
