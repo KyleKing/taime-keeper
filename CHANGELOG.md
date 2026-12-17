@@ -1,3 +1,11 @@
+## v0.4.1 (2026-12-17)
+
+### Fix
+
+- **tui**: zoom the chart around now so far due dates cannot scroll work away
+- accept --related and --discovered-from on create
+- **tui**: reset scroll margins on resize and drive the TUI end to end in a pty
+
 ## v0.4.0 (2026-12-17)
 
 ### Feat
