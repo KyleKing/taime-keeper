@@ -130,7 +130,10 @@ func (m *Model) chartLines(c gantt.Chart, w int, v chartView, bare bool) []strin
 		c.Rows[k].Note = m.rowNote(&c.Rows[k])
 	}
 
-	if c.Window > 0 {
+	switch {
+	case !c.From.IsZero():
+		o.From, o.To = c.From, c.To
+	case c.Window > 0:
 		o.From, o.To = in.Now.Add(-c.Window), in.Now.Add(c.Window/windowMargin)
 	}
 
@@ -162,9 +165,12 @@ func (m *Model) rowNote(r *gantt.Row) string {
 	}
 
 	now := m.snap.Report.Generated
-	note := "ETA " + etaLabel(now, now.Add(time.Duration(f.Finish(r.ID)*float64(time.Minute))), m.loc)
+	eta := now.Add(time.Duration(f.Finish(r.ID) * float64(time.Minute)))
+	note := "ETA " + etaLabel(now, eta, m.loc)
 
 	switch {
+	case r.Late && !r.Due.IsZero() && overLabel(eta, r.Due) != "":
+		note += " · " + overLabel(eta, r.Due)
 	case r.Late:
 		note += " · late"
 	case r.AtRisk:

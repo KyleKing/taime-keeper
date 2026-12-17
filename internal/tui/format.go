@@ -2,6 +2,7 @@ package tui
 
 import (
 	"fmt"
+	"path"
 	"strings"
 	"time"
 
@@ -41,16 +42,46 @@ func dueLabel(due string) string {
 	return d.Format("Mon 02")
 }
 
+// etaLabel names when eta falls, up to the next etaStep so the label holds still between refreshes: the time alone
+// today, the weekday and time within the week, and the date past that.
 func etaLabel(now, eta time.Time, loc *time.Location) string {
 	if eta.IsZero() {
 		return missing
 	}
 
-	if eta.Sub(now) < etaWeek {
-		return eta.In(loc).Format("Mon 15:04")
+	at := eta.Add(etaStep - time.Nanosecond).Truncate(etaStep).In(loc)
+
+	switch {
+	case sameDay(at, now.In(loc)):
+		return at.Format("15:04")
+	case eta.Sub(now) < etaWeek:
+		return at.Format("Mon 15:04")
 	}
 
-	return eta.In(loc).Format("Mon Jan 2")
+	return at.Format("Mon Jan 2")
+}
+
+const etaStep = 5 * time.Minute
+
+func sameDay(a, b time.Time) bool {
+	ay, am, ad := a.Date()
+	by, bm, bd := b.Date()
+
+	return ay == by && am == bm && ad == bd
+}
+
+// overLabel says how far past its due day a goal will land, in whole hours or days.
+func overLabel(eta, dueEnd time.Time) string {
+	d := eta.Sub(dueEnd)
+
+	switch {
+	case d <= 0:
+		return ""
+	case d < hoursPerDay*time.Hour:
+		return fmt.Sprintf("%dh over", max(int(d.Hours()), 1))
+	}
+
+	return fmt.Sprintf("%dd over", int(d.Hours())/hoursPerDay)
 }
 
 // shortActor shortens a session id to what `tk status` shows.
@@ -69,8 +100,8 @@ func holder(i *store.Issue) string {
 	}
 
 	where := i.Branch
-	if where == "" {
-		where = i.Worktree
+	if where == "" && i.Worktree != "" {
+		where = path.Base(i.Worktree)
 	}
 
 	return strings.TrimSpace(shortActor(i.Assignee) + " " + where)

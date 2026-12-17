@@ -150,7 +150,7 @@ func (m *Model) rowLines(r *row, w int, selected bool) []string {
 	}
 
 	if r.chart != nil {
-		out = append(out, fit(strings.Repeat(" ", rowGutter)+r.chart.at(barWidth(w)).bars[r.id], w))
+		out = append(out, m.barLine(r.chart.at(barWidth(w)).bars[r.id], w, selected))
 	}
 
 	if r.section != "" {
@@ -158,6 +158,19 @@ func (m *Model) rowLines(r *row, w int, selected bool) []string {
 	}
 
 	return out
+}
+
+// barLine places a row's bar past the mark gutter. Selected, the band fills the cells around the bar and leaves the
+// bar's own colors alone.
+func (m *Model) barLine(bar string, w int, selected bool) string {
+	gutter := strings.Repeat(" ", rowGutter)
+	if !selected {
+		return fit(gutter+bar, w)
+	}
+
+	rest := max(w-rowGutter-ansi.StringWidth(bar), 0)
+
+	return m.st.skin.Select(gutter, rowGutter) + bar + m.st.skin.Select(strings.Repeat(" ", rest), rest)
 }
 
 // fit pads or cuts a styled line to exactly w cells.

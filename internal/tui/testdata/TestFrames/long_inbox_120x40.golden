@@ -1,40 +1,40 @@
-tk   Inbox   Goals 8   Work 60   Sessions 3   Log 328                                 acme/rocket  3 live  ETA Tue 04:57
+tk   Inbox   Goals 8   Work 60   Sessions 3   Log 328                                 acme/rocket  3 live  ETA Tue 05:00
 ─────────────━━━━━━━────────────────────────────────────────────────────────────────────────────────────────────────────
-                       Dec 14               Dec 21                Dec 28   │ ── Forecast ───────────────────────────────
+        06:00   09:00   12:00   15:00   18:00   21:00   Tue 15  03:00      │ ── Off track 0 ────────────────────────────
    Launch readiness for the first orbital attempt, covering every safety,  │                                            
-   range, and regulatory deliverable the vehicle needs                     │ ETA       Tue 04:57                        
-   rk-5usv   6/66                                                          │ Goals     8 · 0 late · 0 at risk           
-   ◂                    ┊   ETA Mon 18:51                                  │                                            
-                                                                           │ ── Critical path ──────────────────────────
-     Flight software, from the guidance loop to the failover logic and     │ rk-pdge Reconcile downlink frame sequence n
-     the flight data recorder                                              │ rk-1v0w 遥测数据帧解析器：在校验和错误时执 
-     rk-2svw   5/57                                                        │ rk-mh97 遥测与姿态估计的联合标定：在三种温 
-   ◂                    ┊   ETA Mon 18:51                                  │ rk-657v Sensor fusion bias models for the g
-                                                                           │ rk-ytzr Attitude estimation filter redesign
-       Guidance, navigation, and control experiments for the ascent and    │ rk-q9ak Guidance, navigation, and control e
-       coast phases                                                        │ rk-2svw Flight software, from the guidance 
+   range, and regulatory deliverable the vehicle needs                     │ Every goal is on track.                    
+   rk-5usv   6/66                                                          │                                            
+   ◂                    ┊                                                  │ ── Lands next ─────────────────────────────
+                                                                           │ 15:05      運用手順書の整備と、打ち上げ前レ
+     Flight software, from the guidance loop to the failover logic and     │ 15:05      ＧＲＯＵＮＤ　ＣＯＮＴＲＯＬ　Ｃ
+     the flight data recorder                                              │ 18:55      Sensor fusion bias models for th
+     rk-2svw   5/57                                                        │ 18:55      遥测与姿态估计的联合标定：在三种
+   ◂                    ┊                                                  │ 19:30      Attitude estimation filter redes
+                                                                           │ 22:05      Guidance, navigation, and contro
+       Guidance, navigation, and control experiments for the ascent and    │ Tue 02:40  Flight software, from the guidan
+       coast phases                                                        │ Tue 05:00  Launch readiness for the first o
        rk-q9ak   4/40                                                      │                                            
-   ◂                    ┊   ETA Mon 18:51                                  │                                            
+   ◂                ━   ┊                            ETA 18:55             │                                            
                                                                            │                                            
          Attitude estimation filter redesign and its validation against    │                                            
          recorded flight data                                              │                                            
-         rk-ytzr   3/32   due Mon 28                                       │                                            
-   ◂                    ┊                                            ▲     │                                            
+         rk-ytzr   3/32            due Mon 28                              │                                            
+   ◂               ━━━  ┊                                               ▸  │                                            
                                                                            │                                            
            Sensor fusion bias models for the gyroscope, accelerometer,     │                                            
            magnetometer, and barometer                                     │                                            
            rk-657v   1/16                                                  │                                            
-   ◂                    ┊  ETA Mon 18:51                                   │                                            
+   ◂               ━━━  ┊                    ETA 18:55                     │                                            
                                                                            │                                            
              遥测与姿态估计的联合标定：在三种温度下重新测量零偏并更新补…   │                                            
              rk-mh97   1/8                                                 │                                            
-   ◂                    ┊  ETA Mon 18:51                                   │                                            
+   ◂               ━━━  ┊                    ETA 18:55                     │                                            
                                                                            │                                            
            運用手順書の整備と、打ち上げ前レビューで指摘された項目の反映    │                                            
            rk-12ao   1/8                                                   │                                            
-   ◂                    ┊  ETA Mon 15:02                                   │                                            
+   ◂               ━━━━ ┊         ETA 15:05                                │                                            
                                                                            │                                            
        ＧＲＯＵＮＤ ＣＯＮＴＲＯＬ ＣＯＮＳＯＬＥ ＲＥＷＲＩＴＥ           │                                            
        rk-fnag   1/8                                                       │                                            
-                        ┊  ETA Mon 15:03                                   │                                            
+   ◂               ━━━━━━         ETA 15:05                                │                                            
 ? keys   j/k select   +/_ zoom   h/l scroll   tab next tab   : command   ctrl+l reload   q quit                         

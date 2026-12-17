@@ -43,9 +43,11 @@ type Row struct {
 
 // Chart is rows plus a one-line summary of them.
 type Chart struct {
-	Summary string
-	Rows    []Row
-	Focus   bool // the window fits the open leaves, see Options.Focus
+	// From and To, when set, fix the chart's window and win over Window.
+	From, To time.Time
+	Summary  string
+	Rows     []Row
 	// Window, when set, fixes the chart to that long before Options.Now, plus a margin after it.
 	Window time.Duration
+	Focus  bool // the window fits the open leaves, see Options.Focus
 }

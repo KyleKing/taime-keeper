@@ -52,7 +52,7 @@ func (m *Model) inboxOverview(w, h int) []string {
 
 	if room := h - len(out) - 1; room >= chartMin {
 		out = append(out, "")
-		out = append(out, m.renderChart(gantt.Overview(m.ganttInput()), w, room, chartView{})...)
+		out = append(out, m.renderChart(m.goalsChart(), w, room, chartView{})...)
 	}
 
 	return out

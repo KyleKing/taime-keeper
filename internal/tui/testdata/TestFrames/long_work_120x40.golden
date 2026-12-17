@@ -1,4 +1,4 @@
-tk   Inbox   Goals 8   Work 60   Sessions 3   Log 328                                 acme/rocket  3 live  ETA Tue 04:57
+tk   Inbox   Goals 8   Work 60   Sessions 3   Log 328                                 acme/rocket  3 live  ETA Tue 05:00
 ───────────────────────━━━━━━━──────────────────────────────────────────────────────────────────────────────────────────
 ── In progress 6 ─────────────────────────────── │ rk-k7dt 地上局コンソールのカウントダウン表示がサマータイム切り替え時 
  ▸ 地上局コンソールのカウントダウン表示がサマ…   │ Status    in progress for 1h                                         
@@ -12,7 +12,7 @@ tk   Inbox   Goals 8   Work 60   Sessions 3   Log 328                           
    목표값 50밀리초 이내로 줄이기 위한 하드웨어…  │                                       11:00          12:00           
    rk-mgrv   2c9e5b07    56m/1h50m               │ ──────────────────────────────────────┬──────────────┊───────────────
                                                  │ ▌   地上局コンソールのカウント…    ▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆░░░░░░░░░░░░   
- ▸ Add retries                                   │ ETA Mon 12:53                                                        
+ ▸ Add retries                                   │ ETA 12:55                                                            
    rk-fr8u   81f6d3a4    47m/20m                 │                                                                      
                                                  │ ── Similar closed ───────────────────────────────────────────────────
  ▸ Investigate why the hardware-in-the-loop      │ rk-we5p Reconcile downlink frame sequence numbers across the primary…
