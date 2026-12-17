@@ -23,6 +23,31 @@ questions.
 > Status: MVP. CLI, hooks, and skill, plus a TUI (bare `tk` in a terminal)
 > where you answer queued questions and see which goals land on time.
 
+## The TUI
+
+Bare `tk` in a terminal opens a reader for the plan. Five tabs (`1` to `5`, or
+`tab`) show an overview until you select a row, then that row's detail. `esc`
+returns to the overview.
+
+![tk TUI tour: answer a question, read the Gantt, zoom, then Work, Sessions, and Log](docs/images/tui.gif)
+
+| Tab | Overview | Detail |
+| --- | --- | --- |
+| Inbox | what waits on you, by kind, and the oldest | the question, what it parks, and an inline answer box |
+| Goals | a Gantt of every goal: `█` actual, `▒` wait, `░` forecast, `┊` now, `▲` due | predicted against actual time per issue, and the critical path |
+| Work | counts by status and the estimate calibration | one issue with its history and similar closed work |
+| Sessions | a 24 hour activity strip | what a session holds and its recent events |
+| Log | events per hour by kind | one event |
+
+Keys: `j`/`k` select, `r` or `enter` answers a question, `+`/`_` zoom the
+Gantt, `h`/`l` scroll it, `0` refits it, `/` filters the log, `:` opens the
+command palette, `ctrl+l` reloads and checks GitHub, `?` lists every key, and
+`q` quits.
+
+Answering a question in the Inbox is the only write the TUI makes. The agent
+receives the answer on its next turn. Agents and scripts use the commands
+below, not the TUI, and `tk answer` no longer exists.
+
 ## Install
 
 ```bash

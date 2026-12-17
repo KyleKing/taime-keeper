@@ -12,6 +12,9 @@ the human mostly reads, and occasionally answers queued questions.
 ```text
 cmd/tk            thin main: version, wiring, exit codes (2 = usage)
 internal/cli      commands for agents and integrations, text/JSON rendering, Claude Code hook handlers
+internal/report   the shared Report value behind tk status, the briefing, and the TUI
+internal/tui      Bubble Tea reader; tui/gantt draws the timeline
+internal/scenario seeded mock plans for tests and demos
 internal/plan     pure derivations: ready/blocked, progress, calibration, forecast
 internal/store    SQLite persistence; every mutation also appends an event
 internal/project  which plan a directory belongs to (git origin, worktree, branch)
@@ -20,6 +23,39 @@ plugin/           Claude Code plugin: hooks.json + the taime-keeper skill
 
 `plan` takes issues and dependencies as values and never touches the
 database. All scheduling logic lives there and is tested without SQLite.
+
+## TUI
+
+`internal/tui` is a Bubble Tea v2 reader over the same plan the CLI writes. It
+reads through a `Source` with three methods: `Load` returns a snapshot without
+writing, `Reconcile` applies what changed outside tk (merged PRs, fired
+triggers) and may query GitHub, and `Answer` records a reply to a question and
+unparks its issue. `Answer` is the TUI's only write. The CLI implements
+`Source` over `store`, and tests implement it over a seeded database.
+
+A snapshot carries one `internal/report` `Report`, the value `tk status`, the
+SessionStart briefing, and forecast snapshots already use, plus the events,
+sessions, and issue details the tabs need. The TUI derives nothing the CLI
+could not print, so the numbers on screen and in `tk status` cannot drift.
+
+Every tab follows one pattern: an overview when nothing is selected, a detail
+pane for the selected row, and `esc` back to the overview. The overview answers
+"what needs me" at a glance, and the detail answers "why". `internal/tui/gantt`
+draws the timeline for the Goals overview and the Goals and Work details. It
+turns spans (estimate, actual, wait, forecast) into classed text runs and leaves
+color to the caller, so width and window math are tested without a terminal.
+
+The layout is tabs over a list with a reading pane, not one screen of four
+panes. A multi-pane dashboard reads well above roughly 100 columns and poorly
+below it, while tabs degrade to a list plus a detail. Time is the product, so
+the Goals tab leads with the Gantt, and the Inbox is a triage queue meant to
+reach zero.
+
+`internal/scenario` seeds named plans (`empty`, `cold-start`, `busy`, `late`,
+`inbox`, `long`) for the fake project `github.com/acme/rocket`, with ids and
+timestamps fixed relative to a given `now`. Golden-frame tests, the manual
+`tui:check` task, and the demo tape in `demo/tui.tape` all read the same
+scenarios, so a screenshot in the README and a test frame come from one plan.
 
 ## Data model
 
