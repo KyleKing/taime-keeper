@@ -1,6 +1,7 @@
 package tui
 
 import (
+	"slices"
 	"strings"
 
 	"charm.land/lipgloss/v2"
@@ -138,11 +139,31 @@ func fit(s string, w int) string {
 	return ansi.Truncate(s, w, "")
 }
 
+// loose answers whether any row can take more than one line, which earns every row a blank line above it.
+func loose(rows []row) bool {
+	return slices.ContainsFunc(rows, func(r row) bool { return r.meta != "" || r.maxTitle() > 1 })
+}
+
+// gap is the blank lines above row k when the list is drawn from offset: none for the first row shown, one between
+// rows of a loose list, and one above every section heading.
+func gap(rows []row, k, offset int, spaced bool) int {
+	if k == offset || (!spaced && rows[k].section == "") {
+		return 0
+	}
+
+	return 1
+}
+
 // renderList draws rows from offset into exactly h lines of w cells.
 func (m *Model) renderList(rows []row, selected string, offset, w, h int) []string {
 	out := make([]string, 0, h)
+	spaced := loose(rows)
 
 	for k := offset; k < len(rows) && len(out) < h; k++ {
+		for range gap(rows, k, offset, spaced) {
+			out = append(out, strings.Repeat(" ", w))
+		}
+
 		out = append(out, m.rowLines(&rows[k], w, rows[k].id == selected)...)
 	}
 
@@ -164,10 +185,12 @@ func reveal(rows []row, sel, offset, w, h int) int {
 		return sel
 	}
 
+	spaced := loose(rows)
+
 	for offset < sel {
 		used := 0
 		for k := offset; k <= sel; k++ {
-			used += rows[k].height(w)
+			used += gap(rows, k, offset, spaced) + rows[k].height(w)
 		}
 
 		if used <= h {

@@ -3,38 +3,38 @@ tk   Inbox  5    Goals  3    Work  22    Sessions  4    Log  226           acme/
 ── Today 34 ──────────────────────────────────── │ ── Events per hour 34 in 24h ────────────────────────────────────────
  ▸ 11:32 Hardware-in-the-loop sim run at three…  │                                                                      
          open → in_progress                      │ all                                              ▁▁    ▅▅▆▆▂▂▂▂  34  
- · 11:30 Hardware watchdog timer configuration   │ claimed                                          ▂▂    ▆▆▆▆▂▂▂▂   9  
-         https://github.com/acme/rocket/action…  │ status                                                 ▆▆▆▆  ▂▂   7  
- → 11:30 Hardware watchdog timer configuration   │ linked                                                 ▆▆▂▂  ▂▂   5  
-         in_progress → waiting                   │ asked                                                    ▂▂▂▂▂▂   3  
- ? 11:20 Is the launch window fixed to the ran…  │ commented                                              ▂▂  ▂▂     2  
- # 11:00 NaN in quaternion normalize at high r…  │ handoff                                                ▂▂▂▂       2  
-         Repro above 240 deg/s roll. Clamping …  │                -24h                                         now      
+                                                 │ claimed                                          ▂▂    ▆▆▆▆▂▂▂▂   9  
+ · 11:30 Hardware watchdog timer configuration   │ status                                                 ▆▆▆▆  ▂▂   7  
+         https://github.com/acme/rocket/action…  │ linked                                                 ▆▆▂▂  ▂▂   5  
+                                                 │ asked                                                    ▂▂▂▂▂▂   3  
+ → 11:30 Hardware watchdog timer configuration   │ commented                                              ▂▂  ▂▂     2  
+         in_progress → waiting                   │ handoff                                                ▂▂▂▂       2  
+                                                 │                -24h                                         now      
+ ? 11:20 Is the launch window fixed to the ran…  │                                                                      
+                                                 │                                                                      
+ # 11:00 NaN in quaternion normalize at high r…  │                                                                      
+         Repro above 240 deg/s roll. Clamping …  │                                                                      
+                                                 │                                                                      
  ? 10:50 IMU drift compensation                  │                                                                      
          Do we standardize on NED or ENU for t…  │                                                                      
+                                                 │                                                                      
  ▸ 10:45 Hardware watchdog timer configuration   │                                                                      
          open → in_progress                      │                                                                      
+                                                 │                                                                      
  ▸ 10:00 IMU drift compensation                  │                                                                      
          waiting → in_progress                   │                                                                      
+                                                 │                                                                      
  · 09:55 session ended                           │                                                                      
          other                                   │                                                                      
+                                                 │                                                                      
  → 09:52 Fuzz corpus for the frame parser        │                                                                      
          in_progress → open                      │                                                                      
+                                                 │                                                                      
  · 09:52 Fuzz corpus for the frame parser        │                                                                      
          Minimize the crashers and add them as…  │                                                                      
+                                                 │                                                                      
  · 09:50 NaN in quaternion normalize at high r…  │                                                                      
          https://github.com/acme/rocket/issues…  │                                                                      
+                                                 │                                                                      
  ▸ 09:42 NaN in quaternion normalize at high r…  │                                                                      
-         open → in_progress                      │                                                                      
- · 09:40 NaN in quaternion normalize at high r…  │                                                                      
-         safety                                  │                                                                      
- · 09:40 NaN in quaternion normalize at high r…  │                                                                      
-         depends on Flight software              │                                                                      
- · 09:40 NaN in quaternion normalize at high r…  │                                                                      
-         estimate active=45m wait=-              │                                                                      
- + 09:40 NaN in quaternion normalize at high r…  │                                                                      
- → 09:40 IMU drift compensation                  │                                                                      
-         in_progress → waiting                   │                                                                      
- ▸ 09:30 Fuzz corpus for the frame parser        │                                                                      
-         open → in_progress                      │                                                                      
 ? keys   j/k select   / filter   tab next tab   : command   ctrl+l reload   q quit                                      

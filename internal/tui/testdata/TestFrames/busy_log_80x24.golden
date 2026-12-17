@@ -3,22 +3,22 @@ tk   Inbox  5    Goals  3    Work  22    Sessions  4    Log  226
 ── Today 34 ────────────────────────────────────────────────────────────────────
  ▸ 11:32 Hardware-in-the-loop sim run at three launch azimuths                  
          open → in_progress                                                     
+                                                                                
  · 11:30 Hardware watchdog timer configuration                                  
          https://github.com/acme/rocket/actions/runs/9120451                    
+                                                                                
  → 11:30 Hardware watchdog timer configuration                                  
          in_progress → waiting                                                  
+                                                                                
  ? 11:20 Is the launch window fixed to the range slot on the 14th, or can we s… 
+                                                                                
  # 11:00 NaN in quaternion normalize at high roll rate                          
          Repro above 240 deg/s roll. Clamping the norm hides it, so I am fixin… 
+                                                                                
  ? 10:50 IMU drift compensation                                                 
          Do we standardize on NED or ENU for the body-frame axes? The drift fi… 
+                                                                                
  ▸ 10:45 Hardware watchdog timer configuration                                  
          open → in_progress                                                     
- ▸ 10:00 IMU drift compensation                                                 
-         waiting → in_progress                                                  
- · 09:55 session ended                                                          
-         other                                                                  
- → 09:52 Fuzz corpus for the frame parser                                       
-         in_progress → open                                                     
- · 09:52 Fuzz corpus for the frame parser                                       
+                                                                                
 ? keys   j/k select   ⏎ detail   / filter   tab next tab   : command   q quit   

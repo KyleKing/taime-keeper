@@ -3,14 +3,14 @@ tk   Inbox  5    Goals  3    Work  22    Sessions  4    Log  226
 ── In progress 3 ───────────────────────────────────────────────────────────────
  ▸ NaN in quaternion normalize at high roll rate                                
    rk-pd2u   5a8e1c97    2h18m/45m                                              
+                                                                                
  ▸ IMU drift compensation                                                       
    rk-wfdx   0b9f2a6d    3h20m/3h00m                                            
+                                                                                
  ▸ Hardware-in-the-loop sim run at three launch azimuths                        
    rk-uur8   7c1e4b52    28m/1h30m                                              
+                                                                                
 ── Waiting 4 ───────────────────────────────────────────────────────────────────
- ◷ Barometer offset calibration                                                 
-   rk-tbnv   external    1d23h                                                  
- ◷ Abort sequencing state machine                                               
 ── detail ──────────────────────────────────────────────────────────────────────
 rk-pd2u NaN in quaternion normalize at high roll rate                           
 Status    in progress for 2h                                                    

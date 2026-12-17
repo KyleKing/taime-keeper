@@ -3,38 +3,38 @@ tk   Inbox   Goals  8    Work  60    Sessions  3    Log  328                    
 ── Today 37 ──────────────────────────────────── │ #328 claimed                                                         
  ▸ 11:31 ＦＬＩＧＨＴ ＳＯＦＴＷＡＲＥ ＣＨＥ…   │ When      Mon Dec 14 11:31:00 · 29m ago                              
          open → in_progress                      │ Actor     d5a2f8e1                                                   
- ▸ 11:22 Investigate why the hardware-in-the-l…  │           feature/guidance-navigation-control-experimental-kalman-fi…
-         open → in_progress                      │ Issue     rk-0k24 ＦＬＩＧＨＴ ＳＯＦＴＷＡＲＥ ＣＨＥＣＫＬＩＳＴ   
- ▸ 11:13 Add retries                             │           ＦＯＲ ＴＨＥ ＰＲＥ－ＬＡＵＮＣＨ ＲＥＶＩＥＷ (15)       
-         open → in_progress                      │ Old       open                                                       
- ▸ 11:04 비행 컴퓨터 이중화 전환 시간을 측정하…  │ New       in_progress                                                
+                                                 │           feature/guidance-navigation-control-experimental-kalman-fi…
+ ▸ 11:22 Investigate why the hardware-in-the-l…  │ Issue     rk-0k24 ＦＬＩＧＨＴ ＳＯＦＴＷＡＲＥ ＣＨＥＣＫＬＩＳＴ   
+         open → in_progress                      │           ＦＯＲ ＴＨＥ ＰＲＥ－ＬＡＵＮＣＨ ＲＥＶＩＥＷ (15)       
+                                                 │ Old       open                                                       
+ ▸ 11:13 Add retries                             │ New       in_progress                                                
          open → in_progress                      │                                                                      
- ▸ 10:55 Pin the toolchain                       │ ── Data ─────────────────────────────────────────────────────────────
-         open → in_progress                      │ {                                                                    
- ▸ 10:46 地上局コンソールのカウントダウン表示……  │   "active_sec": 0,                                                   
-         open → in_progress                      │   "branch": "feature/guidance-navigation-control-experimental-kalman…
- · 10:40 Add retries                             │   "wait_sec": 0,                                                     
-         https://github.com/acme/rocket/pull/3…  │   "worktree": "/Users/someone-with-a-rather-long-username/Developer/…
- · 10:22 Pin the toolchain                       │ }                                                                    
+                                                 │ ── Data ─────────────────────────────────────────────────────────────
+ ▸ 11:04 비행 컴퓨터 이중화 전환 시간을 측정하…  │ {                                                                    
+         open → in_progress                      │   "active_sec": 0,                                                   
+                                                 │   "branch": "feature/guidance-navigation-control-experimental-kalman…
+ ▸ 10:55 Pin the toolchain                       │   "wait_sec": 0,                                                     
+         open → in_progress                      │   "worktree": "/Users/someone-with-a-rather-long-username/Developer/…
+                                                 │ }                                                                    
+ ▸ 10:46 地上局コンソールのカウントダウン表示……  │                                                                      
+         open → in_progress                      │                                                                      
+                                                 │                                                                      
+ · 10:40 Add retries                             │                                                                      
          https://github.com/acme/rocket/pull/3…  │                                                                      
+                                                 │                                                                      
+ · 10:22 Pin the toolchain                       │                                                                      
+         https://github.com/acme/rocket/pull/3…  │                                                                      
+                                                 │                                                                      
  → 10:20 Add retries                             │                                                                      
          in_progress → waiting                   │                                                                      
+                                                 │                                                                      
  · 10:13 地上局コンソールのカウントダウン表示…   │                                                                      
          https://github.com/acme/rocket/pull/3…  │                                                                      
+                                                 │                                                                      
  → 10:10 飛行制御ソフトウェアの姿勢推定フィル……  │                                                                      
          in_progress → waiting                   │                                                                      
+                                                 │                                                                      
  · 10:04 Reconcile downlink frame sequence num…  │                                                                      
          https://github.com/acme/rocket/pull/3…  │                                                                      
- → 10:02 Pin the toolchain                       │                                                                      
-         in_progress → waiting                   │                                                                      
- → 10:01 비행 컴퓨터 이중화 전환 시간을 측정하…  │                                                                      
-         in_progress → waiting                   │                                                                      
- · 09:55 ＦＬＩＧＨＴ ＳＯＦＴＷＡＲＥ ＣＨＥ…   │                                                                      
-         https://github.com/acme/rocket/pull/3…  │                                                                      
- → 09:53 地上局コンソールのカウントダウン表示…   │                                                                      
-         in_progress → waiting                   │                                                                      
- → 09:52 Add retries (9)                         │                                                                      
-         in_progress → waiting                   │                                                                      
- · 09:46 Investigate why the hardware-in-the-l…  │                                                                      
-         https://github.com/acme/rocket/pull/3…  │                                                                      
+                                                 │                                                                      
 ? keys   j/k select   esc overview   / filter   tab next tab   : command   ctrl+l reload   q quit                       

@@ -4,37 +4,37 @@ tk   Inbox   Goals  8    Work  60    Sessions  3    Log  328                    
  ▸ 地上局コンソールのカウントダウン表示がサマ…   │ Status    in progress for 1h                                         
    (48)                                          │ Held by   d5a2f8e1                                                   
    rk-k7dt   d5a2f8e1    1h14m/1h30m             │           feature/guidance-navigation-control-experimental-kalman-fi…
- ▸ Pin the toolchain                             │ Estimate  1h30m active                                               
-   rk-a1ri   81f6d3a4    1h05m/20m               │ Actual    active 1h14m · wait 0m                                     
- ▸ 비행 컴퓨터 이중화 전환 시간을 측정하고       │ Labels    avionics,                                                  
-   목표값 50밀리초 이내로 줄이기 위한 하드웨어…  │           needs-hardware-in-the-loop-validation-before-the-launch-re…
-   rk-mgrv   2c9e5b07    56m/1h50m               │                                                                      
- ▸ Add retries                                   │     4m/cell                           11:00          12:00           
-   rk-fr8u   81f6d3a4    47m/20m                 │ ──────────────────────────────────────┬──────────────┊───────────────
- ▸ Investigate why the hardware-in-the-loop      │ ▌   地上局コンソールのカウント…    ▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆░░░░░░░░░░░░   
-   simulation drifts by more than half a degre…  │ ETA Mon 12:53                                                        
-   rk-tsqj   2c9e5b07    38m/50m                 │                                                                      
- ▸ ＦＬＩＧＨＴ ＳＯＦＴＷＡＲＥ                 │ ── Similar closed ───────────────────────────────────────────────────
-   ＣＨＥＣＫＬＩＳＴ ＦＯＲ ＴＨＥ ＰＲＥ－Ｌ…  │ rk-we5p Reconcile downlink frame sequence numbers across the primary…
-   rk-0k24   d5a2f8e1    29m/2h30m               │ rk-uq8v 飛行制御ソフトウェアの姿勢推定フィルタを拡張カルマンフィルタ…
-── Waiting 12 ────────────────────────────────── │ rk-eedi 遥测数据帧解析器：在校验和错误时执行重传与降级处理，并将每个…
+                                                 │ Estimate  1h30m active                                               
+ ▸ Pin the toolchain                             │ Actual    active 1h14m · wait 0m                                     
+   rk-a1ri   81f6d3a4    1h05m/20m               │ Labels    avionics,                                                  
+                                                 │           needs-hardware-in-the-loop-validation-before-the-launch-re…
+ ▸ 비행 컴퓨터 이중화 전환 시간을 측정하고       │                                                                      
+   목표값 50밀리초 이내로 줄이기 위한 하드웨어…  │     4m/cell                           11:00          12:00           
+   rk-mgrv   2c9e5b07    56m/1h50m               │ ──────────────────────────────────────┬──────────────┊───────────────
+                                                 │ ▌   地上局コンソールのカウント…    ▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆░░░░░░░░░░░░   
+ ▸ Add retries                                   │ ETA Mon 12:53                                                        
+   rk-fr8u   81f6d3a4    47m/20m                 │                                                                      
+                                                 │ ── Similar closed ───────────────────────────────────────────────────
+ ▸ Investigate why the hardware-in-the-loop      │ rk-we5p Reconcile downlink frame sequence numbers across the primary…
+   simulation drifts by more than half a degre…  │ rk-uq8v 飛行制御ソフトウェアの姿勢推定フィルタを拡張カルマンフィルタ…
+   rk-tsqj   2c9e5b07    38m/50m                 │ rk-eedi 遥测数据帧解析器：在校验和错误时执行重传与降级处理，并将每个…
+                                                 │                                                                      
+ ▸ ＦＬＩＧＨＴ ＳＯＦＴＷＡＲＥ                 │                                                                      
+   ＣＨＥＣＫＬＩＳＴ ＦＯＲ ＴＨＥ ＰＲＥ－Ｌ…  │                                                                      
+   rk-0k24   d5a2f8e1    29m/2h30m               │                                                                      
+                                                 │                                                                      
+── Waiting 12 ────────────────────────────────── │                                                                      
  ◷ Reconcile downlink frame sequence numbers     │                                                                      
    across the primary and redundant radio link…  │                                                                      
    rk-t30w   ci          2h44m                   │                                                                      
+                                                 │                                                                      
  ◷ Investigate why the hardware-in-the-loop      │                                                                      
    simulation drifts by more than half a degre…  │                                                                      
    rk-i9fg   review      2h34m                   │                                                                      
+                                                 │                                                                      
  ◷ Fix typo in the abort log line                │                                                                      
    rk-mhv7   ci          2h26m                   │                                                                      
+                                                 │                                                                      
  ◷ ＦＬＩＧＨＴ ＳＯＦＴＷＡＲＥ                 │                                                                      
    ＣＨＥＣＫＬＩＳＴ ＦＯＲ ＴＨＥ ＰＲＥ－Ｌ…  │                                                                      
-   rk-bzrn   review      2h25m                   │                                                                      
- ◷ 遥测数据帧解析器：在校验和错误时执行重传与…   │                                                                      
-   rk-ack5   ci          2h17m                   │                                                                      
- ◷ Reconcile downlink frame sequence numbers     │                                                                      
-   across the primary and redundant radio link…  │                                                                      
-   rk-pdge   review      2h16m                   │                                                                      
- ◷ Add retries (9)                               │                                                                      
-   rk-j99g   ci          2h08m                   │                                                                      
- ◷ 地上局コンソールのカウントダウン表示がサマ…   │                                                                      
 ? keys   j/k select   esc overview   tab next tab   : command   ctrl+l reload   q quit                                  

@@ -3,16 +3,16 @@ tk   Inbox  5    Goals  3    Work  22    Sessions  4    Log  226           acme/
 ── Live 3 ────────────────────────────────────── │ 7c1e4b52 feat/ascent-guidance · rocket-guidance                      
  ● feat/ascent-guidance · rocket-guidance        │ Status    live, seen 1m ago                                          
    7c1e4b52  seen 1m    holds rk-uur8            │ Holds     rk-uur8 Hardware-in-the-loop sim run at three launch       
- ● fix/imu-drift · rocket-imu                    │           azimuths                                                   
-   0b9f2a6d  seen 4m    holds rk-wfdx            │ Calls     23 tool, 9 work                                            
- ● fix/quat-nan · rocket-fix-nan                 │ Started   2d ago                                                     
-   5a8e1c97  seen 14m   holds rk-pd2u            │ Worktree  /home/dev/rocket-guidance                                  
-── Ended 1 ───────────────────────────────────── │                                                                      
- · docs/prelaunch · rocket-docs                  │     41m/cell                    12:00   18:00    Mon 14   06:00      
-   c92f7e08  seen 2h                             │ ────────────────────────────────┬───────┬────────┬────────┬────────┊─
-                                                 │ ▌   7c1e4b52 feat/ascent-guida…                                ▆━▆▆▆ 
-                                                 │       Rotate the ground statio…                                ▆   ┊ 
-                                                 │       Hardware watchdog timer …                                  ▆▆┊ 
+                                                 │           azimuths                                                   
+ ● fix/imu-drift · rocket-imu                    │ Calls     23 tool, 9 work                                            
+   0b9f2a6d  seen 4m    holds rk-wfdx            │ Started   2d ago                                                     
+                                                 │ Worktree  /home/dev/rocket-guidance                                  
+ ● fix/quat-nan · rocket-fix-nan                 │                                                                      
+   5a8e1c97  seen 14m   holds rk-pd2u            │     41m/cell                    12:00   18:00    Mon 14   06:00      
+                                                 │ ────────────────────────────────┬───────┬────────┬────────┬────────┊─
+── Ended 1 ───────────────────────────────────── │ ▌   7c1e4b52 feat/ascent-guida…                                ▆━▆▆▆ 
+ · docs/prelaunch · rocket-docs                  │       Rotate the ground statio…                                ▆   ┊ 
+   c92f7e08  seen 2h                             │       Hardware watchdog timer …                                  ▆▆┊ 
                                                  │       Hardware-in-the-loop sim…                                   ▆┊ 
                                                  │ 7c1e4b52 · live, seen 1m ago                                         
                                                  │                                                                      

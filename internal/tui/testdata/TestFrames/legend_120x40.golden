@@ -4,23 +4,23 @@ tk   Inbox  5    Goals  3    Work  22    Sessions  4  ╭─ keys · 22 of 22 �
  ? Is the launch window fixed to the range slot  │    │ ▌ q          quit                                              │
    on the 14th, or can we slip a week? It chan…  │ ? q│   ctrl+c     quit                                              │
              asked     40m                       │ ◷ w│   ?          keys                                              │
- ? Do we standardize on NED or ENU for the       │ ↻ f│   :          command                                           │
-   body-frame axes? The drift fix differs by a…  │ ! o│   esc        clear the selection and show the overview         │
-   rk-wfdx   asked     1h                        │    │   ctrl+l     reload the plan and check GitHub                  │
- ? The packet needs a flight termination         │ Old│              show the welcome card again                       │
-   analysis. Do we reuse the vendor's FTS stud…  │ ↻ R│ ── Find ────────────────────────────────────────────────────── │
-   rk-lig6   parked    2h                        │    │   /          filter the log by words, kind:, or actor: · only… │
-── Follow-ups 1 ──────────────────────────────── │    │ ── Move ────────────────────────────────────────────────────── │
- ↻ Rotate the ground station API token before    │ ───│   k/up       select the row above                              │
-   the demo                                      │  > │   j/down     select the row below                              │
-   rk-paoo   3h                                  │  >!│   gg/home    first row                                         │
-── Off track 1 ───────────────────────────────── │    │   G/end      last row                                          │
- ! Flight software                               │ 3 g│   tab        next tab                                          │
-   rk-m9u0   at risk   Tue 15                    │    │   shift+tab  previous tab                                      │
+                                                 │ ↻ f│   :          command                                           │
+ ? Do we standardize on NED or ENU for the       │ ! o│   esc        clear the selection and show the overview         │
+   body-frame axes? The drift fix differs by a…  │    │   ctrl+l     reload the plan and check GitHub                  │
+   rk-wfdx   asked     1h                        │ Old│              show the welcome card again                       │
+                                                 │ ↻ R│ ── Find ────────────────────────────────────────────────────── │
+ ? The packet needs a flight termination         │    │   /          filter the log by words, kind:, or actor: · only… │
+   analysis. Do we reuse the vendor's FTS stud…  │    │ ── Move ────────────────────────────────────────────────────── │
+   rk-lig6   parked    2h                        │ ───│   k/up       select the row above                              │
+                                                 │  > │   j/down     select the row below                              │
+── Follow-ups 1 ──────────────────────────────── │  >!│   gg/home    first row                                         │
+ ↻ Rotate the ground station API token before    │    │   G/end      last row                                          │
+   the demo                                      │ 3 g│   tab        next tab                                          │
+   rk-paoo   3h                                  │    │   shift+tab  previous tab                                      │
                                                  │    │   1/2/3/4/5  go to a tab                                       │
-                                                 │    │ ── View ────────────────────────────────────────────────────── │
-                                                 │    │   +/=        zoom the chart in · open the goals chart first    │
-                                                 │    │   _          zoom the chart out · open the goals chart first   │
+── Off track 1 ───────────────────────────────── │    │ ── View ────────────────────────────────────────────────────── │
+ ! Flight software                               │    │   +/=        zoom the chart in · open the goals chart first    │
+   rk-m9u0   at risk   Tue 15                    │    │   _          zoom the chart out · open the goals chart first   │
                                                  │    │   h/left     scroll the chart earlier · open the goals chart … │
                                                  │    │   l/right    scroll the chart later · open the goals chart fi… │
                                                  │    │   0          fit the chart to the open work · open the goals … │

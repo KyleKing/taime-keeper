@@ -2,12 +2,12 @@ tk   Inbox  5    Goals  3    Work  22    Sessions  4    Log  226           acme/
 ─────────────────━━━━━━━━━──────────────────────────────────────────────────────────────────────────────────────────────
    Launch readiness                              │     12h36m/cell                   Dec 14       Dec 21        Dec 28  
    rk-7jtd   4/17   Wed 23  ETA Wed 16:05        │ ───────────────────────────────────┊───────────┬─────────────┬───────
- ▲   Flight software                             │  >  Launch readiness  ◂  ▆▆    ▆━━▆▆░░·░             ▲               
-     rk-m9u0   4/13   Tue 15  ETA Wed 16:05      │  >!   Flight software ◂  ▆▆    ▆━━▆▆░·▲░                             
-   Ground control                                │     Ground control    ◂      ▆     ▆░                             ▲  
-   rk-kpk5   3/10   Wed 30  ETA Tue 00:13        │ 3 goals · 1 at risk · 20 open · ETA Wed 16 16:05                     
-                                                 │                                                                      
-                                                 │ ▆ critical path  ▆ active  ━ waiting  ░ forecast  ▀ estimate  ▲ due  
+                                                 │  >  Launch readiness  ◂  ▆▆    ▆━━▆▆░░·░             ▲               
+ ▲   Flight software                             │  >!   Flight software ◂  ▆▆    ▆━━▆▆░·▲░                             
+     rk-m9u0   4/13   Tue 15  ETA Wed 16:05      │     Ground control    ◂      ▆     ▆░                             ▲  
+                                                 │ 3 goals · 1 at risk · 20 open · ETA Wed 16 16:05                     
+   Ground control                                │                                                                      
+   rk-kpk5   3/10   Wed 30  ETA Tue 00:13        │ ▆ critical path  ▆ active  ━ waiting  ░ forecast  ▀ estimate  ▲ due  
                                                  │ ┊ now                                                                
                                                  │                                                                      
                                                  │                                                                      

@@ -3,14 +3,14 @@ tk   Inbox  5    Goals  3    Work  22    Sessions  4    Log  226
 ── Live 3 ──────────────────────────────────────────────────────────────────────
  ● feat/ascent-guidance · rocket-guidance                                       
    7c1e4b52  seen 1m    holds rk-uur8                                           
+                                                                                
  ● fix/imu-drift · rocket-imu                                                   
    0b9f2a6d  seen 4m    holds rk-wfdx                                           
+                                                                                
  ● fix/quat-nan · rocket-fix-nan                                                
    5a8e1c97  seen 14m   holds rk-pd2u                                           
-── Ended 1 ─────────────────────────────────────────────────────────────────────
- · docs/prelaunch · rocket-docs                                                 
-   c92f7e08  seen 2h                                                            
                                                                                 
+── Ended 1 ─────────────────────────────────────────────────────────────────────
 ── detail ──────────────────────────────────────────────────────────────────────
 7c1e4b52 feat/ascent-guidance · rocket-guidance                                 
 Status    live, seen 1m ago                                                     

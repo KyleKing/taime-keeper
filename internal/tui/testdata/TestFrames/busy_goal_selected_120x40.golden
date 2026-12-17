@@ -2,12 +2,12 @@ tk   Inbox  5    Goals  3    Work  22    Sessions  4    Log  226           acme/
 ─────────────────━━━━━━━━━──────────────────────────────────────────────────────────────────────────────────────────────
    Launch readiness                              │ rk-7jtd Launch readiness                                             
    rk-7jtd   4/17   Wed 23  ETA Wed 16:05        │ Due       Wed 23                                                     
- ▲   Flight software                             │ ETA       Wed 16:05                                                  
-     rk-m9u0   4/13   Tue 15  ETA Wed 16:05      │ Risk      on track                                                   
-   Ground control                                │ Progress  4 of 17 done                                               
-   rk-kpk5   3/10   Wed 30  ETA Tue 00:13        │ Critical  on the critical path                                       
-                                                 │ Held by   5a8e1c97 fix/quat-nan rk-pd2u, 0b9f2a6d fix/imu-drift      
-                                                 │           rk-wfdx, 7c1e4b52 feat/ascent-guidance rk-uur8             
+                                                 │ ETA       Wed 16:05                                                  
+ ▲   Flight software                             │ Risk      on track                                                   
+     rk-m9u0   4/13   Tue 15  ETA Wed 16:05      │ Progress  4 of 17 done                                               
+                                                 │ Critical  on the critical path                                       
+   Ground control                                │ Held by   5a8e1c97 fix/quat-nan rk-pd2u, 0b9f2a6d fix/imu-drift      
+   rk-kpk5   3/10   Wed 30  ETA Tue 00:13        │           rk-wfdx, 7c1e4b52 feat/ascent-guidance rk-uur8             
                                                  │                                                                      
                                                  │     1h09m/cell                       12:00      Mon 14    12:00      
                                                  │ ─────────────────────────────────────┬──────────┬─────────┊──────────
