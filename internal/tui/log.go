@@ -13,6 +13,7 @@ import (
 	"github.com/charmbracelet/x/ansi"
 	"github.com/kyleking/aragonite/filter"
 	"github.com/kyleking/aragonite/tui/glyph"
+	"github.com/kyleking/aragonite/tui/palette"
 
 	"github.com/kyleking/taime-keeper/internal/store"
 )
@@ -20,14 +21,14 @@ import (
 const (
 	scopeKind         = "kind"
 	scopeActor        = "actor"
-	hoursShown        = 24
-	topKinds          = 6
-	sparkSteps        = "▁▂▃▄▅▆"
-	hourCellMax       = 3
 	promptCaret       = "▏"
 	eventClosed       = "closed"
 	eventClaimed      = "claimed"
+	eventAnswered     = "answered"
 	eventCreated      = "created"
+	eventDepAdded     = "dep_added"
+	eventEstimated    = "estimated"
+	eventHandoff      = "handoff"
 	eventReopened     = "reopened"
 	eventSessionEnd   = "session_end"
 	eventSessionStart = "session_start"
@@ -109,9 +110,10 @@ func (m *Model) logRows() []row {
 	for k := range ens {
 		en := &ens[k]
 		e := en.head()
+		at := e.TS.In(m.loc).Format("15:04")
 		r := row{
 			id: en.id(), mark: logMark(en.lead().Kind), markFace: m.logFace(en.lead()), title: m.entryName(en),
-			aside: m.changes(en), lead: e.TS.In(m.loc).Format("15:04"), titleRows: 1, recede: en.quiet(),
+			aside: m.changes(en), titleRows: 1, recede: en.quiet(),
 		}
 
 		if d := dayLabel(now.In(m.loc), e.TS.In(m.loc)); d != day {
@@ -119,11 +121,12 @@ func (m *Model) logRows() []row {
 			r.note = strconv.Itoa(m.dayCount(ens[k:], d, now))
 		}
 
-		if r.lead == last {
-			r.lead = strings.Repeat(" ", len(last))
-		} else {
-			last = r.lead
+		shown := at
+		if at == last {
+			shown = strings.Repeat(" ", len(at))
 		}
+
+		last, r.lead = at, shown+" "+actorTag(e.Actor)
 
 		rows = append(rows, r)
 	}
@@ -131,11 +134,27 @@ func (m *Model) logRows() []row {
 	return rows
 }
 
+// actorTag is a few cells that tell sessions apart in a column: the session id's head, or "you".
+func actorTag(actor string) string {
+	switch {
+	case strings.HasPrefix(actor, "user:"):
+		return fmt.Sprintf("%-*s", actorTagCells, "you")
+	case len(actor) >= actorTagCells:
+		return actor[:actorTagCells]
+	}
+
+	return fmt.Sprintf("%-*s", actorTagCells, actor)
+}
+
+const actorTagCells = 4
+
 // entryName is what a row is about: its issue's title, or its session.
 func (m *Model) entryName(en *entry) string {
 	switch {
 	case en.session():
 		return "session " + shortActor(en.head().Actor)
+	case en.burst:
+		return en.burstName()
 	case en.head().IssueID == "":
 		return orMissing(eventChange(en.head()))
 	}
@@ -182,10 +201,12 @@ func logMark(kind string) string {
 		return kindGlyphs[kindFollowup]
 	case wordAsked:
 		return kindGlyphs[kindQuestion]
-	case "answered":
+	case eventAnswered:
 		return "!"
 	case "commented":
 		return "#"
+	case eventHandoff:
+		return "»"
 	}
 
 	if sessionKind(kind) {
@@ -195,10 +216,16 @@ func logMark(kind string) string {
 	return missing
 }
 
-// quietKind is bookkeeping that recedes: a closed issue, a session boundary, a forecast snapshot.
+// quietKind is bookkeeping that recedes: planning an issue, a session boundary, a forecast snapshot. Outcomes
+// (closed, asked, answered, reopened, handed off) and comments stay in full weight.
 func quietKind(kind string) bool {
+	return planKind(kind) || sessionKind(kind) || kind == "updated"
+}
+
+// planKind is an event that lays out work rather than doing it.
+func planKind(kind string) bool {
 	switch kind {
-	case eventClosed, eventSessionStart, eventSessionEnd, eventSnapshot:
+	case eventCreated, eventEstimated, eventDepAdded, "linked", "label_added":
 		return true
 	}
 
@@ -220,9 +247,9 @@ func (m *Model) eventParts(e *store.Event) (string, string) {
 	change := eventChange(e)
 
 	switch e.Kind {
-	case "dep_added":
+	case eventDepAdded:
 		change = "depends on " + m.issueName(e.NewValue)
-	case "estimated":
+	case eventEstimated:
 		change = "estimate " + change
 	}
 
@@ -273,6 +300,12 @@ func (m *Model) logFace(e *store.Event) lipgloss.Style {
 	switch {
 	case e.Kind == wordAsked:
 		return sk.Accent.Bold(true)
+	case e.Kind == eventAnswered:
+		return sk.Accent
+	case e.Kind == eventClosed:
+		return sk.Success
+	case e.Kind == eventReopened || e.Kind == eventHandoff:
+		return sk.Warning
 	case quietKind(e.Kind):
 		return sk.Muted
 	}
@@ -308,17 +341,32 @@ func (m *Model) entryDetail(en *entry, w, h int) []string {
 	sk := &m.st.skin
 	now := m.snap.Report.Generated
 	e := en.head()
-	head := m.logFace(en.lead()).Render(logMark(en.lead().Kind)) + " " + sk.Heading.Render(m.entryName(en))
+	out := make([]string, 0, h)
+
+	for k, l := range palette.Wrap(glyph.Settle(m.entryName(en)), max(w-2, 1)) { //nolint:mnd // the mark and its gap
+		lead := "  "
+		if k == 0 {
+			lead = m.logFace(en.lead()).Render(logMark(en.lead().Kind)) + " "
+		}
+
+		if k < maxTitleRows {
+			out = append(out, fit(lead+sk.Heading.Render(l), w))
+		}
+	}
+
 	facts := []fact{
 		{"When", e.TS.In(m.loc).Format("Mon Jan 2 15:04") + " · " + ago(now, e.TS) + " ago"},
 		{"Session", m.actorNote(e.Actor)},
 	}
 
-	if !en.session() {
-		facts = append(facts, fact{"Issue", e.IssueID})
+	if i := m.snap.Report.Graph.Issue(e.IssueID); i != nil && !en.burst {
+		facts = append(facts, fact{"Issue", i.ID + " · " + words(string(i.Status))})
+		if i.Parent != "" {
+			facts = append(facts, fact{"Goal", m.issueName(i.Parent)})
+		}
 	}
 
-	out := append([]string{fit(head, w), ""}, m.factLines(facts, w)...)
+	out = append(append(out, ""), m.factLines(facts, w)...)
 	out = append(append(out, ""), m.block("Events", m.eventLines(en.evs, w), w)...)
 
 	if len(en.evs) == 1 {
@@ -328,7 +376,12 @@ func (m *Model) entryDetail(en *entry, w, h int) []string {
 	}
 
 	if near := m.nearby(en, min(h-len(out)-2, nearbyMax)); len(near) > 0 { //nolint:mnd // the gap and the heading
-		out = append(append(out, ""), m.block("Same session", m.eventLines(near, w), w)...)
+		lines := make([]string, 0, len(near))
+		for k := range near {
+			lines = append(lines, m.entryLine(&near[k], w))
+		}
+
+		out = append(append(out, ""), m.block("Same session", lines, w)...)
 	}
 
 	return out[:min(len(out), h)]
@@ -349,40 +402,57 @@ func (m *Model) eventLines(evs []store.Event, w int) []string {
 			what = strings.TrimSuffix(m.issueName(e.IssueID)+" · "+what, " · ")
 		}
 
-		line := sk.Subtitle.Render(e.TS.In(m.loc).Format("15:04")) + " " +
-			sk.Body.Render(fmt.Sprintf("%-*s", kindWidth, words(e.Kind))) + " " + sk.Body.Render(glyph.Settle(what))
-		out = append(out, fit(line, w))
+		head := sk.Subtitle.Render(e.TS.In(m.loc).Format("15:04")) + " " +
+			sk.Body.Render(fmt.Sprintf("%-*s", kindWidth, words(e.Kind))) + " "
+		indent := strings.Repeat(" ", eventIndent)
+
+		for k, l := range palette.Wrap(glyph.Settle(what), max(w-eventIndent, 1)) {
+			if k == eventWrapMax {
+				break
+			}
+
+			if k > 0 {
+				head = indent
+			}
+
+			out = append(out, fit(head+sk.Body.Render(l), w))
+		}
 	}
 
 	return out
 }
+
+// eventIndent is the time, the kind, and their gaps ahead of an event's text; eventWrapMax caps its lines.
+const (
+	eventIndent  = 5 + 1 + kindWidth + 1
+	eventWrapMax = 4
+)
 
 const (
 	kindWidth = 13
 	nearbyMax = 8
 )
 
-// nearby is up to n of the other events the row's session wrote, closest in time first, then ordered newest first.
-func (m *Model) nearby(en *entry, n int) []store.Event {
+// nearby is the Log rows the same session wrote closest in time to en, newest first.
+func (m *Model) nearby(en *entry, n int) []entry {
 	actor := en.head().Actor
 	if n <= 0 || actor == "" {
 		return nil
 	}
 
 	at := en.head().TS
-	out := make([]store.Event, 0, n)
 
-	for k := range m.logEvents {
-		e := m.logEvents[k]
-		mine := slices.ContainsFunc(en.evs, func(o store.Event) bool { return o.ID == e.ID })
-		if e.Actor == actor && e.IssueID != "" && !mine {
-			out = append(out, e)
+	var out []entry
+
+	for _, o := range entries(m.shown()) {
+		if o.head().Actor == actor && !o.session() && o.id() != en.id() {
+			out = append(out, o)
 		}
 	}
 
-	slices.SortFunc(out, func(a, b store.Event) int { return int(abs(a.TS.Sub(at)) - abs(b.TS.Sub(at))) })
+	slices.SortFunc(out, func(a, b entry) int { return int(abs(a.head().TS.Sub(at)) - abs(b.head().TS.Sub(at))) })
 	out = out[:min(n, len(out))]
-	slices.SortFunc(out, func(a, b store.Event) int { return b.TS.Compare(a.TS) })
+	slices.SortFunc(out, func(a, b entry) int { return b.head().TS.Compare(a.head().TS) })
 
 	return out
 }

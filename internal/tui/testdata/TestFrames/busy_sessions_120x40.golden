@@ -9,7 +9,7 @@ tk   Inbox  5    Goals 3   Work 22   Sessions 4   Log 226                  acme/
  ● fix/imu-drift · rocket-imu                                              │ 10:50 ? IMU drift compensation · Do we stan
    0b9f2a6d  seen 4m    holds rk-wfdx                                      │ 10:45 ▸ Hardware watchdog timer configurati
                                                              ━━  ━  ━━┊    │ 10:00 ▸ IMU drift compensation · claimed   
-                                                                           │ 09:52 → Fuzz corpus for the frame parser · 
+                                                                           │ 09:52 » Fuzz corpus for the frame parser · 
  ● fix/quat-nan · rocket-fix-nan                                           │ 09:50 · NaN in quaternion normalize at high
    5a8e1c97  seen 14m   holds rk-pd2u                                      │ 09:42 ▸ NaN in quaternion normalize at high
                                                                  ━━   ┊    │ 09:40 + NaN in quaternion normalize at high
@@ -19,7 +19,7 @@ tk   Inbox  5    Goals 3   Work 22   Sessions 4   Log 226                  acme/
    c92f7e08  seen 2h                                                       │ 09:00 → Rotate the ground station API token
                                                       ━━━━━           ┊    │ 09:00 · Range safety review packet · https:
                                                                            │ 08:55 ▸ Range safety review packet · claime
-                                                                           │ 08:50 → Draft the pre-launch checklist · ha
+                                                                           │ 08:50 » Draft the pre-launch checklist · ha
                                                                            │ 08:21 # Abort sequencing state machine · Tw
                                                                            │ 08:20 ▸ Draft the pre-launch checklist · cl
                                                                            │ 08:20 → Abort sequencing state machine · in
@@ -29,8 +29,8 @@ tk   Inbox  5    Goals 3   Work 22   Sessions 4   Log 226                  acme/
                                                                            │ 14:00 ✓ Tune the PID gain table for stage o
                                                                            │ 13:25 ▸ Tune the PID gain table for stage o
                                                                            │ 12:50 → Tune the PID gain table for stage o
-                                                                           │ 12:40 → Barometer offset calibration · in p
-                                                                           │ 12:00 + Revisit the barometer filter window
+                                                                           │ 12:40 # Barometer offset calibration · in p
+                                                                           │ 12:00 → Revisit the barometer filter window
                                                                            │ 12:00 + Countdown clock is off by one hour 
                                                                            │ 12:00 ▸ Barometer offset calibration · clai
                                                                            │ 12:00 ▸ Tune the PID gain table for stage o

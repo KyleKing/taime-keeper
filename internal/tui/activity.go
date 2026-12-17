@@ -8,13 +8,14 @@ import (
 	"strings"
 	"time"
 
-	"github.com/kyleking/aragonite/tui/palette"
+	"github.com/charmbracelet/x/ansi"
+	"github.com/kyleking/aragonite/tui/glyph"
 
 	"github.com/kyleking/taime-keeper/internal/store"
 )
 
 const (
-	histRows    = 4
+	histRows    = 3
 	histLevels  = 8
 	histCellMax = 4
 	// The room right of the bars for the peak count and the sessions label.
@@ -97,13 +98,11 @@ func (m *Model) activity(w, h int) []string {
 		note += " · filtered"
 	}
 
-	out := []string{sk.Rule("Activity", note, w), ""}
+	out := make([]string, 0, h)
+	out = append(out, sk.Rule("Activity", note, w), "")
 	out = append(out, m.histogram(counts, b.cw)...)
 	out = append(out, m.sessionStrip(b), m.ticks(b, w), "")
-
-	for _, l := range palette.Wrap(kindCounts(issues), w) {
-		out = append(out, sk.Subtitle.Render(l))
-	}
+	out = append(out, m.todayDigest(issues, w, h-len(out))...)
 
 	return out[:min(h, len(out))]
 }
@@ -243,20 +242,49 @@ func stepWords(d time.Duration) string {
 	return "week"
 }
 
-// kindCounts names how many of each kind of event there are, most first.
-func kindCounts(evs []store.Event) string {
+// todayDigest is what agents finished and raised today: a count of each outcome, then the closed issues by name.
+func (m *Model) todayDigest(evs []store.Event, w, h int) []string {
+	sk := &m.st.skin
+	now := m.snap.Report.Generated.In(m.loc)
 	n := map[string]int{}
+
+	var closed []string
+
 	for k := range evs {
-		n[evs[k].Kind]++
+		e := &evs[k]
+		if !sameDay(e.TS.In(m.loc), now) {
+			continue
+		}
+
+		n[e.Kind]++
+
+		if e.Kind == eventClosed && !slices.Contains(closed, e.IssueID) {
+			closed = append(closed, e.IssueID)
+		}
 	}
 
-	kinds := slices.Sorted(maps.Keys(n))
-	slices.SortStableFunc(kinds, func(a, b string) int { return n[b] - n[a] })
+	var parts []string
 
-	parts := make([]string, len(kinds))
-	for k, kind := range kinds {
-		parts[k] = fmt.Sprintf("%d %s", n[kind], words(kind))
+	for _, k := range []string{eventClosed, wordAsked, eventAnswered, eventReopened, eventHandoff, eventClaimed} {
+		if n[k] > 0 {
+			parts = append(parts, fmt.Sprintf("%s %d %s", logMark(k), n[k], words(k)))
+		}
 	}
 
-	return strings.Join(parts, " · ")
+	if len(parts) == 0 {
+		parts = append(parts, "nothing finished or raised yet")
+	}
+
+	out := append(m.block("Today", nil, w), sk.Body.Render(ansi.Truncate(strings.Join(parts, "  "), w, "…")), "")
+
+	for _, id := range closed {
+		if len(out) >= h {
+			break
+		}
+
+		mark := sk.Success.Render(logMark(eventClosed))
+		out = append(out, fit(mark+" "+sk.Body.Render(glyph.Settle(m.issueName(id))), w))
+	}
+
+	return out
 }

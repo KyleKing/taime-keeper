@@ -1,40 +1,40 @@
 tk   Inbox  5    Goals 3   Work 22   Sessions 4   Log 226                  acme/rocket  3 live  ETA Wed 16:05  1 at risk
 ──────────────────────────────────────────────────━━━━━━━───────────────────────────────────────────────────────────────
-── Today 37 ──────────────────────────────────── │ ── Activity 208 issue events · per 12h ──────────────────────────────
- ▸ 11:32 Hardware-in-the-loop sim run…  claimed  │                                                                      
- → 11:30 Hardware watchdog time…  in progress …  │             █                          ▃  37                         
- ? 11:20 Is the launch window fixed to the ran…  │   ▃         █                 ▃   ▁    █                             
- # 11:00 NaN in quaternion norm…  Repro above …  │   █         █                 █ ▆ █ ▅  █                             
- ? 10:50 IMU drift compensation   Do we standa…  │ ▄ █         █   ▇ ▄ ▇ ▇ ▄ ▄ █ █ █ █ █ ▃█                             
- ▸ 10:45 Hardware watchdog timer conf…  claimed  │ ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━  sessions                   
- ▸ 10:00 IMU drift compensation         claimed  │            Mon 30        Mon 7         Mon 14                        
-   09:55 session c92f7e08           04:00–09:55  │                                                                      
- → 09:52 Fuzz corpus for the fr…  handoff · in…  │ 38 dep added · 37 created · 30 estimated · 28 claimed · 28 label     
- · 09:50 NaN in quaternion norm…  https://gith…  │ added · 21 status · 10 closed · 5 commented · 5 linked · 3 asked · 2 
- ▸ 09:42 NaN in quaternion normalize …  claimed  │ handoff · 1 answered                                                 
- + 09:40 NaN in quaternion norm…  est 45m · af…  │                                                                      
- →       IMU drift compensation   in progress …  │                                                                      
- ▸ 09:30 Fuzz corpus for the frame pa…  claimed  │                                                                      
- ? 09:25 Range safety review pa…  The packet n…  │                                                                      
-   09:20 session 5a8e1c97                 09:20  │                                                                      
- → 09:00 Rotate the ground stat…  deferred → o…  │                                                                      
- ·       Range safety review pa…  https://docs…  │                                                                      
- ▸ 08:55 Range safety review packet     claimed  │                                                                      
- → 08:50 Draft the pre-launch c…  handoff · in…  │                                                                      
- # 08:21 Abort sequencing state…  Two PRs beca…  │                                                                      
- ▸ 08:20 Draft the pre-launch checkli…  claimed  │                                                                      
- →       Abort sequencing state…  in progress …  │                                                                      
- ▸       IMU drift compensation         claimed  │                                                                      
- ▸ 06:00 Abort sequencing state machi…  claimed  │                                                                      
-                                                 │                                                                      
-── Yesterday 4 ───────────────────────────────── │                                                                      
- + 12:00 Draft the pre-launch c…  est 90m · af…  │                                                                      
-   06:00 session 0b9f2a6d                 06:00  │                                                                      
-                                                 │                                                                      
-── Sat Dec 12 16 ─────────────────────────────── │                                                                      
-   14:00 session 7c1e4b52           08:00–14:00  │                                                                      
- ✓       Tune the PID gain table for s…  closed  │                                                                      
- ▸ 13:25 Tune the PID gain table for …  claimed  │                                                                      
- → 12:50 Tune the PID gain tabl…  in progress …  │                                                                      
- → 12:40 Barometer offset calib…  in progress …  │                                                                      
+── Today 37 ───────────────────────────────────────────────────────── │ ── Activity 208 issue events · per day ─────────
+ ▸ 11:32 7c1e Hardware-in-the-loop sim run at three launch…  claimed  │                                                 
+ → 11:30 7c1e Hardware watchdog timer configura…  in progress → wai…  │       █             ▅ 37                        
+ ? 11:20 5a8e Is the launch window fixed to the range slot on the 1…  │  ▆    █        ▆▃▅▂ █                           
+ # 11:00 5a8e NaN in quaternion normalize at hi…  Repro above 240 d…  │ ▃█    █ ▅▃▅▅▃▃▆████▂█                           
+ ? 10:50 0b9f IMU drift compensation              Do we standardize…  │ ━━━━━━━━━━━━━━━━━━━━━ sessions                  
+ ▸ 10:45 7c1e Hardware watchdog timer configuration          claimed  │       Mon 30 Mon 7  Mon 14                      
+ ▸ 10:00 0b9f IMU drift compensation                         claimed  │                                                 
+   09:55 c92f session c92f7e08                           04:00–09:55  │ ── Today ───────────────────────────────────────
+ » 09:52 c92f Fuzz corpus for the frame parser    handoff · in prog…  │ ? 2 asked  » 2 handoff  ▸ 9 claimed             
+ · 09:50 5a8e NaN in quaternion normalize at hi…  https://github.co…  │                                                 
+ ▸ 09:42 5a8e NaN in quaternion normalize at high roll rate  claimed  │                                                 
+ + 09:40 5a8e NaN in quaternion normalize at hi…  est 45m · after F…  │                                                 
+ →       0b9f IMU drift compensation              in progress → wai…  │                                                 
+ ▸ 09:30 c92f Fuzz corpus for the frame parser               claimed  │                                                 
+ ? 09:25 c92f Range safety review packet          The packet needs …  │                                                 
+   09:20 5a8e session 5a8e1c97                                 09:20  │                                                 
+ → 09:00 7c1e Rotate the ground station API token …  deferred → open  │                                                 
+ ·       c92f Range safety review packet          https://docs.acme…  │                                                 
+ ▸ 08:55 c92f Range safety review packet                     claimed  │                                                 
+ » 08:50 c92f Draft the pre-launch checklist      handoff · in prog…  │                                                 
+ # 08:21 c92f Abort sequencing state machine      Two PRs because t…  │                                                 
+ ▸ 08:20 c92f Draft the pre-launch checklist                 claimed  │                                                 
+ →       c92f Abort sequencing state machine      in progress → wai…  │                                                 
+ ▸       0b9f IMU drift compensation                         claimed  │                                                 
+ ▸ 06:00 c92f Abort sequencing state machine                 claimed  │                                                 
+                                                                      │                                                 
+── Yesterday 4 ────────────────────────────────────────────────────── │                                                 
+ + 12:00 dana Draft the pre-launch checklist      est 90m · after L…  │                                                 
+   06:00 0b9f session 0b9f2a6d                                 06:00  │                                                 
+                                                                      │                                                 
+── Sat Dec 12 16 ──────────────────────────────────────────────────── │                                                 
+   14:00 7c1e session 7c1e4b52                           08:00–14:00  │                                                 
+ ✓       7c1e Tune the PID gain table for stage one           closed  │                                                 
+ ▸ 13:25 7c1e Tune the PID gain table for stage one          claimed  │                                                 
+ → 12:50 7c1e Tune the PID gain table for stage…  in progress → wai…  │                                                 
+ # 12:40 7c1e Barometer offset calibration        in progress → wai…  │                                                 
 ? keys   j/k select   / filter   tab next tab   : command   ctrl+l reload   q quit                                      

@@ -16,11 +16,14 @@ import (
 type entry struct {
 	// evs is newest first.
 	evs []store.Event
+	// burst marks a session's run of newly planned issues folded into one row.
+	burst bool
 }
 
 func (en *entry) head() *store.Event { return &en.evs[0] }
 
-func (en *entry) id() string { return fmt.Sprintf("e%d", en.head().ID) }
+// id names the row by its oldest event, which newer events joining it leave alone.
+func (en *entry) id() string { return fmt.Sprintf("e%d", en.evs[len(en.evs)-1].ID) }
 
 func (en *entry) session() bool { return sessionKind(en.head().Kind) }
 
@@ -68,12 +71,82 @@ func entries(evs []store.Event) []entry {
 		out = append(out, entry{evs: []store.Event{e}})
 	}
 
+	return foldBursts(out)
+}
+
+// burstGap is how close in time a session's newly planned issues must be to fold into one row.
+const burstGap = 10 * time.Minute
+
+// foldBursts folds neighboring rows in which one session created and planned issues into a single row.
+func foldBursts(ens []entry) []entry {
+	out := make([]entry, 0, len(ens))
+
+	for _, en := range ens {
+		if n := len(out); n > 0 && planned(&out[n-1]) && planned(&en) &&
+			out[n-1].head().Actor == en.head().Actor &&
+			out[n-1].evs[len(out[n-1].evs)-1].TS.Sub(en.head().TS) <= burstGap {
+			out[n-1].evs, out[n-1].burst = append(out[n-1].evs, en.evs...), true
+
+			continue
+		}
+
+		out = append(out, en)
+	}
+
 	return out
+}
+
+// planned answers whether a row creates an issue and does nothing past planning and claiming it.
+func planned(en *entry) bool {
+	created := false
+
+	for k := range en.evs {
+		switch kind := en.evs[k].Kind; {
+		case kind == eventCreated:
+			created = true
+		case !planKind(kind) && kind != eventClaimed:
+			return false
+		}
+	}
+
+	return created && en.head().Actor != ""
+}
+
+// issues lists the burst's issues, oldest first.
+func (en *entry) issues() []string {
+	var ids []string
+
+	for k := range slices.Backward(en.evs) {
+		if id := en.evs[k].IssueID; id != "" && !slices.Contains(ids, id) {
+			ids = append(ids, id)
+		}
+	}
+
+	return ids
+}
+
+func (en *entry) burstName() string {
+	name := fmt.Sprintf("planned %d issues", len(en.issues()))
+
+	claimed := 0
+
+	for k := range en.evs {
+		if en.evs[k].Kind == eventClaimed {
+			claimed++
+		}
+	}
+
+	if claimed > 0 {
+		name += fmt.Sprintf(", started %d", claimed)
+	}
+
+	return name
 }
 
 // markRank orders kinds by how much a row's mark should say about them, most first.
 var markRank = []string{
-	eventClosed, eventReopened, wordAsked, "answered", eventClaimed, eventCreated, "status", "commented",
+	eventClosed, eventReopened, eventHandoff, wordAsked, eventAnswered, "commented", "status", eventClaimed,
+	eventCreated,
 }
 
 // lead is the event that names the row's mark and face.
@@ -106,6 +179,13 @@ func (m *Model) changes(en *entry) string {
 	switch {
 	case en.session():
 		return m.sessionHours(en)
+	case en.burst:
+		names := make([]string, 0, len(en.issues()))
+		for _, id := range en.issues() {
+			names = append(names, m.issueName(id))
+		}
+
+		return strings.Join(names, " · ")
 	case en.head().IssueID == "":
 		return ""
 	}
@@ -126,11 +206,11 @@ func (m *Model) change(e *store.Event) string {
 	switch e.Kind {
 	case eventCreated:
 		return ""
-	case eventClaimed, eventClosed, eventReopened, "handoff":
+	case eventClaimed, eventClosed, eventReopened, eventHandoff:
 		return words(e.Kind)
-	case "dep_added":
+	case eventDepAdded:
 		return "after " + m.issueName(e.NewValue)
-	case "estimated":
+	case eventEstimated:
 		return estimateWords(e.NewValue)
 	case "label_added":
 		return "label " + e.NewValue

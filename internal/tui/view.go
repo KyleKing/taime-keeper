@@ -28,8 +28,13 @@ const (
 // rows carry bars.
 func listSpec(width int, t tabID) split.Spec {
 	share, most := listShare, listMax
-	if t == tabGoals || t == tabSessions {
+
+	switch t {
+	case tabGoals, tabSessions:
 		share, most = chartListShare, chartListMax
+	case tabLog:
+		share, most = logListShare, logListMax
+	case tabInbox, tabWork, tabCount:
 	}
 
 	return split.Spec{
@@ -45,6 +50,8 @@ const (
 	listShare      = 40
 	chartListMax   = 150
 	chartListShare = 62
+	logListMax     = 110
+	logListShare   = 58
 	percent        = 100
 	belowPercent   = 50
 	rulePad        = 1

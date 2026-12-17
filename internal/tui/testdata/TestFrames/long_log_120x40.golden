@@ -1,40 +1,40 @@
 tk   Inbox   Goals 8   Work 60   Sessions 3   Log 328                                 acme/rocket  3 live  ETA Tue 05:00
 ──────────────────────────────────────────────━━━━━━━───────────────────────────────────────────────────────────────────
-── Today 37 ──────────────────────────────────── │ ▸ ＦＬＩＧＨＴ　ＳＯＦＴＷＡＲＥ　ＣＨＥＣＫＬＩＳＴ　ＦＯＲ　ＴＨＥ 
- ▸ 11:31 ＦＬＩＧＨＴ ＳＯＦＴＷＡＲ…   claimed  │                                                                      
- ▸ 11:22 Investigate why the hardware…  claimed  │ When      Mon Dec 14 11:31 · 29m ago                                 
- ▸ 11:13 Add retries                    claimed  │ Session   d5a2f8e1 ·                                                 
- ▸ 11:04 비행 컴퓨터 이중화 전환 시간…  claimed  │           feature/guidance-navigation-control-experimental-kalman-fi…
- ▸ 10:55 Pin the toolchain              claimed  │ Issue     rk-0k24                                                    
- ▸ 10:46 地上局コンソールのカウントダ…  claimed  │                                                                      
- · 10:40 Add retries              https://gith…  │ ── Events ───────────────────────────────────────────────────────────
- · 10:22 Pin the toolchain        https://gith…  │ 11:31 claimed       claimed                                          
- → 10:20 Add retries              in progress …  │                                                                      
- · 10:13 地上局コンソールのカウ…  https://gith…  │ ── Data ─────────────────────────────────────────────────────────────
- → 10:10 飛行制御ソフトウェアの…  in progress …  │ {                                                                    
- · 10:04 Reconcile downlink fra…  https://gith…  │   "active_sec": 0,                                                   
- → 10:02 Pin the toolchain        in progress …  │   "branch": "feature/guidance-navigation-control-experimental-kalman…
- → 10:01 비행 컴퓨터 이중화 전…   in progress …  │   "wait_sec": 0,                                                     
- · 09:55 ＦＬＩＧＨＴ ＳＯＦＴ…   https://gith…  │   "worktree": "/Users/someone-with-a-rather-long-username/Developer/…
- → 09:53 地上局コンソールのカウ…  in progress …  │ }                                                                    
- → 09:52 Add retries (9)          in progress …  │                                                                      
- · 09:46 Investigate why the ha…  https://gith…  │ ── Same session ─────────────────────────────────────────────────────
- → 09:44 Reconcile downlink fra…  in progress …  │ 09:26 status        Investigate why the hardware-in-the-loop simulati
- → 09:43 遥测数据帧解析器：在校…  in progress …  │ 09:40 claimed       飛行制御ソフトウェアの姿勢推定フィルタを拡張カル 
- ▸ 09:40 Add retries                    claimed  │ 09:44 status        Reconcile downlink frame sequence numbers across 
- ▸       飛行制御ソフトウェアの姿勢推…  claimed  │ 09:46 linked        Investigate why the hardware-in-the-loop simulati
- → 09:35 ＦＬＩＧＨＴ ＳＯＦＴ…   in progress …  │ 09:52 status        Add retries (9) · in progress → waiting          
- → 09:34 Fix typo in the abort …  in progress …  │ 10:04 linked        Reconcile downlink frame sequence numbers across 
- ▸ 09:31 비행 컴퓨터 이중화 전환 시간…  claimed  │ 10:10 status        飛行制御ソフトウェアの姿勢推定フィルタを拡張カル 
- → 09:26 Investigate why the ha…  in progress …  │ 10:46 claimed       地上局コンソールのカウントダウン表示がサマータイ 
- ▸ 09:22 Pin the toolchain              claimed  │                                                                      
- ▸       Add retries (9)                claimed  │                                                                      
- → 09:16 Reconcile downlink fra…  in progress …  │                                                                      
- ▸ 09:13 地上局コンソールのカウントダ…  claimed  │                                                                      
- ▸       遥测数据帧解析器：在校验和错…  claimed  │                                                                      
- ▸ 09:04 Reconcile downlink frame seq…  claimed  │                                                                      
- ▸       Fix typo in the abort log li…  claimed  │                                                                      
- ▸ 08:55 ＦＬＩＧＨＴ ＳＯＦＴＷＡＲ…   claimed  │                                                                      
- ▸ 08:46 Investigate why the hardware…  claimed  │                                                                      
- ▸       Reconcile downlink frame seq…  claimed  │                                                                      
+── Today 37 ───────────────────────────────────────────────────────── │ ▸ ＦＬＩＧＨＴ ＳＯＦＴＷＡＲＥ                 
+ ▸ 11:31 d5a2 ＦＬＩＧＨＴ ＳＯＦＴＷＡＲＥ ＣＨＥＣＫＬＩ…  claimed  │   ＣＨＥＣＫＬＩＳＴ ＦＯＲ ＴＨＥ              
+ ▸ 11:22 2c9e Investigate why the hardware-in-the-loop sim…  claimed  │                                                 
+ ▸ 11:13 81f6 Add retries                                    claimed  │ When      Mon Dec 14 11:31 · 29m ago            
+ ▸ 11:04 2c9e 비행 컴퓨터 이중화 전환 시간을 측정하고 목표…  claimed  │ Session   d5a2f8e1 ·                            
+ ▸ 10:55 81f6 Pin the toolchain                              claimed  │           feature/guidance-navigation-control-e…
+ ▸ 10:46 d5a2 地上局コンソールのカウントダウン表示がサマー…  claimed  │ Issue     rk-0k24 · in progress                 
+ · 10:40 2c9e Add retries                         https://github.co…  │ Goal      運用手順書の整備と、打ち上げ前レビュ… 
+ · 10:22 2c9e Pin the toolchain                   https://github.co…  │                                                 
+ → 10:20 2c9e Add retries                         in progress → wai…  │ ── Events ──────────────────────────────────────
+ · 10:13 81f6 地上局コンソールのカウントダウン…   https://github.co…  │ 11:31 claimed       claimed                     
+ → 10:10 d5a2 飛行制御ソフトウェアの姿勢推定フ……  in progress → wai…  │                                                 
+ · 10:04 d5a2 Reconcile downlink frame sequence…  https://github.co…  │ ── Data ────────────────────────────────────────
+ → 10:02 2c9e Pin the toolchain                   in progress → wai…  │ {                                               
+ → 10:01 2c9e 비행 컴퓨터 이중화 전환 시간을 측…  in progress → wai…  │   "active_sec": 0,                              
+ · 09:55 81f6 ＦＬＩＧＨＴ ＳＯＦＴＷＡＲＥ Ｃ…   https://github.co…  │   "branch": "feature/guidance-navigation-contro…
+ → 09:53 81f6 地上局コンソールのカウントダウン…   in progress → wai…  │   "wait_sec": 0,                                
+ → 09:52 d5a2 Add retries (9)                     in progress → wai…  │   "worktree": "/Users/someone-with-a-rather-lon…
+ · 09:46 d5a2 Investigate why the hardware-in-t…  https://github.co…  │ }                                               
+ → 09:44 d5a2 Reconcile downlink frame sequence…  in progress → wai…  │                                                 
+ → 09:43 2c9e 遥测数据帧解析器：在校验和错误时…   in progress → wai…  │ ── Same session ────────────────────────────────
+ ▸ 09:40 2c9e Add retries                                    claimed  │ 10:46 ▸ 地上局コンソールのカウントダウン表示がサ
+ ▸       d5a2 飛行制御ソフトウェアの姿勢推定フィルタを拡張…  claimed  │ 10:10 → 飛行制御ソフトウェアの姿勢推定フィルタを
+ → 09:35 81f6 ＦＬＩＧＨＴ ＳＯＦＴＷＡＲＥ Ｃ…   in progress → wai…  │ 10:04 · Reconcile downlink frame sequence number
+ → 09:34 81f6 Fix typo in the abort log line      in progress → wai…  │ 09:52 → Add retries (9) · in progress → waiting 
+ ▸ 09:31 2c9e 비행 컴퓨터 이중화 전환 시간을 측정하고 목표…  claimed  │ 09:46 · Investigate why the hardware-in-the-loop
+ → 09:26 d5a2 Investigate why the hardware-in-t…  in progress → wai…  │ 09:44 → Reconcile downlink frame sequence number
+ ▸ 09:22 2c9e Pin the toolchain                              claimed  │ 09:40 ▸ 飛行制御ソフトウェアの姿勢推定フィルタを
+ ▸       d5a2 Add retries (9)                                claimed  │ 09:26 → Investigate why the hardware-in-the-loop
+ → 09:16 81f6 Reconcile downlink frame sequence…  in progress → wai…  │                                                 
+ ▸ 09:13 81f6 地上局コンソールのカウントダウン表示がサマー…  claimed  │                                                 
+ ▸       2c9e 遥测数据帧解析器：在校验和错误时执行重传与降…  claimed  │                                                 
+ ▸ 09:04 d5a2 Reconcile downlink frame sequence numbers ac…  claimed  │                                                 
+ ▸       81f6 Fix typo in the abort log line                 claimed  │                                                 
+ ▸ 08:55 81f6 ＦＬＩＧＨＴ ＳＯＦＴＷＡＲＥ ＣＨＥＣＫＬＩ…  claimed  │                                                 
+ ▸ 08:46 d5a2 Investigate why the hardware-in-the-loop sim…  claimed  │                                                 
+ ▸       81f6 Reconcile downlink frame sequence numbers ac…  claimed  │                                                 
 ? keys   j/k select   esc overview   / filter   tab next tab   : command   ctrl+l reload   q quit                       
