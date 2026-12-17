@@ -3,35 +3,17 @@ package main
 import (
 	"bytes"
 	"context"
-	"os"
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/kyleking/aragonite/hermetic"
 
 	"github.com/kyleking/taime-keeper/internal/scenario"
 )
 
 func TestMain(m *testing.M) {
-	root, err := os.MkdirTemp("", "tkseed-test-")
-	if err != nil {
-		panic(err)
-	}
-
-	for k, v := range map[string]string{
-		"HOME": root, "XDG_DATA_HOME": root + "/data", "XDG_CONFIG_HOME": root + "/config", "TMPDIR": root,
-	} {
-		if err := os.Setenv(k, v); err != nil {
-			panic(err)
-		}
-	}
-
-	code := m.Run()
-
-	if err := os.RemoveAll(root); err != nil && code == 0 {
-		code = 1
-	}
-
-	os.Exit(code)
+	hermetic.Main(m, hermetic.App("taime-keeper"), hermetic.Shared("tk.db*"))
 }
 
 func TestRun(t *testing.T) {

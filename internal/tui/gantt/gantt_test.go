@@ -9,6 +9,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/kyleking/aragonite/hermetic"
+
 	"github.com/kyleking/taime-keeper/internal/plan"
 	"github.com/kyleking/taime-keeper/internal/store"
 	"github.com/kyleking/taime-keeper/internal/tui/gantt"
@@ -22,7 +24,7 @@ func TestMain(m *testing.M) {
 	time.Local = time.UTC //nolint:gosmopolitan // due days are local days, so the fixture pins the zone
 
 	flag.Parse()
-	os.Exit(m.Run())
+	hermetic.Main(m, hermetic.App("taime-keeper"), hermetic.Shared("tk.db*"))
 }
 
 func at(day, hour, minute int) time.Time {

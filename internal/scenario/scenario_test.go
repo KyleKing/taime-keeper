@@ -11,6 +11,8 @@ import (
 	"time"
 	"unicode/utf8"
 
+	"github.com/kyleking/aragonite/hermetic"
+
 	"github.com/kyleking/taime-keeper/internal/plan"
 	"github.com/kyleking/taime-keeper/internal/scenario"
 	"github.com/kyleking/taime-keeper/internal/store"
@@ -21,33 +23,13 @@ var now = time.Date(2026, 12, 16, 14, 30, 0, 0, time.UTC)
 const liveWindow = 30 * time.Minute
 
 func TestMain(m *testing.M) {
-	root, err := os.MkdirTemp("", "tk-scenario-test-")
-	if err != nil {
-		panic(err)
-	}
-
-	for _, k := range []string{"GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE", "TK_DB", "TK_PROJECT", "TK_ACTOR"} {
+	for _, k := range []string{"TK_DB", "TK_PROJECT", "TK_ACTOR"} {
 		if err := os.Unsetenv(k); err != nil {
 			panic(err)
 		}
 	}
 
-	for k, v := range map[string]string{
-		"HOME": root, "XDG_DATA_HOME": root + "/data", "XDG_CONFIG_HOME": root + "/config",
-		"GIT_CONFIG_GLOBAL": root + "/gitconfig", "GIT_CONFIG_NOSYSTEM": "1",
-	} {
-		if err := os.Setenv(k, v); err != nil {
-			panic(err)
-		}
-	}
-
-	code := m.Run()
-
-	if err := os.RemoveAll(root); err != nil && code == 0 {
-		code = 1
-	}
-
-	os.Exit(code)
+	hermetic.Main(m, hermetic.App("taime-keeper"), hermetic.Shared("tk.db*"))
 }
 
 // view is a seeded scenario read the way the TUI reads it.

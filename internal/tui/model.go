@@ -6,6 +6,7 @@ import (
 	"time"
 
 	tea "charm.land/bubbletea/v2"
+	"github.com/charmbracelet/x/ansi"
 	"github.com/kyleking/aragonite/tui/coach"
 	"github.com/kyleking/aragonite/tui/keys"
 	"github.com/kyleking/aragonite/tui/launch"
@@ -144,10 +145,20 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	return m, cmd
 }
 
+// fullMargins resets the scroll margins a frame drawn at the old height leaves behind, then repaints.
+func fullMargins() tea.Cmd {
+	return tea.Sequence(
+		tea.Raw(ansi.SaveCursor+ansi.SetTopBottomMargins(0, 0)+ansi.RestoreCursor),
+		tea.ClearScreen,
+	)
+}
+
 func (m *Model) handle(msg tea.Msg) tea.Cmd {
 	switch msg := msg.(type) {
 	case tea.WindowSizeMsg:
 		m.width, m.height = msg.Width, msg.Height
+
+		return fullMargins()
 	case tea.ColorProfileMsg:
 		m.ap.Profile = msg.Profile
 		m.st = newStyles(newSkin(m.ap))
