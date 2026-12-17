@@ -1,5 +1,5 @@
-tk   Inbox  5    Goals  3    Work  22    Sessions  4    Log  226           acme/rocket  3 live  ETA Wed 16:05  1 at risk
-─────────────────────────────────────────━━━━━━━━━━━━───────────────────────────────────────────────────────────────────
+tk   Inbox  5    Goals 3   Work 22   Sessions 4   Log 226                  acme/rocket  3 live  ETA Wed 16:05  1 at risk
+─────────────────────────────────────━━━━━━━━━━─────────────────────────────────────────────────────────────────────────
    12:00   15:00   18:00    21:00   Mon 14   03:00   06:00   09:00         │ 7c1e4b52 feat/ascent-guidance · rocket-guid
 ── Live 3 ──────────────────────────────────────────────────────────────── │ Status    live, seen 1m ago                
  ● feat/ascent-guidance · rocket-guidance                                  │ Holds     rk-uur8 Hardware-in-the-loop sim 

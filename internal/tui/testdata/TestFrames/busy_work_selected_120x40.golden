@@ -1,5 +1,5 @@
-tk   Inbox  5    Goals  3    Work  22    Sessions  4    Log  226           acme/rocket  3 live  ETA Wed 16:05  1 at risk
-─────────────────────────────━━━━━━━━━──────────────────────────────────────────────────────────────────────────────────
+tk   Inbox  5    Goals 3   Work 22   Sessions 4   Log 226                  acme/rocket  3 live  ETA Wed 16:05  1 at risk
+───────────────────────────━━━━━━━──────────────────────────────────────────────────────────────────────────────────────
 ── In progress 3 ─────────────────────────────── │ rk-wfdx IMU drift compensation                                       
  ▸ NaN in quaternion normalize at high roll      │ Status    in progress for 2h                                         
    rate                                          │ Held by   0b9f2a6d fix/imu-drift                                     

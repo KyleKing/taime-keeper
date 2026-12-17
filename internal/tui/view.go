@@ -151,7 +151,7 @@ func (m *Model) tabs() []frame.Tab {
 	inbox, alert := m.inboxChip()
 
 	for t := range tabCount {
-		tab := frame.Tab{Label: tabNames[t], Active: t == m.tab}
+		tab := frame.Tab{Label: tabNames[t], Active: t == m.tab, Quiet: t != tabInbox}
 
 		switch {
 		case m.snap == nil:
