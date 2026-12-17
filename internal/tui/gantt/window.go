@@ -162,12 +162,21 @@ func fitMedian(lo, hi time.Time, lens []time.Duration, rows []Row, o Options) (t
 	return lo, hi
 }
 
-// Zoom answers the window from..to narrowed by a factor of 2^zoom (a negative zoom widens it) around its center,
-// then moved later by shift times the width of from..to. It never narrows past minZoomSpan.
-func Zoom(from, to time.Time, zoom int, shift float64) (time.Time, time.Time) {
+// Zoom answers the window from..to narrowed by a factor of 2^zoom (a negative zoom widens it) around anchor, which
+// keeps its place on screen (the center when anchor lies outside the window), then moved later by shift times the
+// width of from..to. It never narrows past minZoomSpan.
+func Zoom(from, to, anchor time.Time, zoom int, shift float64) (time.Time, time.Time) {
 	span := to.Sub(from)
-	center := from.Add(span / 2).Add(time.Duration(shift * float64(span))) //nolint:mnd // the midpoint
-	next := max(time.Duration(math.Ldexp(float64(span), -zoom)), minZoomSpan)
+	frac := 0.5
 
-	return center.Add(-next / 2), center.Add(next - next/2) //nolint:mnd // half the window each side
+	if span > 0 && !anchor.Before(from) && !anchor.After(to) {
+		frac = float64(anchor.Sub(from)) / float64(span)
+	} else {
+		anchor = from.Add(span / 2) //nolint:mnd // the midpoint
+	}
+
+	next := max(time.Duration(math.Ldexp(float64(span), -zoom)), minZoomSpan)
+	start := anchor.Add(-time.Duration(frac * float64(next))).Add(time.Duration(shift * float64(span)))
+
+	return start, start.Add(next)
 }

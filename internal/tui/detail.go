@@ -119,7 +119,7 @@ func (m *Model) renderChart(c gantt.Chart, w, h int, v chartView) []string {
 	}
 
 	from, to := gantt.Window(c.Rows, o)
-	from, to = gantt.Zoom(from, to, v.zoom, v.shift)
+	from, to = gantt.Zoom(from, to, in.Now, v.zoom, v.shift)
 	o.From, o.To = from.In(m.loc), to.In(m.loc)
 
 	lines := gantt.Render(c.Rows, o)

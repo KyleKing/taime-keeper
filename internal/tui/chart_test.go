@@ -120,6 +120,16 @@ func TestChart_ZoomsScrollsAndResets(t *testing.T) {
 	}
 }
 
+// TestChart_ZoomKeepsNowInView zooms the all-goals chart, whose far due dates pull its center away from today.
+func TestChart_ZoomKeepsNowInView(t *testing.T) {
+	t.Parallel()
+
+	got := open(t, "busy").run(t, 140, 40, "2", "+", "+")
+	if !strings.ContainsAny(got, "█▒░") {
+		t.Errorf("zooming in scrolled the work off the chart:\n%s", got)
+	}
+}
+
 func tail(axis string) string {
 	_, after, _ := strings.Cut(axis, "/cell")
 
