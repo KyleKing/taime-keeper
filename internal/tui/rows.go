@@ -19,6 +19,8 @@ type row struct {
 	// lead is a fixed column between the mark and the title, such as a time.
 	lead  string
 	title string
+	// aside is quieter text flush right on the title's line, taking at most asideShare percent of the row.
+	aside string
 	meta  string
 	// section, when set, is the heading drawn above this row, the first of its section.
 	section string
@@ -31,6 +33,8 @@ type row struct {
 }
 
 const (
+	asideShare   = 35
+	asideGap     = 2
 	rowGutter    = 3
 	rowIndent    = 2
 	rowRightPad  = 1
@@ -49,6 +53,15 @@ func (r *row) textWidth(w int) int {
 	return max(w-rowGutter-r.leadWidth()-rowIndent*r.depth-rowRightPad, 1)
 }
 
+// asideWidth is the cells the aside and its gap take from the title's line.
+func (r *row) asideWidth(w int) int {
+	if r.aside == "" {
+		return 0
+	}
+
+	return min(ansi.StringWidth(r.aside), r.textWidth(w)*asideShare/percent) + asideGap
+}
+
 func (r *row) maxTitle() int {
 	if r.titleRows > 0 {
 		return r.titleRows
@@ -58,7 +71,7 @@ func (r *row) maxTitle() int {
 }
 
 func (r *row) titleLines(w int) []string {
-	tw := r.textWidth(w)
+	tw := r.textWidth(w) - r.asideWidth(w)
 	lines := palette.Wrap(glyph.Settle(strings.Join(strings.Fields(r.title), " ")), tw)
 
 	if n := r.maxTitle(); len(lines) > n {
@@ -106,7 +119,14 @@ func (m *Model) rowLines(r *row, w int, selected bool) []string {
 			}
 		}
 
-		out = append(out, head+title.Render(t))
+		line := head + title.Render(t)
+		if k == 0 && r.aside != "" {
+			aw := r.asideWidth(w) - asideGap
+			pad := strings.Repeat(" ", max(r.textWidth(w)-aw-ansi.StringWidth(t), 0))
+			line += pad + meta.Render(ansi.Truncate(r.aside, aw, "…"))
+		}
+
+		out = append(out, line)
 	}
 
 	if r.meta != "" {

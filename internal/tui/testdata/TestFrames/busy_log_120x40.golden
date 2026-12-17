@@ -1,40 +1,40 @@
 tk   Inbox  5    Goals  3    Work  22    Sessions  4    Log  226           acme/rocket  3 live  ETA Wed 16:05  1 at risk
 ────────────────────────────────────────────────────────━━━━━━━━━───────────────────────────────────────────────────────
-── Today 34 ──────────────────────────────────── │ ── Events per hour 34 in 24h ────────────────────────────────────────
- ▸ 11:32 Hardware-in-the-loop sim run at three…  │                                                                      
-         open → in_progress                      │ all                                              ▁▁    ▅▅▆▆▂▂▂▂  34  
-                                                 │ claimed                                          ▂▂    ▆▆▆▆▂▂▂▂   9  
- · 11:30 Hardware watchdog timer configuration   │ status                                                 ▆▆▆▆  ▂▂   7  
-         https://github.com/acme/rocket/action…  │ linked                                                 ▆▆▂▂  ▂▂   5  
-                                                 │ asked                                                    ▂▂▂▂▂▂   3  
- → 11:30 Hardware watchdog timer configuration   │ commented                                              ▂▂  ▂▂     2  
-         in_progress → waiting                   │ handoff                                                ▂▂▂▂       2  
-                                                 │                -24h                                         now      
- ? 11:20 Is the launch window fixed to the ran…  │                                                                      
+── Today 37 ──────────────────────────────────── │ ── Activity 208 issue events · per 12h ──────────────────────────────
+ ▸ 11:32 Hardware-in-the-loop sim run…  claimed  │                                                                      
+ → 11:30 Hardware watchdog time…  in progress …  │             █                          ▃  37                         
+ ? 11:20 Is the launch window fixed to the ran…  │   ▃         █                 ▃   ▁    █                             
+ # 11:00 NaN in quaternion norm…  Repro above …  │   █         █                 █ ▆ █ ▅  █                             
+ ? 10:50 IMU drift compensation   Do we standa…  │ ▄ █         █   ▇ ▄ ▇ ▇ ▄ ▄ █ █ █ █ █ ▃█                             
+ ▸ 10:45 Hardware watchdog timer conf…  claimed  │ ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━  sessions                   
+ ▸ 10:00 IMU drift compensation         claimed  │            Mon 30        Mon 7         Mon 14                        
+   09:55 session c92f7e08           04:00–09:55  │                                                                      
+ → 09:52 Fuzz corpus for the fr…  handoff · in…  │ 38 dep added · 37 created · 30 estimated · 28 claimed · 28 label     
+ · 09:50 NaN in quaternion norm…  https://gith…  │ added · 21 status · 10 closed · 5 commented · 5 linked · 3 asked · 2 
+ ▸ 09:42 NaN in quaternion normalize …  claimed  │ handoff · 1 answered                                                 
+ + 09:40 NaN in quaternion norm…  est 45m · af…  │                                                                      
+ →       IMU drift compensation   in progress …  │                                                                      
+ ▸ 09:30 Fuzz corpus for the frame pa…  claimed  │                                                                      
+ ? 09:25 Range safety review pa…  The packet n…  │                                                                      
+   09:20 session 5a8e1c97                 09:20  │                                                                      
+ → 09:00 Rotate the ground stat…  deferred → o…  │                                                                      
+ ·       Range safety review pa…  https://docs…  │                                                                      
+ ▸ 08:55 Range safety review packet     claimed  │                                                                      
+ → 08:50 Draft the pre-launch c…  handoff · in…  │                                                                      
+ # 08:21 Abort sequencing state…  Two PRs beca…  │                                                                      
+ ▸ 08:20 Draft the pre-launch checkli…  claimed  │                                                                      
+ →       Abort sequencing state…  in progress …  │                                                                      
+ ▸       IMU drift compensation         claimed  │                                                                      
+ ▸ 06:00 Abort sequencing state machi…  claimed  │                                                                      
                                                  │                                                                      
- # 11:00 NaN in quaternion normalize at high r…  │                                                                      
-         Repro above 240 deg/s roll. Clamping …  │                                                                      
+── Yesterday 4 ───────────────────────────────── │                                                                      
+ + 12:00 Draft the pre-launch c…  est 90m · af…  │                                                                      
+   06:00 session 0b9f2a6d                 06:00  │                                                                      
                                                  │                                                                      
- ? 10:50 IMU drift compensation                  │                                                                      
-         Do we standardize on NED or ENU for t…  │                                                                      
-                                                 │                                                                      
- ▸ 10:45 Hardware watchdog timer configuration   │                                                                      
-         open → in_progress                      │                                                                      
-                                                 │                                                                      
- ▸ 10:00 IMU drift compensation                  │                                                                      
-         waiting → in_progress                   │                                                                      
-                                                 │                                                                      
- · 09:55 session ended                           │                                                                      
-         other                                   │                                                                      
-                                                 │                                                                      
- → 09:52 Fuzz corpus for the frame parser        │                                                                      
-         in_progress → open                      │                                                                      
-                                                 │                                                                      
- · 09:52 Fuzz corpus for the frame parser        │                                                                      
-         Minimize the crashers and add them as…  │                                                                      
-                                                 │                                                                      
- · 09:50 NaN in quaternion normalize at high r…  │                                                                      
-         https://github.com/acme/rocket/issues…  │                                                                      
-                                                 │                                                                      
- ▸ 09:42 NaN in quaternion normalize at high r…  │                                                                      
+── Sat Dec 12 16 ─────────────────────────────── │                                                                      
+   14:00 session 7c1e4b52           08:00–14:00  │                                                                      
+ ✓       Tune the PID gain table for s…  closed  │                                                                      
+ ▸ 13:25 Tune the PID gain table for …  claimed  │                                                                      
+ → 12:50 Tune the PID gain tabl…  in progress …  │                                                                      
+ → 12:40 Barometer offset calib…  in progress …  │                                                                      
 ? keys   j/k select   / filter   tab next tab   : command   ctrl+l reload   q quit                                      

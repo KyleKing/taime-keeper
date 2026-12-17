@@ -1,24 +1,24 @@
 tk   Inbox  5    Goals  3    Work  22    Sessions  4    Log  226 
 ────────────────────────────────────────────────────────━━━━━━━━━───────────────
-── Today 34 ────────────────────────────────────────────────────────────────────
- ▸ 11:32 Hardware-in-the-loop sim run at three launch azimuths                  
-         open → in_progress                                                     
-                                                                                
- · 11:30 Hardware watchdog timer configuration                                  
-         https://github.com/acme/rocket/actions/runs/9120451                    
-                                                                                
- → 11:30 Hardware watchdog timer configuration                                  
-         in_progress → waiting                                                  
-                                                                                
+── Today 37 ────────────────────────────────────────────────────────────────────
+ ▸ 11:32 Hardware-in-the-loop sim run at three launch azimuths          claimed 
+ → 11:30 Hardware watchdog timer configuration         in progress → waiting ·… 
  ? 11:20 Is the launch window fixed to the range slot on the 14th, or can we s… 
+ # 11:00 NaN in quaternion normalize at high roll ra…  Repro above 240 deg/s r… 
+ ? 10:50 IMU drift compensation                        Do we standardize on NE… 
+ ▸ 10:45 Hardware watchdog timer configuration                          claimed 
+ ▸ 10:00 IMU drift compensation                                         claimed 
+   09:55 session c92f7e08                                           04:00–09:55 
+ → 09:52 Fuzz corpus for the frame parser              handoff · in progress →… 
+ · 09:50 NaN in quaternion normalize at high roll ra…  https://github.com/acme… 
 ── detail ──────────────────────────────────────────────────────────────────────
-#226 claimed                                                                    
-When      Mon Dec 14 11:32:00 · 28m ago                                         
-Actor     7c1e4b52 feat/ascent-guidance                                         
-Issue     rk-uur8 Hardware-in-the-loop sim run at three launch azimuths         
-Old       open                                                                  
-New       in_progress                                                           
+▸ Hardware-in-the-loop sim run at three launch azimuths                         
                                                                                 
-── Data ────────────────────────────────────────────────────────────────────────
-{                                                                               
+When      Mon Dec 14 11:32 · 28m ago                                            
+Session   7c1e4b52 · feat/ascent-guidance                                       
+Issue     rk-uur8                                                               
+                                                                                
+── Events ──────────────────────────────────────────────────────────────────────
+11:32 claimed       claimed                                                     
+                                                                                
 ? keys   j/k select   esc overview   / filter   : command   q quit              

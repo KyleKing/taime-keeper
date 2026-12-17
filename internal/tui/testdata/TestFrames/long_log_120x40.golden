@@ -1,40 +1,40 @@
 tk   Inbox   Goals  8    Work  60    Sessions  3    Log  328                          acme/rocket  3 live  ETA Tue 04:57
 ────────────────────────────────────────────────────━━━━━━━━━───────────────────────────────────────────────────────────
-── Today 37 ──────────────────────────────────── │ #328 claimed                                                         
- ▸ 11:31 ＦＬＩＧＨＴ ＳＯＦＴＷＡＲＥ ＣＨＥ…   │ When      Mon Dec 14 11:31:00 · 29m ago                              
-         open → in_progress                      │ Actor     d5a2f8e1                                                   
-                                                 │           feature/guidance-navigation-control-experimental-kalman-fi…
- ▸ 11:22 Investigate why the hardware-in-the-l…  │ Issue     rk-0k24 ＦＬＩＧＨＴ ＳＯＦＴＷＡＲＥ ＣＨＥＣＫＬＩＳＴ   
-         open → in_progress                      │           ＦＯＲ ＴＨＥ ＰＲＥ－ＬＡＵＮＣＨ ＲＥＶＩＥＷ (15)       
-                                                 │ Old       open                                                       
- ▸ 11:13 Add retries                             │ New       in_progress                                                
-         open → in_progress                      │                                                                      
-                                                 │ ── Data ─────────────────────────────────────────────────────────────
- ▸ 11:04 비행 컴퓨터 이중화 전환 시간을 측정하…  │ {                                                                    
-         open → in_progress                      │   "active_sec": 0,                                                   
-                                                 │   "branch": "feature/guidance-navigation-control-experimental-kalman…
- ▸ 10:55 Pin the toolchain                       │   "wait_sec": 0,                                                     
-         open → in_progress                      │   "worktree": "/Users/someone-with-a-rather-long-username/Developer/…
-                                                 │ }                                                                    
- ▸ 10:46 地上局コンソールのカウントダウン表示……  │                                                                      
-         open → in_progress                      │                                                                      
-                                                 │                                                                      
- · 10:40 Add retries                             │                                                                      
-         https://github.com/acme/rocket/pull/3…  │                                                                      
-                                                 │                                                                      
- · 10:22 Pin the toolchain                       │                                                                      
-         https://github.com/acme/rocket/pull/3…  │                                                                      
-                                                 │                                                                      
- → 10:20 Add retries                             │                                                                      
-         in_progress → waiting                   │                                                                      
-                                                 │                                                                      
- · 10:13 地上局コンソールのカウントダウン表示…   │                                                                      
-         https://github.com/acme/rocket/pull/3…  │                                                                      
-                                                 │                                                                      
- → 10:10 飛行制御ソフトウェアの姿勢推定フィル……  │                                                                      
-         in_progress → waiting                   │                                                                      
-                                                 │                                                                      
- · 10:04 Reconcile downlink frame sequence num…  │                                                                      
-         https://github.com/acme/rocket/pull/3…  │                                                                      
-                                                 │                                                                      
+── Today 37 ──────────────────────────────────── │ ▸ ＦＬＩＧＨＴ　ＳＯＦＴＷＡＲＥ　ＣＨＥＣＫＬＩＳＴ　ＦＯＲ　ＴＨＥ 
+ ▸ 11:31 ＦＬＩＧＨＴ ＳＯＦＴＷＡＲ…   claimed  │                                                                      
+ ▸ 11:22 Investigate why the hardware…  claimed  │ When      Mon Dec 14 11:31 · 29m ago                                 
+ ▸ 11:13 Add retries                    claimed  │ Session   d5a2f8e1 ·                                                 
+ ▸ 11:04 비행 컴퓨터 이중화 전환 시간…  claimed  │           feature/guidance-navigation-control-experimental-kalman-fi…
+ ▸ 10:55 Pin the toolchain              claimed  │ Issue     rk-0k24                                                    
+ ▸ 10:46 地上局コンソールのカウントダ…  claimed  │                                                                      
+ · 10:40 Add retries              https://gith…  │ ── Events ───────────────────────────────────────────────────────────
+ · 10:22 Pin the toolchain        https://gith…  │ 11:31 claimed       claimed                                          
+ → 10:20 Add retries              in progress …  │                                                                      
+ · 10:13 地上局コンソールのカウ…  https://gith…  │ ── Data ─────────────────────────────────────────────────────────────
+ → 10:10 飛行制御ソフトウェアの…  in progress …  │ {                                                                    
+ · 10:04 Reconcile downlink fra…  https://gith…  │   "active_sec": 0,                                                   
+ → 10:02 Pin the toolchain        in progress …  │   "branch": "feature/guidance-navigation-control-experimental-kalman…
+ → 10:01 비행 컴퓨터 이중화 전…   in progress …  │   "wait_sec": 0,                                                     
+ · 09:55 ＦＬＩＧＨＴ ＳＯＦＴ…   https://gith…  │   "worktree": "/Users/someone-with-a-rather-long-username/Developer/…
+ → 09:53 地上局コンソールのカウ…  in progress …  │ }                                                                    
+ → 09:52 Add retries (9)          in progress …  │                                                                      
+ · 09:46 Investigate why the ha…  https://gith…  │ ── Same session ─────────────────────────────────────────────────────
+ → 09:44 Reconcile downlink fra…  in progress …  │ 09:26 status        Investigate why the hardware-in-the-loop simulati
+ → 09:43 遥测数据帧解析器：在校…  in progress …  │ 09:40 claimed       飛行制御ソフトウェアの姿勢推定フィルタを拡張カル 
+ ▸ 09:40 Add retries                    claimed  │ 09:44 status        Reconcile downlink frame sequence numbers across 
+ ▸       飛行制御ソフトウェアの姿勢推…  claimed  │ 09:46 linked        Investigate why the hardware-in-the-loop simulati
+ → 09:35 ＦＬＩＧＨＴ ＳＯＦＴ…   in progress …  │ 09:52 status        Add retries (9) · in progress → waiting          
+ → 09:34 Fix typo in the abort …  in progress …  │ 10:04 linked        Reconcile downlink frame sequence numbers across 
+ ▸ 09:31 비행 컴퓨터 이중화 전환 시간…  claimed  │ 10:10 status        飛行制御ソフトウェアの姿勢推定フィルタを拡張カル 
+ → 09:26 Investigate why the ha…  in progress …  │ 10:46 claimed       地上局コンソールのカウントダウン表示がサマータイ 
+ ▸ 09:22 Pin the toolchain              claimed  │                                                                      
+ ▸       Add retries (9)                claimed  │                                                                      
+ → 09:16 Reconcile downlink fra…  in progress …  │                                                                      
+ ▸ 09:13 地上局コンソールのカウントダ…  claimed  │                                                                      
+ ▸       遥测数据帧解析器：在校验和错…  claimed  │                                                                      
+ ▸ 09:04 Reconcile downlink frame seq…  claimed  │                                                                      
+ ▸       Fix typo in the abort log li…  claimed  │                                                                      
+ ▸ 08:55 ＦＬＩＧＨＴ ＳＯＦＴＷＡＲ…   claimed  │                                                                      
+ ▸ 08:46 Investigate why the hardware…  claimed  │                                                                      
+ ▸       Reconcile downlink frame seq…  claimed  │                                                                      
 ? keys   j/k select   esc overview   / filter   tab next tab   : command   ctrl+l reload   q quit                       
