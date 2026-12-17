@@ -1,3 +1,9 @@
+## v0.5.1 (2026-12-17)
+
+### Fix
+
+- **tui**: widen the list on wide terminals, quiet waiting marks, add a chart legend, and split late from at risk
+
 ## v0.5.0 (2026-12-17)
 
 ### Feat
