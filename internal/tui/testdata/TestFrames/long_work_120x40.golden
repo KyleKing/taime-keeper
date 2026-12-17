@@ -9,9 +9,9 @@ tk   Inbox   Goals  8    Work  60    Sessions  3    Log  328                    
    rk-a1ri   81f6d3a4    1h05m/20m               │ Labels    avionics,                                                  
                                                  │           needs-hardware-in-the-loop-validation-before-the-launch-re…
  ▸ 비행 컴퓨터 이중화 전환 시간을 측정하고       │                                                                      
-   목표값 50밀리초 이내로 줄이기 위한 하드웨어…  │     4m/cell                           11:00          12:00           
+   목표값 50밀리초 이내로 줄이기 위한 하드웨어…  │                                       11:00          12:00           
    rk-mgrv   2c9e5b07    56m/1h50m               │ ──────────────────────────────────────┬──────────────┊───────────────
-                                                 │ ▌   地上局コンソールのカウント…    ▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆░░░░░░░░░░░░   
+                                                 │ ▌   地上局コンソールのカウント…                      ┊               
  ▸ Add retries                                   │ ETA Mon 12:53                                                        
    rk-fr8u   81f6d3a4    47m/20m                 │                                                                      
                                                  │ ── Similar closed ───────────────────────────────────────────────────

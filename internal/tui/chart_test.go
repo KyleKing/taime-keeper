@@ -75,9 +75,10 @@ func TestGoalChart_EveryInProgressLeafShowsFill(t *testing.T) {
 	tuitest.AssertGolden(t, b.String())
 }
 
+// axisOf is the chart's ruler, whose ticks move with every zoom and scroll.
 func axisOf(frame string) string {
 	for l := range strings.SplitSeq(frame, "\n") {
-		if strings.Contains(l, "/cell") {
+		if strings.Contains(l, "┬") {
 			return l
 		}
 	}
@@ -102,7 +103,7 @@ func TestChart_ZoomsScrollsAndResets(t *testing.T) {
 	}
 
 	scrolled := f.run(t, 140, 40, "l")
-	if tail(axisOf(scrolled)) == tail(axisOf(zoomed)) {
+	if axisOf(scrolled) == axisOf(zoomed) {
 		t.Errorf("l left the axis as it was: %q", axisOf(scrolled))
 	}
 
@@ -126,13 +127,8 @@ func TestChart_ZoomKeepsNowInView(t *testing.T) {
 	t.Parallel()
 
 	got := open(t, "busy").run(t, 140, 40, "2", "+", "+")
-	if !strings.ContainsAny(got, "█▒░") {
+	marks := gantt.Mark(gantt.KindActive) + gantt.Mark(gantt.KindWait) + gantt.Mark(gantt.KindForecastActive)
+	if !strings.ContainsAny(got, marks) {
 		t.Errorf("zooming in scrolled the work off the chart:\n%s", got)
 	}
-}
-
-func tail(axis string) string {
-	_, after, _ := strings.Cut(axis, "/cell")
-
-	return after
 }

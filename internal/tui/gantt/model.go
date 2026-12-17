@@ -27,7 +27,9 @@ type Span struct {
 // Row is one line of the chart.
 type Row struct {
 	Due         time.Time // the end of the due day; zero when there is none
+	ID          string
 	Label       string
+	Note        string // drawn just past the bar's last mark when it fits, as a direct label
 	Spans       []Span
 	Depth       int
 	Critical    bool

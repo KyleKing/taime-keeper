@@ -17,8 +17,8 @@ Status    in progress for 2h
 Held by   5a8e1c97 fix/quat-nan                                                 
 Estimate  45m active                                                            
                                                                                 
-    5m/cell                                10:00       11:00      12:00         
+                                           10:00       11:00      12:00         
 ───────────────────────────────────────────┬───────────┬──────────┊─────────────
-▌   NaN in quaternion normalize at …    ▆▆▆▆▆▆▆▆▆▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄             
+▌   NaN in quaternion normalize at …                              ┊             
 ETA Mon 12:00                                                                   
 ? keys   j/k select   esc overview   tab next tab   : command   q quit          

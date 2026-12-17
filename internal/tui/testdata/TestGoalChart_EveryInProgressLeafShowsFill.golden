@@ -1,7 +1,7 @@
-    1h16m/cell                                    12:00    Mon 14   12:00     Tue 15   12:00        
+                                                  12:00    Mon 14   12:00     Tue 15   12:00        
 ──────────────────────────────────────────────────┬────────┬────────┊─────────┬────────┬────────────
-▌>  Launch readiness                         ◂━━━━━━━━━━━━━━━━━━▆▆▆▆▆░░░░░░░░░░░░░░░░░░░░··········▸
- >!   Flight software                        ◂━━━━━━━━━━━━━━━━━━▆▆▆▆▆░░░░░░░░░···················▲·▸
+▌>  Launch readiness                         ◂━━━━━━━━━━━━━━━━━━▆▆▆▆▆░░░░░░░░░░░░░░░░░░░░┄┄┄┄┄┄┄┄┄┄▸
+ >!   Flight software                        ◂━━━━━━━━━━━━━━━━━━▆▆▆▆▆░░░░░░░░░┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄▲┄▸
         Ascent guidance loop                 ◂                      ▆░░░                            
   ✓       Tune the PID gain table for stage…                        ┊                               
           Hardware-in-the-loop sim run at t…                        ▆░░                             
@@ -12,12 +12,12 @@
         Abort sequencing state machine                          ▆▆▆━━░                              
         Redundant flight computer failover                          ┊ ░░░░░░░░                      
   ✓     Deadlock between the logger and the…                        ┊                               
- >      Barometer offset calibration         ◂━━━━━━━━━━━━━━━━━━━━━━━······························▸
+ >      Barometer offset calibration         ◂━━━━━━━━━━━━━━━━━━━━━━━┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄▸
         Hardware watchdog timer configurati…                       ▆▆░                              
         Enable clippy pedantic on the fligh…                        ░░                              
         NaN in quaternion normalize at high…                       ▆▄                               
       Range safety review packet                                  ▆━━░░                            ▸
-      Environmental test campaign                                   ┊        ░░░░░░░░░░░░····       
+      Environmental test campaign                                   ┊        ░░░░░░░░░░░░┄┄┄┄       
       Fairing separation timing margins                             ░░░░                            
       Draft the pre-launch checklist                              ▆▀░░                              
 Launch readiness · 4/17 done · ETA Wed 16 16:05                                                     

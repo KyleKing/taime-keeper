@@ -12,29 +12,29 @@ tk   Inbox   Goals  8    Work  60    Sessions  3    Log  328                    
        experiments for the ascent and coast ph…  │           rk-0k24, 2c9e5b07 feature/遥测-解析器-重构 rk-mgrv,        
        rk-q9ak   4/40           ETA Mon 22:05    │           2c9e5b07 feature/遥测-解析器-重构 rk-tsqj                  
                                                  │                                                                      
-         Attitude estimation filter redesign     │     19m/cell                       09:00     12:00    15:00     18:00
+         Attitude estimation filter redesign     │                                    09:00     12:00    15:00     18:00
          and its validation against recorded f…  │ ───────────────────────────────────┬─────────┊────────┬─────────┬────
-         rk-ytzr   3/32   Mon 28  ETA Mon 19:30  │ ▌>  Launch readiness for the f… ◂ ▆▆▆▆▆▆━▆▆▆▆▆░░░░░░░░░░░░░░░░░░░░░░░
-                                                 │  >    Flight software, from th… ◂ ▆▆▆▆▆▆━▆▆▆▆▆░░░░░░░░░░░░░░░░░░░░░░░
-           Sensor fusion bias models for the     │  >      Guidance, navigation, … ◂ ▆▆▆▆▆▆━▆▆▆▆▆░░░░░░░░░░░░░░░░░░░░░░░
-           gyroscope, accelerometer, magnetome…  │  >        Attitude estimation … ◂ ▆▆▆▆━━━━▆▆▆▆░░░░░░░░░░░░░░░░░░░░░░▸
-           rk-657v   1/16           ETA Mon 18…  │  >          Sensor fusion bias… ◂ ▆▆▆▆━━━━▆▆▆▆░░░░░░░░░░░░░░░░░░░░░░ 
-                                                 │  >            遥测与姿态估计的… ◂  ▆▆▆━━━━━▆▆▆░░░░░░░ ░░░░░░░░░░░░░░ 
-             遥测与姿态估计的联合标定：在三种…   │                 ＦＬＩＧＨＴ　…    ▆▆▆━━━━━━━━░░░░░░░                
-             rk-mh97   1/8            ETA Mon …  │                 Fix typo in th…              ░░                      
-                                                 │                 遥测数据帧解析…              ░░░░░░░                 
+         rk-ytzr   3/32   Mon 28  ETA Mon 19:30  │ ▌>  Launch readiness for the f… ◂       ━    ┊                       
+                                                 │  >    Flight software, from th… ◂       ━    ┊                       
+           Sensor fusion bias models for the     │  >      Guidance, navigation, … ◂       ━    ┊                       
+           gyroscope, accelerometer, magnetome…  │  >        Attitude estimation … ◂     ━━━━   ┊                      ▸
+           rk-657v   1/16           ETA Mon 18…  │  >          Sensor fusion bias… ◂     ━━━━   ┊                       
+                                                 │  >            遥测与姿态估计的… ◂     ━━━━━  ┊                       
+             遥测与姿态估计的联合标定：在三种…   │                 ＦＬＩＧＨＴ　…       ━━━━━━━━        ETA Mon 14:23  
+             rk-mh97   1/8            ETA Mon …  │                 Fix typo in th…              ┊  ETA Mon 12:28        
+                                                 │                 遥测数据帧解析…              ┊       ETA Mon 14:07   
            運用手順書の整備と、打ち上げ前レビ…   │   ✓             Add retries                  ┊                       
-           rk-12ao   1/8            ETA Mon 15…  │                 Investigate wh…            ▆▆▆░                      
-                                                 │                 ＦＬＩＧＨＴ　…              ░░░                     
-       ＧＲＯＵＮＤ ＣＯＮＴＲＯＬ               │                 Fix typo in th…    ▆▆▄━━━━━━━━                       
-       ＣＯＮＳＯＬＥ ＲＥＷＲＩＴＥ             │  >              遥测数据帧解析…              ┊        ░░░░░░░░░░░░░░ 
-       rk-fnag   1/8            ETA Mon 15:03    │               비행 컴퓨터 이중…           ▆▆▆▆░░░░░                  
-                                                 │               飛行制御ソフトウ…              ░░░░░░░                 
-                                                 │               Reconcile downli…   ▆▆▆━━━━━━━━━░░░                    
-                                                 │               地上局コンソール…              ░░░░░                   
-                                                 │               Pin the toolchai…              ░░                      
-                                                 │               비행 컴퓨터 이중…              ░░░░░░░░░░░░░░░         
-                                                 │               飛行制御ソフトウ…              ░░░░░░░░░░░░░░          
-                                                 │  >            Reconcile downli…    ▆▆▆━━━━━━━━░░░░░░░░░              
+           rk-12ao   1/8            ETA Mon 15…  │                 Investigate wh…              ┊  ETA Mon 12:32        
+                                                 │                 ＦＬＩＧＨＴ　…              ┊   ETA Mon 12:42       
+       ＧＲＯＵＮＤ ＣＯＮＴＲＯＬ               │                 Fix typo in th…       ━━━━━━━━                       
+       ＣＯＮＳＯＬＥ ＲＥＷＲＩＴＥ             │  >              遥测数据帧解析…              ┊                       
+       rk-fnag   1/8            ETA Mon 15:03    │               비행 컴퓨터 이중…              ┊      ETA Mon 13:39    
+                                                 │               飛行制御ソフトウ…              ┊       ETA Mon 14:07   
+                                                 │               Reconcile downli…      ━━━━━━━━━    ETA Mon 13:08      
+                                                 │               地上局コンソール…              ┊     ETA Mon 13:12     
+                                                 │               Pin the toolchai…              ┊  ETA Mon 12:28        
+                                                 │               비행 컴퓨터 이중…              ┊                       
+                                                 │               飛行制御ソフトウ…              ┊                       
+                                                 │  >            Reconcile downli…       ━━━━━━━━          ETA Mon 14:51
                                                  │ Launch readiness for the first orbital attempt, covering every safet…
 ? keys   j/k select   esc overview   +/_ zoom   h/l scroll   tab next tab   : command   ctrl+l reload   q quit          

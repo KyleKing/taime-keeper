@@ -1,7 +1,6 @@
 package gantt
 
 import (
-	"fmt"
 	"math"
 	"slices"
 	"strings"
@@ -44,7 +43,7 @@ const (
 	glyphEdgeRight      = '▸'
 	glyphEstimate       = '▀'
 	glyphForecastActive = '░'
-	glyphForecastWait   = '·'
+	glyphForecastWait   = '┄'
 	glyphNow            = '┊'
 	glyphOverrun        = '▄'
 	glyphSelected       = '▌'
@@ -85,6 +84,7 @@ type Options struct {
 	LabelWidth int           // cells for labels; 0 fits the longest label, at most two fifths of Width
 	Lookback   time.Duration // furthest the automatic window reaches back; 0 is 7 days, or 1 day when Focus is set
 	Focus      bool          // fit the window to the open leaves' work instead of every row
+	Bare       bool          // bars and axis only, with no markers or labels, for a caller that labels rows itself
 }
 
 const (
@@ -119,6 +119,7 @@ type frame struct {
 	labelW   int
 	barW     int
 	width    int
+	bare     bool
 }
 
 func widths(rows []Row, o Options) (int, int) {
@@ -139,8 +140,12 @@ func widths(rows []Row, o Options) (int, int) {
 }
 
 func newFrame(rows []Row, o Options) frame {
-	f := frame{width: max(o.Width, 0)}
+	f := frame{width: max(o.Width, 0), bare: o.Bare}
 	f.labelW, f.barW = widths(rows, o)
+
+	if f.bare {
+		f.labelW, f.barW = 0, f.width
+	}
 	f.from, f.to = Window(rows, o)
 
 	return f
@@ -155,7 +160,13 @@ func (f frame) col(t time.Time) int {
 	return int(math.Floor(float64(t.Sub(f.from)) / float64(span) * float64(f.barW)))
 }
 
-func (f frame) gutter() int { return markerCells + 1 + f.labelW + 1 }
+func (f frame) gutter() int {
+	if f.bare {
+		return 0
+	}
+
+	return markerCells + 1 + f.labelW + 1
+}
 
 // Render answers an axis (tick labels, then a ruler) and one line per row,
 // each exactly Options.Width cells, plus Options.Summary when set.
@@ -205,12 +216,48 @@ type cell struct {
 }
 
 func rowLine(r *Row, f frame, now time.Time) Line {
-	runs := markerRuns(r)
-	runs = append(runs, Run{Text: " "}, labelRun(r, f.labelW), Run{Text: " "})
+	var runs []Run
+	if !f.bare {
+		runs = append(markerRuns(r), Run{Text: " "}, labelRun(r, f.labelW), Run{Text: " "})
+	}
 
-	runs = append(runs, mergeCells(barCells(r, f, now), r.Critical)...)
+	cells := barCells(r, f, now)
+	note(cells, r)
 
-	return Line{Runs: runs}
+	return Line{Runs: append(runs, mergeCells(cells, r.Critical)...)}
+}
+
+// note writes the row's note one cell past its last mark, when the rest of the row holds it.
+func note(cells []cell, r *Row) {
+	if r.Note == "" {
+		return
+	}
+
+	last := -1
+
+	for k, c := range cells {
+		if c.class != ClassPlain && c.class != ClassNow {
+			last = k
+		}
+	}
+
+	text := []rune(" " + r.Note)
+	if last+1+len(text) > len(cells) {
+		return
+	}
+
+	class := ClassSummary
+
+	switch {
+	case r.Late:
+		class = ClassLate
+	case r.AtRisk:
+		class = ClassAtRisk
+	}
+
+	for k, ch := range text {
+		cells[last+1+k] = cell{r: ch, class: class}
+	}
 }
 
 func markerRuns(r *Row) []Run {
@@ -260,6 +307,11 @@ func cleanText(s string) string {
 
 		return r
 	}, s)
+}
+
+// Fill answers whether a class is a span's fill, which a caller may draw as background color.
+func Fill(c Class) bool {
+	return slices.Contains([]Class{ClassActive, ClassWait, ClassForecastActive, ClassForecastWait, ClassEstimate}, c)
 }
 
 // Mark is the glyph a fill kind draws with, for text that names it.
@@ -407,7 +459,7 @@ func mergeCells(cells []cell, critical bool) []Run {
 	var runs []Run
 
 	for _, c := range cells {
-		crit := critical && c.class != ClassNow && c.class != ClassDue && c.class != ClassPlain
+		crit := critical && Fill(c.class)
 
 		if n := len(runs); n > 0 && sameStyle(&runs[n-1], c, crit) {
 			runs[n-1].Text += string(c.r)
@@ -441,35 +493,11 @@ func axisLines(f frame, now time.Time) []Line {
 
 	return []Line{
 		{Runs: []Run{
-			{Text: fitText(spaces(markerCells+1)+f.scale(), f.gutter()), Class: ClassAxis},
+			{Text: spaces(f.gutter()), Class: ClassAxis},
 			{Text: string(labels), Class: ClassAxis},
 		}},
 		{Runs: append([]Run{{Text: strings.Repeat(string(glyphAxis), f.gutter()), Class: ClassAxis}},
 			rulerRuns(ruler, nowCol)...)},
-	}
-}
-
-// scale says how much time one bar cell holds.
-func (f frame) scale() string {
-	if f.barW <= 0 {
-		return ""
-	}
-
-	return cellSpan(f.to.Sub(f.from)/time.Duration(f.barW)) + "/cell"
-}
-
-func cellSpan(d time.Duration) string {
-	switch {
-	case d < time.Hour:
-		return fmt.Sprintf("%dm", max(int(d.Round(time.Minute)/time.Minute), 1))
-	case d < day:
-		if m := int(d.Round(time.Minute)/time.Minute) % 60; m != 0 { //nolint:mnd // minutes in an hour
-			return fmt.Sprintf("%dh%02dm", int(d/time.Hour), m)
-		}
-
-		return fmt.Sprintf("%dh", int(d.Round(time.Minute)/time.Hour))
-	default:
-		return fmt.Sprintf("%.1fd", float64(d)/float64(day))
 	}
 }
 
@@ -492,27 +520,4 @@ func abs(n int) int {
 	}
 
 	return n
-}
-
-// Legend names each mark the chart draws, one entry of runs per mark, styled like the chart's own.
-func Legend() [][]Run {
-	keys := []struct {
-		name string
-		run  Run
-	}{
-		{"critical path", Run{Text: string(glyphActive), Class: ClassActive, Critical: true}},
-		{"active", Run{Text: string(glyphActive), Class: ClassActive}},
-		{"waiting", Run{Text: string(glyphWait), Class: ClassWait}},
-		{"forecast", Run{Text: string(glyphForecastActive), Class: ClassForecastActive}},
-		{"estimate", Run{Text: string(glyphEstimate), Class: ClassEstimate}},
-		{"due", Run{Text: string(glyphDue), Class: ClassDue}},
-		{"now", Run{Text: string(glyphNow), Class: ClassNow}},
-	}
-
-	out := make([][]Run, len(keys))
-	for k, key := range keys {
-		out[k] = []Run{key.run, {Text: " " + key.name, Class: ClassSummary}}
-	}
-
-	return out
 }

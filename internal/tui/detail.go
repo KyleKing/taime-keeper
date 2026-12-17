@@ -3,9 +3,9 @@ package tui
 import (
 	"fmt"
 	"strings"
+	"time"
 
 	"charm.land/lipgloss/v2"
-	"github.com/charmbracelet/x/ansi"
 	"github.com/kyleking/aragonite/tui/card"
 	"github.com/kyleking/aragonite/tui/glyph"
 	"github.com/kyleking/aragonite/tui/palette"
@@ -114,6 +114,10 @@ func (m *Model) renderChart(c gantt.Chart, w, h int, v chartView) []string {
 
 	in := m.ganttInput()
 	o := gantt.Options{Now: in.Now, Summary: c.Summary, Width: w, Focus: c.Focus}
+
+	for k := range c.Rows {
+		c.Rows[k].Note = m.rowNote(&c.Rows[k])
+	}
 	if c.Window > 0 {
 		o.From, o.To = in.Now.Add(-c.Window), in.Now.Add(c.Window/windowMargin)
 	}
@@ -133,7 +137,7 @@ func (m *Model) renderChart(c gantt.Chart, w, h int, v chartView) []string {
 		var b strings.Builder
 
 		for _, run := range l.Runs {
-			b.WriteString(m.st.ganttFace(run).Render(run.Text))
+			b.WriteString(m.st.ganttCell(run))
 		}
 
 		out[k] = b.String()
@@ -142,46 +146,24 @@ func (m *Model) renderChart(c gantt.Chart, w, h int, v chartView) []string {
 	return out
 }
 
-// keyed draws a goal chart in h lines, with the legend beneath it only where no chart row gives way to it.
-func (m *Model) keyed(c gantt.Chart, w, h int, v chartView) []string {
-	out := m.renderChart(c, w, h, v)
-
-	if legend := m.legend(w); len(out) > 0 && len(out)+1+len(legend) <= h {
-		out = append(append(out, ""), legend...)
+// rowNote is the direct label at the end of an open row's bar: when it should finish, and whether that is late.
+func (m *Model) rowNote(r *gantt.Row) string {
+	f := m.snap.Report.Forecast
+	if r.ID == "" || r.Done || f == nil || f.Finish(r.ID) <= 0 {
+		return ""
 	}
 
-	return out
-}
+	now := m.snap.Report.Generated
+	note := "ETA " + etaLabel(now, now.Add(time.Duration(f.Finish(r.ID)*float64(time.Minute))), m.loc)
 
-const legendGap = "  "
-
-// legend wraps the chart's key to w cells.
-func (m *Model) legend(w int) []string {
-	var out []string
-
-	line, used := "", 0
-
-	for _, entry := range gantt.Legend() {
-		var b strings.Builder
-		for _, run := range entry {
-			b.WriteString(m.st.ganttFace(run).Render(run.Text))
-		}
-
-		cell := b.String()
-		cw := ansi.StringWidth(cell)
-
-		if used > 0 && used+len(legendGap)+cw > w {
-			out, line, used = append(out, line), "", 0
-		}
-
-		if used > 0 {
-			line, used = line+legendGap, used+len(legendGap)
-		}
-
-		line, used = line+cell, used+cw
+	switch {
+	case r.Late:
+		note += " · late"
+	case r.AtRisk:
+		note += " · at risk"
 	}
 
-	return append(out, ansi.Truncate(line, w, ""))
+	return note
 }
 
 func (m *Model) ganttInput() gantt.Input {
@@ -330,5 +312,5 @@ func (m *Model) goalDetail(g *plan.Goal, w, h int) []string {
 
 	chart := gantt.Selected(m.ganttInput(), g.Issue.ID)
 
-	return append(out, m.keyed(chart, w, h-len(out), m.viewOf(g.Issue.ID))...)
+	return append(out, m.renderChart(chart, w, h-len(out), m.viewOf(g.Issue.ID))...)
 }

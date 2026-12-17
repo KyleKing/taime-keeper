@@ -1,10 +1,10 @@
 tk   Inbox   Goals  8    Work  60    Sessions  3    Log  328                          acme/rocket  3 live  ETA Tue 04:57
 ─────────────────────────────────────━━━━━━━━━━━━───────────────────────────────────────────────────────────────────────
-── Live 3 ────────────────────────────────────── │     41m/cell                    12:00   18:00    Mon 14   06:00      
+── Live 3 ────────────────────────────────────── │                                 12:00   18:00    Mon 14   06:00      
  ● feature/guidance-navigation-control-experim…  │ ────────────────────────────────┬───────┬────────┬────────┬────────┊─
-   · rocket-flight-software-guidance-navigatio…  │     d5a2f8e1 feature/guidance-…                               ▆▆▆▆▆▆ 
-   d5a2f8e1  seen 1m    holds 2 issues           │     2c9e5b07 feature/遥测-解析… ▆━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━▆▆▆▆▆ 
-                                                 │     81f6d3a4 ui/ＧＲＯＵＮＤ-…                              ▆━▆▆▆▆▆▆ 
+   · rocket-flight-software-guidance-navigatio…  │     d5a2f8e1 feature/guidance-…                                    ┊ 
+   d5a2f8e1  seen 1m    holds 2 issues           │     2c9e5b07 feature/遥测-解析…  ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━    ┊ 
+                                                 │     81f6d3a4 ui/ＧＲＯＵＮＤ-…                               ━     ┊ 
  ● feature/遥测-解析器-重构 ·                    │ 3 sessions · 3 live · ▆ events ━ idle ┊ now                          
    飛行制御-実験-ブランチ                        │                                                                      
    2c9e5b07  seen 5m    holds 2 issues           │                                                                      

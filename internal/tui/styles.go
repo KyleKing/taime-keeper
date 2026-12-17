@@ -2,9 +2,11 @@ package tui
 
 import (
 	"image/color"
+	"strings"
 
 	"charm.land/lipgloss/v2"
 	"github.com/charmbracelet/colorprofile"
+	"github.com/charmbracelet/x/ansi"
 	"github.com/kyleking/aragonite/tui/card"
 	"github.com/kyleking/aragonite/tui/keyhint"
 	"github.com/kyleking/aragonite/tui/skin"
@@ -29,15 +31,69 @@ func newSkin(a Appearance) skin.Skin {
 }
 
 type styles struct {
-	skin skin.Skin
-	hint keyhint.Styles
+	fills fills
+	skin  skin.Skin
+	hint  keyhint.Styles
+	// color is false without color, where chart fills fall back to their glyphs.
+	color bool
 }
 
-func newStyles(s skin.Skin) *styles {
+// fills are the background colors a chart's spans paint, one per kind of time.
+type fills struct {
+	active, critical, over, forecast, forecastCritical, ink color.Color
+}
+
+// forecastTint is how much of the critical color a forecast on the critical path takes over the forecast gray.
+const forecastTint = 0.35
+
+func newStyles(a Appearance) *styles {
+	s := newSkin(a)
+	p := theme.ForBackground(a.Dark)
+
 	return &styles{
-		skin: s,
-		hint: keyhint.Styles{Key: s.Key, Text: s.Subtitle, Head: s.Heading, Off: s.Muted},
+		skin:  s,
+		hint:  keyhint.Styles{Key: s.Key, Text: s.Subtitle, Head: s.Heading, Off: s.Muted},
+		color: a.Profile > colorprofile.Ascii,
+		fills: fills{
+			active: p.Lavender, critical: accent(p), over: p.Peach, forecast: p.Surface2,
+			forecastCritical: theme.Blend(p.Surface2, accent(p), forecastTint), ink: p.Base,
+		},
 	}
+}
+
+// ganttCell draws a chart run: a fill as background color behind blank cells, anything else as styled glyphs.
+func (st *styles) ganttCell(r gantt.Run) string {
+	bg, ok := st.fillColor(r)
+	if !st.color || !ok {
+		return st.ganttFace(r).Render(r.Text)
+	}
+
+	text := strings.Repeat(" ", ansi.StringWidth(r.Text))
+	if r.Now {
+		text = strings.Repeat("┊", ansi.StringWidth(r.Text))
+	}
+
+	return lipgloss.NewStyle().Background(bg).Foreground(st.fills.ink).Render(text)
+}
+
+// fillColor is the background a fill run paints; waits and estimates stay glyphs.
+func (st *styles) fillColor(r gantt.Run) (color.Color, bool) {
+	f := st.fills
+
+	switch {
+	case r.Class == gantt.ClassActive && r.Over:
+		return f.over, true
+	case r.Class == gantt.ClassActive && r.Critical:
+		return f.critical, true
+	case r.Class == gantt.ClassActive:
+		return f.active, true
+	case r.Class == gantt.ClassForecastActive && r.Critical:
+		return f.forecastCritical, true
+	case r.Class == gantt.ClassForecastActive:
+		return f.forecast, true
+	}
+
+	return nil, false
 }
 
 func (st *styles) split() split.Styles { return split.Styles{Rule: st.skin.Hairline} }

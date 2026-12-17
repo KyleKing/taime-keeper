@@ -104,7 +104,7 @@ func DefaultKeymap() (*keys.Keymap, error) {
 
 // New builds the model for a terminal drawn as ap, reading and answering through src.
 func New(ctx context.Context, src Source, km *keys.Keymap, ap Appearance, opts Options) *Model {
-	st := newStyles(newSkin(ap))
+	st := newStyles(ap)
 	loc := opts.Location
 
 	if loc == nil {
@@ -161,7 +161,7 @@ func (m *Model) handle(msg tea.Msg) tea.Cmd {
 		return fullMargins()
 	case tea.ColorProfileMsg:
 		m.ap.Profile = msg.Profile
-		m.st = newStyles(newSkin(m.ap))
+		m.st = newStyles(m.ap)
 		m.pal.SetSkin(m.st.skin)
 	case tea.KeyPressMsg:
 		return m.key(msg)

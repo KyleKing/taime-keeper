@@ -10,11 +10,11 @@ tk   Inbox  5    Goals  3    Work  22    Sessions  4    Log  226           acme/
    rk-wfdx   asked     1h                        │ Oldest                                                               
                                                  │ ↻ Rotate the ground station API token before the demo · 3h           
  ? The packet needs a flight termination         │                                                                      
-   analysis. Do we reuse the vendor's FTS stud…  │     12h36m/cell                   Dec 14       Dec 21        Dec 28  
+   analysis. Do we reuse the vendor's FTS stud…  │                                   Dec 14       Dec 21        Dec 28  
    rk-lig6   parked    2h                        │ ───────────────────────────────────┊───────────┬─────────────┬───────
-                                                 │  >  Launch readiness  ◂  ▆▆    ▆━━▆▆░░·░             ▲               
-── Follow-ups 1 ──────────────────────────────── │  >!   Flight software ◂  ▆▆    ▆━━▆▆░·▲░                             
- ↻ Rotate the ground station API token before    │     Ground control    ◂      ▆     ▆░                             ▲  
+                                                 │  >  Launch readiness  ◂         ━━ ┊  ┄              ▲ ETA Wed 16:05 
+── Follow-ups 1 ──────────────────────────────── │  >!   Flight software ◂         ━━ ┊ ┄▲  ETA Wed 16:05 · at risk     
+ ↻ Rotate the ground station API token before    │     Ground control    ◂            ┊                              ▲  
    the demo                                      │ 3 goals · 1 at risk · 20 open · ETA Wed 16 16:05                     
    rk-paoo   3h                                  │                                                                      
                                                  │                                                                      

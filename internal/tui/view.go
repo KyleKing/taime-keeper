@@ -312,7 +312,7 @@ func (m *Model) goalsPane(w, h int) []string {
 		return m.goalDetail(&g.goal, w, h)
 	}
 
-	return m.keyed(gantt.Overview(m.ganttInput()), w, h, m.viewOf(""))
+	return m.renderChart(gantt.Overview(m.ganttInput()), w, h, m.viewOf(""))
 }
 
 func (m *Model) inboxPane(w, h int) []string {

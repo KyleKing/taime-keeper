@@ -136,7 +136,7 @@ func (b *builder) row(i *store.Issue, depth int) Row {
 	g := b.in.Graph
 	goal := g.Goal(i.ID, b.in.Forecast)
 	r := Row{
-		Label: i.Title, Depth: depth, Done: i.Status == store.StatusClosed, Critical: b.critical[i.ID],
+		ID: i.ID, Label: i.Title, Depth: depth, Done: i.Status == store.StatusClosed, Critical: b.critical[i.ID],
 		Late: goal.Risk == plan.Late, AtRisk: goal.Risk == plan.AtRisk,
 	}
 
