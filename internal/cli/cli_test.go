@@ -259,6 +259,11 @@ func TestRemovedCommandsPointToTheirReplacement(t *testing.T) { //nolint:paralle
 			t.Errorf("tk %s: %v", name, err)
 		}
 	}
+
+	_, err := h.run("comment", "tk-1", "looks", "good", "--json")
+	if err == nil || !strings.Contains(err.Error(), `use tk update tk-1 --comment "looks good"`) {
+		t.Errorf("comment hint not filled from arguments: %v", err)
+	}
 }
 
 func TestQuestionsAndHooks(t *testing.T) { //nolint:paralleltest // newHarness uses t.Setenv
@@ -279,6 +284,7 @@ func TestQuestionsAndHooks(t *testing.T) { //nolint:paralleltest // newHarness u
 	h.ok("start", g)
 
 	h.contains(h.ok("ask", g, "Which", "DB?", "--park"), "queued question #1")
+
 	h.contains(h.ok("status"), "Questions: 1 open", "#1 "+g+" Which DB?", "Waiting on you: 1")
 	h.answer("user:kyle", 1, "SQLite")
 	h.contains(h.ok("status"), "Questions: 0 open")
@@ -304,7 +310,13 @@ func TestQuestionsAndHooks(t *testing.T) { //nolint:paralleltest // newHarness u
 	h.contains(h.ok("prime"), "taime-keeper", "tk list --ready", g)
 
 	h.stdin = `{"session_id":"sess-one","source":"resume"}`
-	h.contains(h.ok("hook", "session-start"), "hookSpecificOutput", "In progress")
+	h.contains(h.ok("hook", "session-start"), "hookSpecificOutput", "holds "+g)
+
+	h.ok("ask", g, strings.Repeat("long question ", 30))
+
+	if out := h.ok("status"); strings.Contains(out, strings.Repeat("long question ", 10)) {
+		t.Errorf("status did not bound a long question:\n%s", out)
+	}
 }
 
 func TestPRLinksToIssueClaimedInCallerWorktree(t *testing.T) { //nolint:paralleltest // newHarness uses t.Setenv
@@ -447,6 +459,11 @@ func TestCoordinatorBetaDefects(t *testing.T) { //nolint:paralleltest // newHarn
 	h.contains(h.ok("status", "--json"), `"slots": 3`)
 	h.contains(h.ok("status", "--slots", "2", "--json"), `"slots": 2`)
 
+	h.env["TK_SLOTS"] = "5"
+	h.contains(h.ok("status", "--json"), `"slots": 5`)
+	h.env["TK_SLOTS"] = "2"
+	h.contains(h.ok("status", "--json"), `"slots": 3`)
+
 	out, err := h.run("create", "x", "--nope")
 	if err == nil {
 		t.Fatal("unknown flag succeeded")
@@ -460,6 +477,14 @@ func TestCoordinatorBetaDefects(t *testing.T) { //nolint:paralleltest // newHarn
 
 	help, _ := h.run("create", "-h") //nolint:errcheck // -h exits with a usage error by design
 	h.contains(help, "Usage: tk create", "-priority")
+
+	h.contains(h.ok("wait", a, "--on", "ci"), "no PR link")
+	h.ok("update", a, "--link", "https://github.com/o/r/pull/7")
+	h.ok("start", a)
+
+	if out := h.ok("wait", a, "--on", "ci"); strings.Contains(out, "no PR link") {
+		t.Errorf("warned about a linked PR: %s", out)
+	}
 }
 
 // coordinator starts a session holding one goal and returns the goal's id.

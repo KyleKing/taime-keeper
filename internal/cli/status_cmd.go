@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"math"
+	"strconv"
 	"strings"
 	"time"
 
@@ -16,20 +17,31 @@ import (
 // parallel slot.
 const liveWindow = 30 * time.Minute
 
-// claimHolders counts the distinct (actor, checkout) pairs holding in-progress
-// work, so subagents sharing one session still count when they work apart.
-func claimHolders(issues []store.Issue) int {
-	type holder struct{ actor, worktree string }
+// slotsEnv names the environment variable that sets the least parallel agents the
+// forecast counts on, for agents whose work tk cannot see (parked on CI, or claimed
+// from one checkout).
+const slotsEnv = "TK_SLOTS"
 
-	held := map[holder]bool{}
+func inProgress(issues []store.Issue) int {
+	n := 0
 
 	for k := range issues {
-		if i := &issues[k]; i.Status == store.StatusInProgress {
-			held[holder{i.Assignee, i.Worktree}] = true
+		if issues[k].Status == store.StatusInProgress {
+			n++
 		}
 	}
 
-	return len(held)
+	return n
+}
+
+// configuredSlots answers TK_SLOTS, or 0 when it is unset or not a positive number.
+func (a *app) configuredSlots() int {
+	n, err := strconv.Atoi(a.env.Getenv(slotsEnv))
+	if err != nil || n < 1 {
+		return 0
+	}
+
+	return n
 }
 
 // releaseStaleClaims reopens in-progress issues whose holder has not touched tk
@@ -147,7 +159,7 @@ func (a *app) buildReport(ctx context.Context, slots int, released map[string]st
 	}
 
 	if slots <= 0 {
-		slots = max(1, live, claimHolders(g.Issues))
+		slots = max(1, live, inProgress(g.Issues), a.configuredSlots())
 	}
 
 	r.Forecast = g.Forecast(now, slots)
@@ -183,7 +195,7 @@ func cmdStatus(ctx context.Context, a *app, args []string) error {
 	fs := a.flags("status", "[--full] [--slots N] [-n 5] [--json]")
 	full := fs.Bool("full", false,
 		"every milestone, the forecast, and the in-progress, waiting, ready, and blocked lists")
-	slots := fs.Int("slots", 0, "parallel agents (default: live sessions or in-progress claimers, min 1)")
+	slots := fs.Int("slots", 0, "parallel agents (default: most of live sessions, in-progress issues, TK_SLOTS)")
 	n := fs.Int("n", defaultStatusRows, "rows per section with --full")
 	asJSON := fs.Bool("json", false, "JSON output")
 
@@ -277,6 +289,9 @@ func (*app) headerText(b *strings.Builder, r *report.Report) {
 	}
 }
 
+// questionWidth is how much of a question a status row shows; tk status --json has the rest.
+const questionWidth = 100
+
 // goalTitleWidth is how much of a goal's title a status row shows.
 const goalTitleWidth = 48
 
@@ -334,7 +349,8 @@ func (*app) humanText(b *strings.Builder, r *report.Report) {
 
 	for k := range r.Questions {
 		q := &r.Questions[k]
-		fmt.Fprintf(b, "  #%d %s %s  (asked %s ago)\n", q.ID, q.IssueID, q.Question, plan.Ago(r.Generated, q.AskedAt))
+		fmt.Fprintf(b, "  #%d %s %s  (asked %s ago)\n", q.ID, q.IssueID, trunc(q.Question, questionWidth),
+			plan.Ago(r.Generated, q.AskedAt))
 	}
 }
 
@@ -497,7 +513,7 @@ func forecastText(f *plan.Forecast) string {
 
 	bound := "critical path binds"
 	if f.ParallelMin > f.CriticalMin {
-		bound = fmt.Sprintf("agent capacity binds (%d slot(s))", f.Slots)
+		bound = fmt.Sprintf("agent capacity binds (%d slot(s); --slots N or TK_SLOTS=N to change)", f.Slots)
 	}
 
 	s := fmt.Sprintf("Forecast: %s agent work + %s waiting left · critical path %s · ETA %s (in %s; %s)",

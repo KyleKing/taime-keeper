@@ -117,8 +117,8 @@ There is deliberately no distribution modeling at estimate time.
    blockers, and parent-to-children edges, where each leaf costs its remaining
    active + wait.
 4. **Projection**: max(critical path, total remaining active / slots), where
-   slots is the number of live sessions (seen in the last 30 minutes) or
-   `--slots`. Claims idle for 30 minutes, or held by an ended session, are
+   slots is the most of live sessions (seen in the last 30 minutes), in-progress
+   issues, and `TK_SLOTS`, or `--slots` outright. Claims idle for 30 minutes, or held by an ended session, are
    released first and take no slot. `tk status` says which bound binds.
 
 Waits overlap with other work, so they lengthen the critical path but do not

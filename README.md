@@ -87,7 +87,7 @@ a project's `.claude/settings.json`) and copy
 
 | Hook | Effect |
 | --- | --- |
-| `SessionStart` | Registers the session (worktree, branch). Injects a briefing: the working rules plus current status, scoped to the project. Exports `TK_ACTOR` so the agent's `tk` commands are attributed to the session. Records a forecast snapshot. |
+| `SessionStart` | Registers the session (worktree, branch). Injects a briefing: the working rules plus the `tk status` summary, scoped to the project. Exports `TK_ACTOR` so the agent's `tk` commands are attributed to the session. Records a forecast snapshot. |
 | `UserPromptSubmit` | Starts a turn and delivers answers to queued questions. |
 | `PostToolUse` | Heartbeat, tool counter, and a work counter for edits, commits, and PR changes. After `gh pr create` (or an artifact publish), links the URL to the session's in-progress issue and suggests `tk wait --on review`. Delivers answers mid-turn. |
 | `Stop` | If the turn made several edits, commits, or PR changes (`TK_STOP_MIN_TOOLS`, default 5) and recorded nothing in tk, blocks once and asks the agent to update the plan. `TK_STOP_NUDGE=1` also nudges a session holding nothing toward ready work. `TK_STOP_HOOK=off` disables it. |
@@ -147,7 +147,8 @@ before or after arguments, and most commands accept `--json`.
 `$TK_DB`, else `$XDG_DATA_HOME/taime-keeper/tk.db`, else
 `~/.local/share/taime-keeper/tk.db`. Projects are keyed by the normalized
 `origin` URL, so SSH and HTTPS clones and every worktree share a plan.
-`TK_PROJECT` overrides the key. `TK_OFFLINE=1` skips every GitHub query
+`TK_PROJECT` overrides the key. `TK_SLOTS=<n>` sets the least parallel agents the
+forecast counts on. `TK_OFFLINE=1` skips every GitHub query
 (status, session start, and the TUI). `tk export` writes JSONL for backup.
 
 ## Development

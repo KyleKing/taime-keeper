@@ -69,18 +69,19 @@ func commands() map[string]command {
 	}
 }
 
-// Replacements for removed commands; delete once 0.6.0 ships.
+// Replacements for removed commands; delete once 0.6.0 ships. <id> and <rest> are
+// filled from the arguments the caller typed, so the error is the command to run next.
 var removed = map[string]string{
 	"answer":    "use the TUI to answer questions",
 	"blocked":   "use tk list --blocked",
 	"calibrate": "use tk status --full",
-	"comment":   `use tk update <id> --comment "..."`,
+	"comment":   `use tk update <id> --comment "<rest>"`,
 	"defer":     "use tk update <id> --status deferred [--until <when>] [--note \"...\"]",
 	"dep":       "use tk update <id> --blocked-by|--related|--discovered-from|--rm-dep <id>",
 	"estimate":  `use tk update <id> --active 45m --wait 2h --basis "..."`,
 	"followup":  `use tk create "..." -t followup --from <id|url> [--until <when>], or tk list -t followup`,
 	"label":     "use tk update <id> --label x --unlabel y",
-	"link":      "use tk update <id> --link <url>",
+	"link":      "use tk update <id> --link <rest>",
 	"log":       "use tk show <id> --history, or tk export --events",
 	"open":      "use tk update <id> --status open",
 	"questions": "use tk status",
@@ -88,6 +89,27 @@ var removed = map[string]string{
 	"reopen":    "use tk update <id> --status open",
 	"sessions":  "use tk status",
 	"similar":   "use tk show <id> --similar",
+}
+
+// fillHint substitutes the first positional argument for <id> and the rest for <rest>.
+func fillHint(hint string, args []string) string {
+	var pos []string
+
+	for _, a := range args {
+		if !strings.HasPrefix(a, "-") {
+			pos = append(pos, a)
+		}
+	}
+
+	if len(pos) > 0 {
+		hint = strings.ReplaceAll(hint, "<id>", pos[0])
+	}
+
+	if len(pos) > 1 {
+		hint = strings.ReplaceAll(hint, "<rest>", strings.ReplaceAll(strings.Join(pos[1:], " "), `"`, `\"`))
+	}
+
+	return hint
 }
 
 // Usage is the top-level help.
@@ -124,6 +146,7 @@ Environment:
   TK_DB        database path (default $XDG_DATA_HOME/taime-keeper/tk.db)
   TK_PROJECT   override the project key (default: normalized git origin)
   TK_ACTOR     who is acting (default: $CLAUDE_CODE_SESSION_ID, else user:$USER)
+  TK_SLOTS     least parallel agents the forecast counts on (default: live sessions or in-progress issues)
   TK_OFFLINE   set to skip GitHub queries (status, session start, and the TUI)
 `)
 
@@ -143,7 +166,7 @@ func Run(ctx context.Context, args []string, env Env) error {
 	}
 
 	if hint, gone := removed[args[0]]; gone {
-		return fmt.Errorf("%w: tk %s was removed: %s", ErrUsage, args[0], hint)
+		return fmt.Errorf("%w: tk %s was removed: %s", ErrUsage, args[0], fillHint(hint, args[1:]))
 	}
 
 	cmd, ok := commands()[args[0]]

@@ -1,27 +1,27 @@
-tk   Inbox   Goals  8    Work  60    Sessions  3    Log  328               acme/rocket  3 live  ETA Tue 21:54  0 at risk
+tk   Inbox   Goals  8    Work  60    Sessions  3    Log  328               acme/rocket  3 live  ETA Tue 04:57  0 at risk
 ─────────────━━━━━━━━━──────────────────────────────────────────────────────────────────────────────────────────────────
    Launch readiness for the first orbital        │ rk-5usv Launch readiness for the first orbital attempt, covering ever
    attempt, covering every safety, range, and …  │ Due       ·                                                          
-   rk-5usv   6/66   ·       ETA Tue 21:54        │ ETA       Tue 21:54                                                  
+   rk-5usv   6/66   ·       ETA Tue 04:57        │ ETA       Tue 04:57                                                  
      Flight software, from the guidance loop to  │ Risk      ·                                                          
      the failover logic and the flight data re…  │ Progress  6 of 66 done                                               
-     rk-2svw   5/57   ·       ETA Tue 17:18      │ Critical  critical path runs through rk-2svw                         
+     rk-2svw   5/57   ·       ETA Tue 02:39      │ Critical  critical path runs through rk-2svw                         
        Guidance, navigation, and control         │ Held by   d5a2f8e1                                                   
        experiments for the ascent and coast ph…  │           feature/guidance-navigation-control-experimental-kalman-fi…
-       rk-q9ak   4/40   ·       ETA Tue 08:11    │           rk-k7dt, 81f6d3a4 ui/ＧＲＯＵＮＤ-ＣＯＮＳＯＬＥ rk-a1ri,  
+       rk-q9ak   4/40   ·       ETA Mon 22:05    │           rk-k7dt, 81f6d3a4 ui/ＧＲＯＵＮＤ-ＣＯＮＳＯＬＥ rk-a1ri,  
          Attitude estimation filter redesign     │           81f6d3a4 ui/ＧＲＯＵＮＤ-ＣＯＮＳＯＬＥ rk-fr8u, d5a2f8e1  
          and its validation against recorded f…  │           feature/guidance-navigation-control-experimental-kalman-fi…
-         rk-ytzr   3/32   Mon 28  ETA Tue 03:01  │                                                                      
+         rk-ytzr   3/32   Mon 28  ETA Mon 19:30  │                                                                      
            Sensor fusion bias models for the     │     17m/cell                   09:00      12:00      15:00     18:00 
            gyroscope, accelerometer, magnetome…  │ ───────────────────────────────┬──────────┊──────────┬─────────┬─────
-           rk-657v   1/16   ·       ETA Mon 21…  │ ▌>  Launch readiness for t… ◂  ██████▒█████░░░░░░░░░░░░░░░░░░░░░░░░░░
+           rk-657v   1/16   ·       ETA Mon 18…  │ ▌>  Launch readiness for t… ◂  ██████▒█████░░░░░░░░░░░░░░░░░░░░░░░░░░
              遥测与姿态估计的联合标定：在三种…   │  >    Flight software, fro… ◂  ██████▒█████░░░░░░░░░░░░░░░░░░░░░░░░░░
              rk-mh97   1/8    ·       ETA Mon …  │  >      Guidance, navigati… ◂  ██████▒█████░░░░░░░░░░░░░░░░░░░░░░░░░░
            運用手順書の整備と、打ち上げ前レビ…   │  >        Attitude estimat… ◂  ████▒▒▒▒████░░░░░░░░░░░░░░░░░░░░░░░░░▸
-           rk-12ao   1/8    ·       ETA Mon 15…  │  >          Sensor fusion … ◂  ████▒▒▒▒████░░░░░░░░░░░░░░░░░░░░░░░░░░
+           rk-12ao   1/8    ·       ETA Mon 15…  │  >          Sensor fusion … ◂  ████▒▒▒▒████░░░░░░░░░░░░░░░░░░░░░░░░░ 
        ＧＲＯＵＮＤ ＣＯＮＴＲＯＬ               │  >            遥测与姿态估… ◂  ███▒▒▒▒▒▒███░░░░░░░░░░░░░░░░░░░░░░░░░ 
        ＣＯＮＳＯＬＥ ＲＥＷＲＩＴＥ             │                 ＦＬＩＧＨ…    ███▒▒▒▒▒▒▒▒▒░░░░░░░░░                 
-       rk-fnag   1/8    ·       ETA Mon 15:27    │                 Fix typo i…               ░░░                        
+       rk-fnag   1/8    ·       ETA Mon 15:03    │                 Fix typo i…               ░░░                        
                                                  │                 遥测数据帧…               ░░░░░░░░░                  
                                                  │   ✓             Add retries               ┊                          
                                                  │                 Investigat…             ███░░                        

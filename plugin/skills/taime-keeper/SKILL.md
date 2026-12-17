@@ -108,7 +108,8 @@ working in another repository's checkout sees a different, empty plan. When a
 coordinator dispatches work into other repositories, read the key with
 `tk where` and have each subagent export `TK_PROJECT=<that key>` before any
 `tk` command. Subagents share the coordinator's session, so `tk status` counts
-them as parallel slots by the distinct checkouts holding in-progress work.
+them as parallel slots by the issues in progress. Set `TK_SLOTS=<n>` for the
+agents you run in parallel when most wait on CI.
 
 ## Later, not now
 

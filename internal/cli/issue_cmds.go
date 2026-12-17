@@ -4,6 +4,7 @@ import (
 	"context"
 	"flag"
 	"fmt"
+	"slices"
 	"strings"
 
 	"github.com/kyleking/taime-keeper/internal/plan"
@@ -273,10 +274,27 @@ func (a *app) transitionOne(ctx context.Context, ref string, t store.Transition)
 	}
 
 	if t.Status == store.StatusWaiting {
+		a.warnUnlinked(ctx, &issue)
 		a.suggestNext(ctx, "while it waits")
 	}
 
 	return nil
+}
+
+// warnUnlinked says why a waiting issue will not close on its own: only a PR link
+// lets tk see the merge.
+func (a *app) warnUnlinked(ctx context.Context, issue *store.Issue) {
+	if issue.WaitOn != "ci" && issue.WaitOn != "review" {
+		return
+	}
+
+	full, err := a.st.GetIssue(ctx, issue.ID)
+	if err != nil || slices.ContainsFunc(full.Links, func(l store.Link) bool { return l.Kind == "pr" }) {
+		return
+	}
+
+	a.warnf("%s has no PR link, so it will not close when the PR merges: tk update %s --link <pr url>",
+		issue.ID, issue.ID)
 }
 
 func (a *app) afterClose(ctx context.Context, issue *store.Issue) {

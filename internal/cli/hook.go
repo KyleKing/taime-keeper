@@ -523,7 +523,7 @@ func (a *app) prime(ctx context.Context, merged, woken map[string]string) (strin
 		return b.String(), nil
 	}
 
-	b.WriteString(a.statusText(r, 5)) //nolint:mnd // a short briefing
+	b.WriteString(a.summaryText(r))
 	b.WriteString("\n")
 
 	a.handoffsText(ctx, &b, r)
