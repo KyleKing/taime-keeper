@@ -14,37 +14,31 @@ import (
 	"testing"
 	"time"
 
+	"github.com/kyleking/aragonite/hermetic"
+
 	"github.com/kyleking/taime-keeper/internal/cli"
 	"github.com/kyleking/taime-keeper/internal/store"
 )
 
 func TestMain(m *testing.M) {
-	root, err := os.MkdirTemp("", "tk-test-")
-	if err != nil {
-		panic(err)
-	}
-
 	for _, k := range []string{
-		"GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE", "CLAUDE_CODE_SESSION_ID",
-		"CLAUDE_SESSION_ID", "TK_ACTOR", "TK_STOP_HOOK", "TK_STOP_NUDGE", "TK_STOP_MIN_TOOLS", "CLAUDE_ENV_FILE",
+		"CLAUDE_CODE_SESSION_ID", "CLAUDE_SESSION_ID", "TK_ACTOR", "TK_STOP_HOOK", "TK_STOP_NUDGE",
+		"TK_STOP_MIN_TOOLS", "CLAUDE_ENV_FILE",
 	} {
 		if err := os.Unsetenv(k); err != nil {
 			panic(err)
 		}
 	}
 
-	for k, v := range map[string]string{
-		"HOME": root, "XDG_DATA_HOME": root + "/data", "XDG_CONFIG_HOME": root + "/config",
-		"GIT_CONFIG_GLOBAL": root + "/gitconfig", "GIT_CONFIG_NOSYSTEM": "1", "TK_PROJECT": "test/project",
-	} {
-		if err := os.Setenv(k, v); err != nil {
-			panic(err)
-		}
-	}
+	hermetic.Main(ghStubbed{m}, hermetic.App("taime-keeper"), hermetic.Shared("tk.db*"))
+}
 
-	// A stub gh answers $GH_STUB_RESPONSE and fails otherwise, so no test reaches GitHub.
-	bin := filepath.Join(root, "bin")
-	if err := os.MkdirAll(bin, 0o700); err != nil {
+// ghStubbed puts a gh on PATH that answers $GH_STUB_RESPONSE and fails otherwise, so no test reaches GitHub.
+type ghStubbed struct{ m *testing.M }
+
+func (g ghStubbed) Run() int {
+	bin, err := os.MkdirTemp("", "tk-gh-")
+	if err != nil {
 		panic(err)
 	}
 
@@ -58,17 +52,15 @@ func TestMain(m *testing.M) {
 		panic(fmt.Sprintf("writing gh stub: %v %s", err, out))
 	}
 
-	if err := os.Setenv("PATH", bin+string(os.PathListSeparator)+os.Getenv("PATH")); err != nil {
-		panic(err)
+	for k, v := range map[string]string{
+		"PATH": bin + string(os.PathListSeparator) + os.Getenv("PATH"), "TK_PROJECT": "test/project",
+	} {
+		if err := os.Setenv(k, v); err != nil {
+			panic(err)
+		}
 	}
 
-	code := m.Run()
-
-	if err := os.RemoveAll(root); err != nil && code == 0 {
-		code = 1
-	}
-
-	os.Exit(code)
+	return g.m.Run()
 }
 
 // harness drives tk in process against a fresh database and a fake clock.
@@ -222,6 +214,9 @@ func TestEditing(t *testing.T) { //nolint:paralleltest // newHarness uses t.Sete
 	h.contains(h.ok("close", x), "closed")
 	h.contains(h.ok("update", x, "--status", "open"), "open")
 	h.contains(h.ok("show", x, "--json"), `"title": "X2"`, "looks good")
+
+	z := strings.TrimSpace(h.ok("create", "Z", "--discovered-from", x, "--related", y, "-q"))
+	h.contains(h.ok("show", z), "discovered-from:", x, "related:", y)
 	h.contains(h.ok("show", x, "--history"), "reopened")
 
 	for _, bad := range [][]string{
@@ -231,6 +226,7 @@ func TestEditing(t *testing.T) { //nolint:paralleltest // newHarness uses t.Sete
 		{"create", "x", "-p", "9"},
 		{"create", "x", "--active", "soon"},
 		{"create", "x", "--until", "fri"},
+		{"create", "x", "--discovered-from", "missing"},
 		{"update", x},
 		{"update", x, "--basis", "no numbers"},
 		{"update", x, "--status", "closed"},

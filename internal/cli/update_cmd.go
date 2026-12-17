@@ -163,25 +163,36 @@ func (a *app) planRelations(ctx context.Context, u *updateFlags, up *updatePlan)
 		}
 	}
 
-	for _, e := range []struct {
-		typ  store.DepType
-		refs multi
-	}{
-		{store.DepBlocks, u.blockedBy}, {store.DepDiscoveredFrom, u.discoveredFrom}, {store.DepRelated, u.related},
-	} {
-		ids, err := a.resolveAll(ctx, e.refs)
-		if err != nil {
-			return err
-		}
-
-		for _, id := range ids {
-			up.deps = append(up.deps, depEdit{to: id, typ: e.typ})
-		}
+	if up.deps, err = a.depEdits(ctx, u.blockedBy, u.discoveredFrom, u.related); err != nil {
+		return err
 	}
 
 	up.rmDeps, err = a.resolveAll(ctx, u.rmDeps)
 
 	return err
+}
+
+// depEdits resolves the refs of each kind into the dependencies they add.
+func (a *app) depEdits(ctx context.Context, blockedBy, discoveredFrom, related multi) ([]depEdit, error) {
+	var edits []depEdit
+
+	for _, e := range []struct {
+		typ  store.DepType
+		refs multi
+	}{
+		{store.DepBlocks, blockedBy}, {store.DepDiscoveredFrom, discoveredFrom}, {store.DepRelated, related},
+	} {
+		ids, err := a.resolveAll(ctx, e.refs)
+		if err != nil {
+			return nil, err
+		}
+
+		for _, id := range ids {
+			edits = append(edits, depEdit{to: id, typ: e.typ})
+		}
+	}
+
+	return edits, nil
 }
 
 func (*app) planLinks(_ context.Context, u *updateFlags, up *updatePlan) error {
@@ -302,6 +313,16 @@ func (a *app) applyUpdate(ctx context.Context, id string, up *updatePlan) error 
 	return a.st.AddComment(ctx, a.actor, id, up.comment) //nolint:wrapcheck // store errors carry context
 }
 
+func (a *app) addDeps(ctx context.Context, id string, deps []depEdit) error {
+	for _, d := range deps {
+		if err := a.st.AddDep(ctx, a.actor, id, d.to, d.typ); err != nil {
+			return err //nolint:wrapcheck // store errors carry context
+		}
+	}
+
+	return nil
+}
+
 func (a *app) applyRelations(ctx context.Context, id string, up *updatePlan) error {
 	if up.parent != "" {
 		if err := a.st.AddDep(ctx, a.actor, id, up.parent, store.DepParentChild); err != nil {
@@ -309,10 +330,8 @@ func (a *app) applyRelations(ctx context.Context, id string, up *updatePlan) err
 		}
 	}
 
-	for _, d := range up.deps {
-		if err := a.st.AddDep(ctx, a.actor, id, d.to, d.typ); err != nil {
-			return err //nolint:wrapcheck // store errors carry context
-		}
+	if err := a.addDeps(ctx, id, up.deps); err != nil {
+		return err
 	}
 
 	for _, to := range up.rmDeps {

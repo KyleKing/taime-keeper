@@ -29,10 +29,12 @@ func cmdCreate(ctx context.Context, a *app, args []string) error {
 	from := fs.String("from", "", "followup only: the issue id or URL it came out of")
 	until := fs.String("until", "", "followup only: "+untilUsage)
 
-	var labels, blockedBy multi
+	var labels, blockedBy, related, discoveredFrom multi
 
 	fs.Var(&labels, "l", "label (repeatable or comma-separated)")
 	fs.Var(&blockedBy, "blocked-by", "id this issue waits on (repeatable)")
+	fs.Var(&discoveredFrom, "discovered-from", "id of the issue this one was discovered from (repeatable)")
+	fs.Var(&related, "related", "id of a related issue (repeatable)")
 
 	pos, err := parse(fs, args)
 	if err != nil {
@@ -72,8 +74,17 @@ func cmdCreate(ctx context.Context, a *app, args []string) error {
 		return err
 	}
 
+	deps, err := a.depEdits(ctx, nil, discoveredFrom, related)
+	if err != nil {
+		return err
+	}
+
 	issue, err := a.createIssue(ctx, in, *from, *until)
 	if err != nil {
+		return err
+	}
+
+	if err := a.addDeps(ctx, issue.ID, deps); err != nil {
 		return err
 	}
 
