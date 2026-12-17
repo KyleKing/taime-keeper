@@ -1,3 +1,18 @@
+## v0.4.0 (2026-12-17)
+
+### Feat
+
+- **tui**: add Work, Sessions, and Log tabs with overview and detail panes
+- **tui**: focus the goal chart on open work with zoom and scroll
+- **tui**: open an Inbox and Goals TUI from bare tk with inline answers
+- **tui**: add a Gantt renderer for estimate, actual, and forecast
+- consolidate the CLI into 15 agent-facing commands
+- add named mock-data scenarios and tkseed for local TUI testing
+
+### Refactor
+
+- move the status report into its own package
+
 ## v0.3.0 (2026-12-16)
 
 ### Feat
