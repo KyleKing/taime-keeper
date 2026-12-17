@@ -1,40 +1,40 @@
 tk   Inbox  5    Goals  3    Work  22    Sessions  4    Log  226           acme/rocket  3 live  ETA Wed 16:05  1 at risk
 ─────────────────━━━━━━━━━──────────────────────────────────────────────────────────────────────────────────────────────
-   Launch readiness                              │                                   Dec 14       Dec 21        Dec 28  
-   rk-7jtd   4/17   Wed 23  ETA Wed 16:05        │ ───────────────────────────────────┊───────────┬─────────────┬───────
-                                                 │  >  Launch readiness  ◂         ━━ ┊  ┄              ▲ ETA Wed 16:05 
- ▲   Flight software                             │  >!   Flight software ◂         ━━ ┊ ┄▲  ETA Wed 16:05 · at risk     
-     rk-m9u0   4/13   Tue 15  ETA Wed 16:05      │     Ground control    ◂            ┊                              ▲  
-                                                 │ 3 goals · 1 at risk · 20 open · ETA Wed 16 16:05                     
-   Ground control                                │                                                                      
-   rk-kpk5   3/10   Wed 30  ETA Tue 00:13        │                                                                      
-                                                 │                                                                      
-                                                 │                                                                      
-                                                 │                                                                      
-                                                 │                                                                      
-                                                 │                                                                      
-                                                 │                                                                      
-                                                 │                                                                      
-                                                 │                                                                      
-                                                 │                                                                      
-                                                 │                                                                      
-                                                 │                                                                      
-                                                 │                                                                      
-                                                 │                                                                      
-                                                 │                                                                      
-                                                 │                                                                      
-                                                 │                                                                      
-                                                 │                                                                      
-                                                 │                                                                      
-                                                 │                                                                      
-                                                 │                                                                      
-                                                 │                                                                      
-                                                 │                                                                      
-                                                 │                                                                      
-                                                 │                                                                      
-                                                 │                                                                      
-                                                 │                                                                      
-                                                 │                                                                      
-                                                 │                                                                      
-                                                 │                                                                      
+                     Dec 14              Dec 21              Dec 28        │ ── Forecast ───────────────────────────────
+   Launch readiness                                                        │                                            
+   rk-7jtd   4/17   due Wed 23                                             │ ETA       Wed 16:05                        
+   ◂              ━━━━┊   ┄┄                     ▲ ETA Wed 16:05           │ Goals     3 · 0 late · 1 at risk           
+                                                                           │                                            
+ ▲   Flight software                                                       │ ── Critical path ──────────────────────────
+     rk-m9u0   4/13   due Tue 15                                           │ rk-tbnv Barometer offset calibration       
+   ◂              ━━━━┊  ┄┄▲   ETA Wed 16:05 · at risk                     │ rk-m9u0 Flight software                    
+                                                                           │ rk-7jtd Launch readiness                   
+   Ground control                                                          │                                            
+   rk-kpk5   3/10   due Wed 30                                             │                                            
+   ◂                  ┊                                              ▲     │                                            
+                                                                           │                                            
+                                                                           │                                            
+                                                                           │                                            
+                                                                           │                                            
+                                                                           │                                            
+                                                                           │                                            
+                                                                           │                                            
+                                                                           │                                            
+                                                                           │                                            
+                                                                           │                                            
+                                                                           │                                            
+                                                                           │                                            
+                                                                           │                                            
+                                                                           │                                            
+                                                                           │                                            
+                                                                           │                                            
+                                                                           │                                            
+                                                                           │                                            
+                                                                           │                                            
+                                                                           │                                            
+                                                                           │                                            
+                                                                           │                                            
+                                                                           │                                            
+                                                                           │                                            
+                                                                           │                                            
 ? keys   j/k select   +/_ zoom   h/l scroll   tab next tab   : command   ctrl+l reload   q quit                         

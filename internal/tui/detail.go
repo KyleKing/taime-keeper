@@ -112,12 +112,24 @@ func (m *Model) renderChart(c gantt.Chart, w, h int, v chartView) []string {
 		return nil
 	}
 
+	lines := m.chartLines(c, w, v, false)
+	if len(lines) > h {
+		lines = append(lines[:h-1], lines[len(lines)-1])
+	}
+
+	return lines
+}
+
+// chartLines draws a timeline w cells wide: the axis, then a line per row, then the summary. A bare chart leaves
+// out the markers and labels for a caller that draws its own.
+func (m *Model) chartLines(c gantt.Chart, w int, v chartView, bare bool) []string {
 	in := m.ganttInput()
-	o := gantt.Options{Now: in.Now, Summary: c.Summary, Width: w, Focus: c.Focus}
+	o := gantt.Options{Now: in.Now, Summary: c.Summary, Width: w, Focus: c.Focus, Bare: bare}
 
 	for k := range c.Rows {
 		c.Rows[k].Note = m.rowNote(&c.Rows[k])
 	}
+
 	if c.Window > 0 {
 		o.From, o.To = in.Now.Add(-c.Window), in.Now.Add(c.Window/windowMargin)
 	}
@@ -127,10 +139,6 @@ func (m *Model) renderChart(c gantt.Chart, w, h int, v chartView) []string {
 	o.From, o.To = from.In(m.loc), to.In(m.loc)
 
 	lines := gantt.Render(c.Rows, o)
-	if len(lines) > h {
-		lines = append(lines[:h-1], lines[len(lines)-1])
-	}
-
 	out := make([]string, len(lines))
 
 	for k, l := range lines {

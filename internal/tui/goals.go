@@ -6,6 +6,7 @@ import (
 
 	"github.com/kyleking/taime-keeper/internal/plan"
 	"github.com/kyleking/taime-keeper/internal/store"
+	"github.com/kyleking/taime-keeper/internal/tui/gantt"
 )
 
 // goalNode is one row of the goal tree.
@@ -35,11 +36,11 @@ func buildGoals(s Snapshot) []goalNode {
 }
 
 // Column widths of a goal row's meta line.
-var goalCols = []int{8, 5, 6, 13}
+var goalCols = []int{8, 5, 10}
 
 func (m *Model) goalRows() []row {
-	now := m.snap.Report.Generated
 	rows := make([]row, 0, len(m.goals))
+	chart := m.inline(func() gantt.Chart { return gantt.Overview(m.ganttInput()) }, m.viewOf(""))
 
 	for k := range m.goals {
 		g := &m.goals[k].goal
@@ -49,20 +50,56 @@ func (m *Model) goalRows() []row {
 			progress = fmt.Sprintf("%d/%d", g.Closed, g.Leaves)
 		}
 
-		eta := missing
-		if g.Planned() {
-			eta = "ETA " + etaLabel(now, g.ETA, m.loc)
+		due := missing
+		if g.Issue.Due != "" {
+			due = "due " + dueLabel(g.Issue.Due)
 		}
 
 		mark, face := m.riskMark(g.Risk)
 		rows = append(rows, row{
 			id: g.Issue.ID, mark: mark, markFace: face, title: g.Issue.Title, depth: g.Depth,
-			recede: g.Leaves > 0 && g.Closed == g.Leaves,
-			meta:   metaLine(goalCols, g.Issue.ID, progress, dueLabel(g.Issue.Due), eta),
+			recede: g.Leaves > 0 && g.Closed == g.Leaves, chart: chart,
+			meta: metaLine(goalCols, g.Issue.ID, progress, due),
 		})
 	}
 
 	return rows
+}
+
+// goalsOverview is the pane with no goal selected: the forecast for all of them and the critical path through it.
+func (m *Model) goalsOverview(w, h int) []string {
+	r := m.snap.Report
+	now := r.Generated
+	late, atRisk := 0, 0
+
+	for k := range m.goals {
+		switch m.goals[k].goal.Risk {
+		case plan.Late:
+			late++
+		case plan.AtRisk:
+			atRisk++
+		case plan.OnTrack, plan.Unplanned:
+		}
+	}
+
+	facts := []fact{
+		{"ETA", etaLabel(now, r.Forecast.ETA, m.loc)},
+		{"Goals", fmt.Sprintf("%d · %d late · %d at risk", len(m.goals), late, atRisk)},
+	}
+
+	out := append([]string{m.st.skin.Rule("Forecast", "", w), ""}, m.factLines(facts, w)...)
+
+	if path := r.Forecast.CriticalPath; len(path) > 0 {
+		lines := make([]string, 0, len(path))
+
+		for _, id := range path {
+			lines = append(lines, fit(m.st.skin.Subtitle.Render(id)+" "+m.st.skin.Body.Render(m.issueName(id)), w))
+		}
+
+		out = append(append(out, ""), m.block("Critical path", lines, w)...)
+	}
+
+	return out[:min(len(out), h)]
 }
 
 // goalFacts is what a goal's detail says above its timeline.

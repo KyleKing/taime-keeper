@@ -14,8 +14,10 @@ import (
 // line when there is one.
 type row struct {
 	markFace lipgloss.Style
-	id       string
-	mark     string
+	// chart, when set, draws the row's bar on a line of its own beneath the rest.
+	chart *inlineChart
+	id    string
+	mark  string
 	// lead is a fixed column between the mark and the title, such as a time.
 	lead  string
 	title string
@@ -92,6 +94,10 @@ func (r *row) height(w int) int {
 		h++
 	}
 
+	if r.chart != nil {
+		h++
+	}
+
 	return h
 }
 
@@ -143,6 +149,10 @@ func (m *Model) rowLines(r *row, w int, selected bool) []string {
 		out[k] = fit(out[k], w)
 	}
 
+	if r.chart != nil {
+		out = append(out, fit(strings.Repeat(" ", rowGutter)+r.chart.at(barWidth(w)).bars[r.id], w))
+	}
+
 	if r.section != "" {
 		out = append([]string{fit(sk.Rule(r.section, r.note, w), w)}, out...)
 	}
@@ -161,7 +171,7 @@ func fit(s string, w int) string {
 
 // loose answers whether any row can take more than one line, which earns every row a blank line above it.
 func loose(rows []row) bool {
-	return slices.ContainsFunc(rows, func(r row) bool { return r.meta != "" || r.maxTitle() > 1 })
+	return slices.ContainsFunc(rows, func(r row) bool { return r.meta != "" || r.chart != nil || r.maxTitle() > 1 })
 }
 
 // gap is the blank lines above row k when the list is drawn from offset: none for the first row shown, one between

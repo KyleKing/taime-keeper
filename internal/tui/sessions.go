@@ -85,13 +85,14 @@ func (m *Model) sessionRows() []row {
 	rows := make([]row, 0, len(m.sessions))
 	counts := m.sessionCounts()
 	prev := sessStateCount
+	chart := m.inline(m.lanes, chartView{})
 
 	for k := range m.sessions {
 		n := &m.sessions[k]
 		r := row{
 			id: n.s.ID, mark: sessionMarks[n.state], markFace: m.sessionFace(n.state), title: sessionTitle(&n.s),
-			recede: n.state == sessEnded,
-			meta:   metaLine(sessionCols, shortActor(n.s.ID), "seen "+ago(now, n.s.LastSeen), holdsNote(n.holds)),
+			recede: n.state == sessEnded, chart: chart,
+			meta: metaLine(sessionCols, shortActor(n.s.ID), "seen "+ago(now, n.s.LastSeen), holdsNote(n.holds)),
 		}
 
 		if n.state != prev {
@@ -178,19 +179,43 @@ func (m *Model) sessionsPane(w, h int) []string {
 	return m.sessionsOverview(w, h)
 }
 
-// sessionsOverview is the pane with nothing selected: one lane per session across the window.
-func (m *Model) sessionsOverview(w, h int) []string {
+// lanes is one lane per listed session across the window.
+func (m *Model) lanes() gantt.Chart {
 	c := gantt.Chart{Window: m.sessionSpan()}
-	counts := m.sessionCounts()
 
 	for k := range m.sessions {
 		c.Rows = append(c.Rows, m.lane(&m.sessions[k], false))
 	}
 
-	c.Summary = fmt.Sprintf("%d sessions · %d live · %s events %s idle ┊ now", len(m.sessions), counts[sessLive],
-		gantt.Mark(gantt.KindActive), gantt.Mark(gantt.KindWait))
+	return c
+}
 
-	return m.renderChart(c, w, h, chartView{})
+// sessionsOverview is the pane with nothing selected: what the sessions wrote most recently.
+func (m *Model) sessionsOverview(w, h int) []string {
+	counts := m.sessionCounts()
+	note := fmt.Sprintf("%d live · %d idle · %d ended", counts[sessLive], counts[sessIdle], counts[sessEnded])
+	out := []string{m.st.skin.Rule("Sessions", note, w), ""}
+
+	var latest []store.Event
+
+	for k := range m.logEvents {
+		if e := m.logEvents[k]; e.IssueID != "" && e.Actor != "" {
+			latest = append(latest, e)
+		}
+	}
+
+	ens := entries(latest)
+	lines := make([]string, 0, h)
+
+	for k := 0; k < len(ens) && len(lines) < h-len(out)-1; k++ {
+		lines = append(lines, m.entryLine(&ens[k], w))
+	}
+
+	if len(lines) > 0 {
+		out = append(out, m.block("Latest", lines, w)...)
+	}
+
+	return out[:min(len(out), h)]
 }
 
 // sessionSpan is how far back the earliest listed session started, so its lanes fill the chart, within SessionWindow.
@@ -219,7 +244,7 @@ func (m *Model) lane(n *sessionNode, selected bool) gantt.Row {
 	}
 
 	return gantt.Row{
-		Label: shortActor(n.s.ID) + " " + n.s.Branch, Selected: selected, Done: n.state == sessEnded,
+		ID: n.s.ID, Label: shortActor(n.s.ID) + " " + n.s.Branch, Selected: selected, Done: n.state == sessEnded,
 		Spans: laneSpans(points, now.Add(-SessionWindow), now, n.state == sessIdle),
 	}
 }

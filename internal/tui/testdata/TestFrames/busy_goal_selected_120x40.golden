@@ -1,40 +1,40 @@
 tk   Inbox  5    Goals  3    Work  22    Sessions  4    Log  226           acme/rocket  3 live  ETA Wed 16:05  1 at risk
 ─────────────────━━━━━━━━━──────────────────────────────────────────────────────────────────────────────────────────────
-   Launch readiness                              │ rk-7jtd Launch readiness                                             
-   rk-7jtd   4/17   Wed 23  ETA Wed 16:05        │ Due       Wed 23                                                     
-                                                 │ ETA       Wed 16:05                                                  
- ▲   Flight software                             │ Risk      on track                                                   
-     rk-m9u0   4/13   Tue 15  ETA Wed 16:05      │ Progress  4 of 17 done                                               
-                                                 │ Critical  on the critical path                                       
-   Ground control                                │ Held by   5a8e1c97 fix/quat-nan rk-pd2u, 0b9f2a6d fix/imu-drift      
-   rk-kpk5   3/10   Wed 30  ETA Tue 00:13        │           rk-wfdx, 7c1e4b52 feat/ascent-guidance rk-uur8             
-                                                 │                                                                      
-                                                 │                                      12:00      Mon 14    12:00      
-                                                 │ ─────────────────────────────────────┬──────────┬─────────┊──────────
-                                                 │ ▌>  Launch readiness            ◂━━━━━━━━━━━━━━━━━━━━     ┊         ▸
-                                                 │  >!   Flight software           ◂━━━━━━━━━━━━━━━━━━━━     ┊         ▸
-                                                 │         Ascent guidance loop    ◂                         ┊          
-                                                 │   ✓       Tune the PID gain ta…                           ┊          
-                                                 │           Hardware-in-the-loop…                           ┊          
-                                                 │           Add control-surface …                           ┊          
-                                                 │   ✓     UART driver for the GN…                           ┊          
-                                                 │   ✓     Ring-buffer flight log…                           ┊          
-                                                 │         IMU drift compensation                            ┊          
-                                                 │         Abort sequencing state…                         ━━━          
-                                                 │         Redundant flight compu…                           ┊          
-                                                 │   ✓     Deadlock between the l…                           ┊          
-                                                 │  >      Barometer offset calib… ◂━━━━━━━━━━━━━━━━━━━━━━━━━━┄┄┄┄┄┄┄┄┄▸
-                                                 │         Hardware watchdog time…                           ┊          
-                                                 │         Enable clippy pedantic…                           ┊          
-                                                 │         NaN in quaternion norm…                           ┊          
-                                                 │       Range safety review pack…                          ━━         ▸
-                                                 │       Environmental test campa…                           ┊         ▸
-                                                 │       Fairing separation timin…                           ┊          
-                                                 │       Draft the pre-launch che…                         ▀ ┊          
-                                                 │ Launch readiness · 4/17 done · ETA Wed 16 16:05                      
-                                                 │                                                                      
-                                                 │                                                                      
-                                                 │                                                                      
-                                                 │                                                                      
-                                                 │                                                                      
+                     Dec 14              Dec 21              Dec 28        │ rk-7jtd Launch readiness                   
+   Launch readiness                                                        │ Due       Wed 23                           
+   rk-7jtd   4/17   due Wed 23                                             │ ETA       Wed 16:05                        
+   ◂              ━━━━┊   ┄┄                     ▲ ETA Wed 16:05           │ Risk      on track                         
+                                                                           │ Progress  4 of 17 done                     
+ ▲   Flight software                                                       │ Critical  on the critical path             
+     rk-m9u0   4/13   due Tue 15                                           │ Held by   5a8e1c97 fix/quat-nan rk-pd2u,   
+   ◂              ━━━━┊  ┄┄▲   ETA Wed 16:05 · at risk                     │           0b9f2a6d fix/imu-drift rk-wfdx,  
+                                                                           │           7c1e4b52 feat/ascent-guidance    
+   Ground control                                                          │           rk-uur8                          
+   rk-kpk5   3/10   due Wed 30                                             │                                            
+   ◂                  ┊                                              ▲     │                               Mon 14       
+                                                                           │ ──────────────────────────────┬──────────┊─
+                                                                           │ ▌>  Launch readiness  ◂━━━━━━━━━━━━      ┊▸
+                                                                           │  >!   Flight software ◂━━━━━━━━━━━━      ┊▸
+                                                                           │         Ascent guida… ◂                  ┊ 
+                                                                           │   ✓       Tune the P…                    ┊ 
+                                                                           │           Hardware-i…                    ┊ 
+                                                                           │           Add contro…                    ┊ 
+                                                                           │   ✓     UART driver …                    ┊ 
+                                                                           │   ✓     Ring-buffer …                    ┊ 
+                                                                           │         IMU drift co…                    ┊ 
+                                                                           │         Abort sequen…                 ━━━━ 
+                                                                           │         Redundant fl…                    ┊ 
+                                                                           │   ✓     Deadlock bet…                    ┊ 
+                                                                           │  >      Barometer of… ◂━━━━━━━━━━━━━━━━━━━▸
+                                                                           │         Hardware wat…                    ━ 
+                                                                           │         Enable clipp…                    ┊ 
+                                                                           │         NaN in quate…                    ┊ 
+                                                                           │       Range safety r…                  ━━━▸
+                                                                           │       Environmental …                    ┊▸
+                                                                           │       Fairing separa…                    ┊ 
+                                                                           │       Draft the pre-…                  ▀ ┊ 
+                                                                           │ Launch readiness · 4/17 done · ETA Wed 16 …
+                                                                           │                                            
+                                                                           │                                            
+                                                                           │                                            
 ? keys   j/k select   esc overview   +/_ zoom   h/l scroll   tab next tab   : command   ctrl+l reload   q quit          

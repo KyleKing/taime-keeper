@@ -1,40 +1,40 @@
 tk   Inbox  4    Goals  4    Work  7    Sessions  2    Log  59     acme/rocket  1 live  ETA Wed 12:50  2 late  1 at risk
 ─────────────────━━━━━━━━━──────────────────────────────────────────────────────────────────────────────────────────────
- ! Beta cutoff                                   │                                   Mon 14  Tue 15  Wed 16  Thu 17     
-   rk-698d   0/4    Sun 13  ETA Mon 20:00        │ ──────────────────────────────────┬───┊───┬───────┬───────┬──────────
-                                                 │   ! Beta cutoff                   ▲   ┊    ETA Mon 17:00 · late      
- ▲ Docs freeze                                   │  >! Docs freeze                ━━━━━━━━   ┄┄┄┄┄┄┄┄▲┄┄┄               
-   rk-hys0   0/3    Tue 15  ETA Wed 12:50        │     Pilot customer onboarding         ┊                            ▲ 
-                                                 │ 3 goals · 1 late · 1 at risk · 7 open · ETA Wed 16 12:50             
- · Pilot customer onboarding                     │                                                                      
-   rk-1sob          Thu 17                       │                                                                      
-                                                 │                                                                      
- ! Payload bay vibration test plan               │                                                                      
-   rk-izq2          Fri 11  ETA Mon 17:00        │                                                                      
-                                                 │                                                                      
-                                                 │                                                                      
-                                                 │                                                                      
-                                                 │                                                                      
-                                                 │                                                                      
-                                                 │                                                                      
-                                                 │                                                                      
-                                                 │                                                                      
-                                                 │                                                                      
-                                                 │                                                                      
-                                                 │                                                                      
-                                                 │                                                                      
-                                                 │                                                                      
-                                                 │                                                                      
-                                                 │                                                                      
-                                                 │                                                                      
-                                                 │                                                                      
-                                                 │                                                                      
-                                                 │                                                                      
-                                                 │                                                                      
-                                                 │                                                                      
-                                                 │                                                                      
-                                                 │                                                                      
-                                                 │                                                                      
-                                                 │                                                                      
-                                                 │                                                                      
+          Mon 14         Tue 15         Wed 16        Thu 17               │ ── Forecast ───────────────────────────────
+ ! Beta cutoff                                                             │                                            
+   rk-698d   0/4    due Sun 13                                             │ ETA       Wed 12:50                        
+          ▲      ┊      ETA Mon 17:00 · late                               │ Goals     4 · 2 late · 1 at risk           
+                                                                           │                                            
+ ▲ Docs freeze                                                             │ ── Critical path ──────────────────────────
+   rk-hys0   0/3    due Tue 15                                             │ rk-3ksr Translate the operator manual      
+    ━━━━━━━━━━━━━━     ┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄▲┄┄┄┄┄┄  ETA Wed 12:50 · at risk   │ rk-hys0 Docs freeze                        
+                                                                           │                                            
+ · Pilot customer onboarding                                               │                                            
+   rk-1sob          due Thu 17                                             │                                            
+                 ┊                                                   ▲     │                                            
+                                                                           │                                            
+ ! Payload bay vibration test plan                                         │                                            
+   rk-izq2          due Fri 11                                             │                                            
+                                                                           │                                            
+                                                                           │                                            
+                                                                           │                                            
+                                                                           │                                            
+                                                                           │                                            
+                                                                           │                                            
+                                                                           │                                            
+                                                                           │                                            
+                                                                           │                                            
+                                                                           │                                            
+                                                                           │                                            
+                                                                           │                                            
+                                                                           │                                            
+                                                                           │                                            
+                                                                           │                                            
+                                                                           │                                            
+                                                                           │                                            
+                                                                           │                                            
+                                                                           │                                            
+                                                                           │                                            
+                                                                           │                                            
+                                                                           │                                            
 ? keys   j/k select   +/_ zoom   h/l scroll   tab next tab   : command   ctrl+l reload   q quit                         

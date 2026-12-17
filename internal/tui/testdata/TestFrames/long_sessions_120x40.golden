@@ -1,40 +1,40 @@
 tk   Inbox   Goals  8    Work  60    Sessions  3    Log  328                          acme/rocket  3 live  ETA Tue 04:57
 ─────────────────────────────────────━━━━━━━━━━━━───────────────────────────────────────────────────────────────────────
-── Live 3 ────────────────────────────────────── │                                 12:00   18:00    Mon 14   06:00      
- ● feature/guidance-navigation-control-experim…  │ ────────────────────────────────┬───────┬────────┬────────┬────────┊─
-   · rocket-flight-software-guidance-navigatio…  │     d5a2f8e1 feature/guidance-…                                    ┊ 
-   d5a2f8e1  seen 1m    holds 2 issues           │     2c9e5b07 feature/遥测-解析…  ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━    ┊ 
-                                                 │     81f6d3a4 ui/ＧＲＯＵＮＤ-…                               ━     ┊ 
- ● feature/遥测-解析器-重构 ·                    │ 3 sessions · 3 live · ▆ events ━ idle ┊ now                          
-   飛行制御-実験-ブランチ                        │                                                                      
-   2c9e5b07  seen 5m    holds 2 issues           │                                                                      
-                                                 │                                                                      
- ● ui/ＧＲＯＵＮＤ-ＣＯＮＳＯＬＥ ·              │                                                                      
-   rocket-ground-control-console-rewrite         │                                                                      
-   81f6d3a4  seen 13m   holds 2 issues           │                                                                      
-                                                 │                                                                      
-                                                 │                                                                      
-                                                 │                                                                      
-                                                 │                                                                      
-                                                 │                                                                      
-                                                 │                                                                      
-                                                 │                                                                      
-                                                 │                                                                      
-                                                 │                                                                      
-                                                 │                                                                      
-                                                 │                                                                      
-                                                 │                                                                      
-                                                 │                                                                      
-                                                 │                                                                      
-                                                 │                                                                      
-                                                 │                                                                      
-                                                 │                                                                      
-                                                 │                                                                      
-                                                 │                                                                      
-                                                 │                                                                      
-                                                 │                                                                      
-                                                 │                                                                      
-                                                 │                                                                      
-                                                 │                                                                      
-                                                 │                                                                      
+   12:00   15:00   18:00    21:00   Mon 14   03:00   06:00   09:00         │ ── Sessions 3 live · 0 idle · 0 ended ─────
+── Live 3 ──────────────────────────────────────────────────────────────── │                                            
+ ● feature/guidance-navigation-control-experimental-kalman-filter-rewrit…  │ ── Latest ─────────────────────────────────
+   · rocket-flight-software-guidance-navigation-and-control-experiments-…  │ 11:31 ▸ ＦＬＩＧＨＴ　ＳＯＦＴＷＡＲＥ　Ｃ 
+   d5a2f8e1  seen 1m    holds 2 issues                                     │ 11:22 ▸ Investigate why the hardware-in-the
+                                                                   ━  ┊    │ 11:13 ▸ Add retries · claimed              
+                                                                           │ 11:04 ▸ 비행 컴퓨터 이중화 전환 시간을 측정
+ ● feature/遥测-解析器-重构 · 飛行制御-実験-ブランチ                       │ 10:55 ▸ Pin the toolchain · claimed        
+   2c9e5b07  seen 5m    holds 2 issues                                     │ 10:46 ▸ 地上局コンソールのカウントダウン表 
+    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━        ┊    │ 10:40 · Add retries · https://github.com/ac
+                                                                           │ 10:22 · Pin the toolchain · https://github.
+ ● ui/ＧＲＯＵＮＤ-ＣＯＮＳＯＬＥ · rocket-ground-control-console-rewrite  │ 10:20 → Add retries · in progress → waiting
+   81f6d3a4  seen 13m   holds 2 issues                                     │ 10:13 · 地上局コンソールのカウントダウン表 
+                                                         ━━━━     ━   ┊    │ 10:10 → 飛行制御ソフトウェアの姿勢推定フィ 
+                                                                           │ 10:04 · Reconcile downlink frame sequence n
+                                                                           │ 10:02 → Pin the toolchain · in progress → w
+                                                                           │ 10:01 → 비행 컴퓨터 이중화 전환 시간을 측정
+                                                                           │ 09:55 · ＦＬＩＧＨＴ　ＳＯＦＴＷＡＲＥ　Ｃ 
+                                                                           │ 09:53 → 地上局コンソールのカウントダウン表 
+                                                                           │ 09:52 → Add retries (9) · in progress → wai
+                                                                           │ 09:46 · Investigate why the hardware-in-the
+                                                                           │ 09:44 → Reconcile downlink frame sequence n
+                                                                           │ 09:43 → 遥测数据帧解析器：在校验和错误时执 
+                                                                           │ 09:40 ▸ Add retries · claimed              
+                                                                           │ 09:40 ▸ 飛行制御ソフトウェアの姿勢推定フィ 
+                                                                           │ 09:35 → ＦＬＩＧＨＴ　ＳＯＦＴＷＡＲＥ　Ｃ 
+                                                                           │ 09:34 → Fix typo in the abort log line · in
+                                                                           │ 09:31 ▸ 비행 컴퓨터 이중화 전환 시간을 측정
+                                                                           │ 09:26 → Investigate why the hardware-in-the
+                                                                           │ 09:22 ▸ Pin the toolchain · claimed        
+                                                                           │ 09:22 ▸ Add retries (9) · claimed          
+                                                                           │ 09:16 → Reconcile downlink frame sequence n
+                                                                           │ 09:13 ▸ 地上局コンソールのカウントダウン表 
+                                                                           │ 09:13 ▸ 遥测数据帧解析器：在校验和错误时执 
+                                                                           │ 09:04 ▸ Reconcile downlink frame sequence n
+                                                                           │ 09:04 ▸ Fix typo in the abort log line · cl
+                                                                           │ 08:55 ▸ ＦＬＩＧＨＴ　ＳＯＦＴＷＡＲＥ　Ｃ 
 ? keys   j/k select   tab next tab   : command   ctrl+l reload   q quit                                                 

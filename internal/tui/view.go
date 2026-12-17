@@ -2,6 +2,7 @@ package tui
 
 import (
 	"fmt"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -23,25 +24,33 @@ const (
 )
 
 // listSpec places the reading pane beside the list from 100 columns, and beneath it once opened below that.
-// The list grows with the terminal so wide screens keep each title on one line.
-func listSpec(width int) split.Spec {
+// The list grows with the terminal so wide screens keep each title on one line, and grows further on a tab whose
+// rows carry bars.
+func listSpec(width int, t tabID) split.Spec {
+	share, most := listShare, listMax
+	if t == tabGoals || t == tabSessions {
+		share, most = chartListShare, chartListMax
+	}
+
 	return split.Spec{
-		SideMin: sideMin, MainMax: max(listMin, min(width*listShare/percent, listMax)), MinWidth: minWidth,
+		SideMin: sideMin, MainMax: max(listMin, min(width*share/percent, most)), MinWidth: minWidth,
 		MinHeight: minHeight, BelowPercent: belowPercent, Pad: rulePad,
 	}
 }
 
 const (
-	sideMin      = 100
-	listMin      = 48
-	listMax      = 88
-	listShare    = 40
-	percent      = 100
-	belowPercent = 50
-	rulePad      = 1
-	ruleCells    = 1
-	ruleSides    = 2
-	ownerRepo    = 2
+	sideMin        = 100
+	listMin        = 48
+	listMax        = 88
+	listShare      = 40
+	chartListMax   = 150
+	chartListShare = 62
+	percent        = 100
+	belowPercent   = 50
+	rulePad        = 1
+	ruleCells      = 1
+	ruleSides      = 2
+	ownerRepo      = 2
 )
 
 type geometry struct {
@@ -52,9 +61,11 @@ type geometry struct {
 	rows    int
 }
 
-func (m *Model) geometry() geometry {
+func (m *Model) geometry() geometry { return m.geometryOf(m.tab) }
+
+func (m *Model) geometryOf(t tabID) geometry {
 	rows := frame.Rows(frame.Frame{Strip: true}, m.height)
-	spec := listSpec(m.width)
+	spec := listSpec(m.width, t)
 	p := spec.Place(m.width, rows, m.open)
 	g := geometry{place: p, rows: rows, mainW: spec.MainWidth(p, m.width), detailW: m.width}
 
@@ -76,9 +87,8 @@ func (m *Model) settle() {
 		return
 	}
 
-	g := m.geometry()
-
 	for t := range tabCount {
+		g := m.geometryOf(t)
 		rows := m.rows(t)
 		m.off[t] = reveal(rows, m.idx[t], m.off[t], g.mainW, m.listRows(t, g.mainH))
 
@@ -88,9 +98,13 @@ func (m *Model) settle() {
 	}
 }
 
-// listRows is the lines a tab's list has, less the filter prompt above the Log list.
+// listRows is the lines a tab's list has, less the filter prompt above the Log list or the axis above bars.
 func (m *Model) listRows(t tabID, h int) int {
 	if t == tabLog && m.logf.on() {
+		return h - 1
+	}
+
+	if slices.ContainsFunc(m.rows(t), func(r row) bool { return r.chart != nil }) {
 		return h - 1
 	}
 
@@ -227,16 +241,22 @@ func (m *Model) body(rows int) []string {
 	list := func(w, h int) []string { return m.list(sel, w, h) }
 	pane := func(w, h int) []string { return m.pane(g.place, w, h) }
 
-	return listSpec(m.width).Render(g.place, m.st.split(), m.width, rows, list, pane)
+	return listSpec(m.width, m.tab).Render(g.place, m.st.split(), m.width, rows, list, pane)
 }
 
-// list draws the tab's rows, under the filter prompt on the Log tab.
+// list draws the tab's rows, under the filter prompt on the Log tab or the time axis of rows that carry bars.
 func (m *Model) list(sel string, w, h int) []string {
-	if m.tab != tabLog || !m.logf.on() {
-		return m.renderList(m.rows(m.tab), sel, m.off[m.tab], w, h)
+	rows := m.rows(m.tab)
+
+	if m.tab == tabLog && m.logf.on() {
+		return append([]string{m.filterLine(w)}, m.renderList(rows, sel, m.off[m.tab], w, h-1)...)
 	}
 
-	return append([]string{m.filterLine(w)}, m.renderList(m.rows(m.tab), sel, m.off[m.tab], w, h-1)...)
+	if axis, ok := axisHeader(rows, w); ok {
+		return append([]string{axis}, m.renderList(rows, sel, m.off[m.tab], w, h-1)...)
+	}
+
+	return m.renderList(rows, sel, m.off[m.tab], w, h)
 }
 
 // emptyState is the card a tab shows in place of its list, when there is none to show.
@@ -312,7 +332,7 @@ func (m *Model) goalsPane(w, h int) []string {
 		return m.goalDetail(&g.goal, w, h)
 	}
 
-	return m.renderChart(gantt.Overview(m.ganttInput()), w, h, m.viewOf(""))
+	return m.goalsOverview(w, h)
 }
 
 func (m *Model) inboxPane(w, h int) []string {

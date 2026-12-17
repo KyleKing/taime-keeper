@@ -75,12 +75,17 @@ func TestGoalChart_EveryInProgressLeafShowsFill(t *testing.T) {
 	tuitest.AssertGolden(t, b.String())
 }
 
-// axisOf is the chart's ruler, whose ticks move with every zoom and scroll.
+// axisOf is the reading pane chart's tick labels and ruler, which move with every zoom and scroll.
 func axisOf(frame string) string {
+	prev := ""
+
 	for l := range strings.SplitSeq(frame, "\n") {
-		if strings.Contains(l, "┬") {
-			return l
+		_, pane, _ := strings.Cut(l, "│")
+		if strings.Contains(pane, "┬") {
+			return prev + "\n" + pane
 		}
+
+		prev = pane
 	}
 
 	return ""

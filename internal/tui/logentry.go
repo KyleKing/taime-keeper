@@ -7,6 +7,8 @@ import (
 	"strings"
 	"time"
 
+	"github.com/kyleking/aragonite/tui/glyph"
+
 	"github.com/kyleking/taime-keeper/internal/store"
 )
 
@@ -192,4 +194,17 @@ func (m *Model) sessionBranch(actor string) string {
 	}
 
 	return ""
+}
+
+// entryLine is a Log row on one line: its time, mark, what it is about, and what changed.
+func (m *Model) entryLine(en *entry, w int) string {
+	sk := &m.st.skin
+	head := sk.Subtitle.Render(en.head().TS.In(m.loc).Format("15:04")) + " " +
+		m.logFace(en.lead()).Render(logMark(en.lead().Kind)) + " " + sk.Body.Render(glyph.Settle(m.entryName(en)))
+
+	if c := m.changes(en); c != "" {
+		head += sk.Subtitle.Render(" · " + glyph.Settle(c))
+	}
+
+	return fit(head, w)
 }
