@@ -1,3 +1,13 @@
+## v0.5.0 (2026-12-17)
+
+### Feat
+
+- **cli**: create --start, until implies deferral
+
+### Fix
+
+- **cli**: fill removed-command hints, count in-progress issues as slots, bound the briefing
+
 ## v0.4.1 (2026-12-17)
 
 ### Fix
