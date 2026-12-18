@@ -3,7 +3,10 @@ package store
 import (
 	"context"
 	"database/sql"
+	"errors"
 	"fmt"
+	"net/url"
+	"regexp"
 	"strings"
 )
 
@@ -168,6 +171,50 @@ func (s *Store) RemoveLabel(ctx context.Context, actor, issueID, label string) e
 	})
 }
 
+// ErrInvalidLink is returned for a link whose URL cannot be what its kind says.
+var ErrInvalidLink = errors.New("invalid link")
+
+var githubPRPath = regexp.MustCompile(`^/[\w.-]+/[\w.-]+/pull/\d+(?:/.*)?$`)
+
+// ValidateLink rejects a GitHub URL of kind pr that is not github.com/<owner>/<repo>/pull/<n>, because
+// auto-close reads PR state through that shape.
+func ValidateLink(l Link) error {
+	u, err := url.Parse(l.URL)
+	if err != nil || l.Kind != "pr" || u.Host != "github.com" || githubPRPath.MatchString(u.Path) {
+		return nil //nolint:nilerr // an unparsable URL is not a GitHub PR link
+	}
+
+	return fmt.Errorf("%w: %q is not github.com/<owner>/<repo>/pull/<n>; remove a link already attached with "+
+		"tk update <id> --unlink <url>", ErrInvalidLink, l.URL)
+}
+
+// RemoveLink detaches a URL from an issue and reports whether it was attached.
+func (s *Store) RemoveLink(ctx context.Context, actor, issueID, linkURL string) (bool, error) {
+	var found bool
+
+	err := s.tx(ctx, func(tx *sql.Tx) error {
+		project, err := issueProject(ctx, tx, issueID)
+		if err != nil {
+			return err
+		}
+
+		res, err := tx.ExecContext(ctx, `DELETE FROM links WHERE issue_id = ? AND url = ?`, issueID, linkURL)
+		if err != nil {
+			return fmt.Errorf("removing link: %w", err)
+		}
+
+		if n, _ := res.RowsAffected(); n == 0 { //nolint:errcheck // sqlite always reports rows affected
+			return nil
+		}
+
+		found = true
+
+		return s.event(ctx, tx, project, issueID, actor, "unlinked", linkURL, "", nil)
+	})
+
+	return found, err
+}
+
 // AddLink attaches a URL to an issue; re-adding a URL updates its kind and
 // title. It reports whether the link is new.
 func (s *Store) AddLink(ctx context.Context, actor, issueID string, l Link) (bool, error) {
@@ -190,6 +237,10 @@ func (s *Store) AddLink(ctx context.Context, actor, issueID string, l Link) (boo
 // insertLink upserts a link and reports whether it is new; only a new link
 // records a linked event.
 func (s *Store) insertLink(ctx context.Context, tx *sql.Tx, actor, project, issueID string, l Link) (bool, error) {
+	if err := ValidateLink(l); err != nil {
+		return false, err
+	}
+
 	res, err := tx.ExecContext(ctx, `INSERT INTO links(issue_id, kind, url, title, created_at, created_by)
 		VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT(issue_id, url) DO NOTHING`,
 		issueID, l.Kind, l.URL, l.Title, formatTime(s.Now()), actor)

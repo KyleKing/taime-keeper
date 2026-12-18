@@ -285,6 +285,32 @@ func TestStatus_QuestionsOnClosedIssuesDropOff(t *testing.T) { //nolint:parallel
 	}
 }
 
+func TestUpdate_LinksAreCheckedAndRemovable(t *testing.T) { //nolint:paralleltest // newHarness uses t.Setenv
+	h := newHarness(t)
+	id := strings.TrimSpace(h.ok("create", "Goal", "--active", "1h", "-q"))
+	good, bad := "https://github.com/acme/rocket/pull/7", "https://github.com/rocket/pull/7"
+
+	_, err := h.run("update", id, "--link", bad, "--comment", "applied before the link is checked")
+	if !errors.Is(err, store.ErrInvalidLink) || !strings.Contains(err.Error(), "--unlink") {
+		t.Fatalf("malformed PR link = %v, want ErrInvalidLink naming --unlink", err)
+	}
+
+	if out := h.ok("show", id); strings.Contains(out, "applied before") {
+		t.Errorf("a rejected update left a partial edit:\n%s", out)
+	}
+
+	h.ok("update", id, "--link", good)
+	h.ok("update", id, "--unlink", good)
+
+	if out := h.ok("show", id); strings.Contains(out, "pull/7") {
+		t.Errorf("link still attached after --unlink:\n%s", out)
+	}
+
+	if _, err := h.run("update", id, "--unlink", good); !errors.Is(err, store.ErrNotFound) {
+		t.Errorf("unlinking an absent link = %v, want ErrNotFound", err)
+	}
+}
+
 func TestCreateStartsAndEstimatesInOneCall(t *testing.T) { //nolint:paralleltest // newHarness uses t.Setenv
 	h := newHarness(t)
 

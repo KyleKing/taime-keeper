@@ -134,7 +134,7 @@ before or after arguments, and most commands accept `--json`.
 | Area | Commands |
 | --- | --- |
 | Create | `create` (`-t followup --from <id\|url> [--until fri\|o/r#5\|<id>]` files something for later) |
-| Edit | `update <id>`: fields, `--due fri\|YYYY-MM-DD`, `--active/--wait/--basis`, `--label/--unlabel`, `--blocked-by/--related/--discovered-from/--rm-dep`, `--link`, `--comment`, `--status deferred\|open [--until]` |
+| Edit | `update <id>`: fields, `--due fri\|YYYY-MM-DD`, `--active/--wait/--basis`, `--label/--unlabel`, `--blocked-by/--related/--discovered-from/--rm-dep`, `--link`, `--unlink`, `--comment`, `--status deferred\|open [--until]` |
 | Status | `start`, `wait --on review\|ci\|human\|resource\|external`, `close` |
 | Next session | `handoff <id> --state --next [--question] [--link]` |
 | Views | `status [--full]` (goals, ETA, questions, live sessions, calibration), `list [--ready\|--blocked] [-t followup]`, `show <id> [--similar\|--history]` |

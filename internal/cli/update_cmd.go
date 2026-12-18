@@ -17,7 +17,7 @@ type updateFlags struct {
 	status, until, note                         string
 	labels, unlabels, rmDeps                    multi
 	blockedBy, related, discoveredFrom          multi
-	links                                       repeated
+	links, unlinks                              repeated
 }
 
 func (u *updateFlags) bind(fs *flag.FlagSet) {
@@ -49,6 +49,7 @@ func (u *updateFlags) bind(fs *flag.FlagSet) {
 	fs.Var(&u.discoveredFrom, "discovered-from", "add the issue this one was discovered from (repeatable)")
 	fs.Var(&u.rmDeps, "rm-dep", "remove every dependency on this id (repeatable)")
 	fs.Var(&u.links, "link", "attach a PR, CI run, artifact, commit, or doc URL (repeatable)")
+	fs.Var(&u.unlinks, "unlink", "detach an attached URL, exactly as shown by tk show (repeatable)")
 }
 
 type estimateEdit struct {
@@ -71,12 +72,13 @@ type updatePlan struct {
 	unlabels   []string
 	rmDeps     []string
 	links      []store.Link
+	unlinks    []string
 	deps       []depEdit
 }
 
 func (p *updatePlan) empty() bool {
 	return p.patch == (store.Patch{}) && p.estimate == nil && p.transition == nil && p.parent == "" &&
-		p.comment == "" && len(p.labels)+len(p.unlabels)+len(p.deps)+len(p.rmDeps)+len(p.links) == 0
+		p.comment == "" && len(p.labels)+len(p.unlabels)+len(p.deps)+len(p.rmDeps)+len(p.links)+len(p.unlinks) == 0
 }
 
 func cmdUpdate(ctx context.Context, a *app, args []string) error {
@@ -196,6 +198,8 @@ func (a *app) depEdits(ctx context.Context, blockedBy, discoveredFrom, related m
 }
 
 func (*app) planLinks(_ context.Context, u *updateFlags, up *updatePlan) error {
+	up.unlinks = u.unlinks
+
 	if len(u.links) == 0 {
 		if u.linkKind != "" || u.linkTitle != "" {
 			return fmt.Errorf("%w: --link-kind and --link-title need --link", ErrUsage)
@@ -210,7 +214,12 @@ func (*app) planLinks(_ context.Context, u *updateFlags, up *updatePlan) error {
 			kind = guessLinkKind(url)
 		}
 
-		up.links = append(up.links, store.Link{Kind: kind, URL: url, Title: u.linkTitle})
+		l := store.Link{Kind: kind, URL: url, Title: u.linkTitle}
+		if err := store.ValidateLink(l); err != nil {
+			return err //nolint:wrapcheck // already wrapped
+		}
+
+		up.links = append(up.links, l)
 	}
 
 	return nil
@@ -303,6 +312,14 @@ func (a *app) applyUpdate(ctx context.Context, id string, up *updatePlan) error 
 
 		if e.basis == "" {
 			a.warnf("--basis helps calibration; say which issues this is like and why")
+		}
+	}
+
+	for _, url := range up.unlinks {
+		if found, err := a.st.RemoveLink(ctx, a.actor, id, url); err != nil {
+			return err //nolint:wrapcheck // store errors carry context
+		} else if !found {
+			return fmt.Errorf("%w: %s has no link %q", store.ErrNotFound, id, url)
 		}
 	}
 

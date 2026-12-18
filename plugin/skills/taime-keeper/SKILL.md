@@ -161,7 +161,7 @@ disable it for a session).
 | `tk update <id> [--title] [-d] [--notes] [--append-notes] [-p] [-t] [--parent] [--due fri\|YYYY-MM-DD\|none]` | Edit fields |
 | `tk update <id> --active 45m --wait 2h --basis "..."` | Estimate (re-estimating keeps history) |
 | `tk update <id> [--label x] [--unlabel y] [--blocked-by id] [--related id] [--discovered-from id] [--rm-dep id]` | Labels and ordering |
-| `tk update <id> [--link url]... [--link-kind k] [--link-title t] [--comment "..."]` | Links and comments |
+| `tk update <id> [--link url]... [--unlink url]... [--link-kind k] [--link-title t] [--comment "..."]` | Links and comments |
 | `tk update <id> --status deferred\|open [--until X] [--note "..."]` | Set aside, return, reopen |
 | `tk start` / `tk wait --on X` / `tk close --reason` | Status |
 | `tk checkouts [--reserve <dir>... --why "..."]` | Which sibling checkouts are held or reserved; `tk start` refuses a held or reserved one unless `--force` |

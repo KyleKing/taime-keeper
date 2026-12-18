@@ -210,8 +210,8 @@ state lives in `issues`, history in `events`, written in the same
 transaction. Kinds include `created`, `updated` (with `field`), `claimed`,
 `status`, `closed`, `reopened`, `estimated` (old and new estimate, basis, and
 the elapsed time at the moment of re-estimating), `dep_added`, `linked`,
-`commented`, `asked`, `answered`, `handoff`, `session_start`, `session_end`,
-and `snapshot`.
+`unlinked`, `commented`, `asked`, `answered`, `handoff`, `session_start`,
+`session_end`, and `snapshot`.
 
 `snapshot` events record the forecast (remaining, critical path, ETA, slots,
 calibration) on every close and session start. That gives burndown and
