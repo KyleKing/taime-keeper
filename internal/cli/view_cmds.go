@@ -166,11 +166,25 @@ func cmdShow(ctx context.Context, a *app, args []string) error {
 		return a.showSimilar(ctx, &issue, &o)
 	case o.history:
 		return a.showHistory(ctx, &issue, &o)
-	case o.asJSON:
-		return a.json(map[string]any{"issue": issue})
+	}
+
+	qs, err := a.st.Questions(ctx, store.QuestionFilter{Project: a.proj.Key, Open: true})
+	if err != nil {
+		return err //nolint:wrapcheck // store errors carry context
+	}
+
+	qs = slices.DeleteFunc(qs, func(q store.Question) bool { return q.IssueID != issue.ID })
+
+	if o.asJSON {
+		return a.json(map[string]any{"issue": issue, "open_questions": nonNil(qs)})
 	}
 
 	a.showText(ctx, &issue)
+
+	for k := range qs {
+		a.printf("  question:   #%d (asked %s ago) %s\n", qs[k].ID, plan.Ago(a.now(), qs[k].AskedAt),
+			strings.ReplaceAll(qs[k].Question, "\n", "\n              "))
+	}
 
 	return nil
 }

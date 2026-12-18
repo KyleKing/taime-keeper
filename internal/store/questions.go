@@ -16,6 +16,7 @@ type Question struct {
 	AskedAt     time.Time  `json:"asked_at"`
 	AnsweredAt  *time.Time `json:"answered_at,omitempty"`
 	DeliveredAt *time.Time `json:"delivered_at,omitempty"`
+	WithdrawnAt *time.Time `json:"withdrawn_at,omitempty"`
 	Project     string     `json:"project"`
 	IssueID     string     `json:"issue_id,omitempty"`
 	AskedBy     string     `json:"asked_by,omitempty"`
@@ -24,6 +25,8 @@ type Question struct {
 	AnsweredBy  string     `json:"answered_by,omitempty"`
 	ID          int64      `json:"id"`
 }
+
+func questionRef(id int64) map[string]any { return map[string]any{"question_id": id} }
 
 // Ask queues a question. When park is set and the question is about an
 // issue, the issue moves to waiting on human until it is answered.
@@ -42,7 +45,7 @@ func (s *Store) Ask(ctx context.Context, actor, project, issueID, text string, p
 		}
 
 		if err := s.event(ctx, tx, project, issueID, actor, "asked", "", text,
-			map[string]any{"question_id": id}); err != nil {
+			questionRef(id)); err != nil {
 			return err
 		}
 
@@ -87,7 +90,42 @@ func (s *Store) Answer(ctx context.Context, actor string, id int64, text string)
 		}
 
 		if err := s.event(ctx, tx, project, issueID, actor, "answered", "", text,
-			map[string]any{"question_id": id}); err != nil {
+			questionRef(id)); err != nil {
+			return err
+		}
+
+		return s.unparkIfAnswered(ctx, tx, actor, issueID)
+	})
+	if err != nil {
+		return Question{}, err
+	}
+
+	return s.GetQuestion(ctx, id)
+}
+
+// Withdraw closes a question without an answer, for one that is moot or was asked by mistake. It unparks the
+// issue like Answer does and records a "withdrawn" event carrying reason.
+func (s *Store) Withdraw(ctx context.Context, actor string, id int64, reason string) (Question, error) {
+	err := s.tx(ctx, func(tx *sql.Tx) error {
+		var project, issueID string
+
+		err := tx.QueryRowContext(ctx, `SELECT project, issue_id FROM questions WHERE id = ?`, id).
+			Scan(&project, &issueID)
+		if errors.Is(err, sql.ErrNoRows) {
+			return fmt.Errorf("question %d: %w", id, ErrNotFound)
+		}
+
+		if err != nil {
+			return fmt.Errorf("reading question: %w", err)
+		}
+
+		if _, err := tx.ExecContext(ctx, `UPDATE questions SET withdrawn_at = ? WHERE id = ?`,
+			formatTime(s.Now()), id); err != nil {
+			return fmt.Errorf("withdrawing: %w", err)
+		}
+
+		if err := s.event(ctx, tx, project, issueID, actor, "withdrawn", "", reason,
+			questionRef(id)); err != nil {
 			return err
 		}
 
@@ -106,8 +144,8 @@ func (s *Store) unparkIfAnswered(ctx context.Context, tx *sql.Tx, actor, issueID
 	}
 
 	var open int
-	if err := tx.QueryRowContext(ctx, `SELECT count(*) FROM questions WHERE issue_id = ? AND answered_at IS NULL`,
-		issueID).Scan(&open); err != nil {
+	if err := tx.QueryRowContext(ctx, `SELECT count(*) FROM questions
+		WHERE issue_id = ? AND answered_at IS NULL AND withdrawn_at IS NULL`, issueID).Scan(&open); err != nil {
 		return fmt.Errorf("counting open questions: %w", err)
 	}
 
@@ -124,21 +162,22 @@ func (s *Store) unparkIfAnswered(ctx context.Context, tx *sql.Tx, actor, issueID
 }
 
 const questionColumns = `id, project, issue_id, asked_by, question, answer, answered_by, asked_at, answered_at,
-	delivered_at`
+	delivered_at, withdrawn_at`
 
 func scanQuestion(row scanner) (Question, error) {
 	var (
-		q                   Question
-		asked               string
-		answered, delivered sql.NullString
+		q                              Question
+		asked                          string
+		answered, delivered, withdrawn sql.NullString
 	)
 
 	if err := row.Scan(&q.ID, &q.Project, &q.IssueID, &q.AskedBy, &q.Question, &q.Answer, &q.AnsweredBy, &asked,
-		&answered, &delivered); err != nil {
+		&answered, &delivered, &withdrawn); err != nil {
 		return Question{}, err //nolint:wrapcheck // callers wrap with the query's context
 	}
 
 	q.AskedAt, q.AnsweredAt, q.DeliveredAt = parseTime(asked), parseNullTime(answered), parseNullTime(delivered)
+	q.WithdrawnAt = parseNullTime(withdrawn)
 
 	return q, nil
 }
@@ -170,7 +209,7 @@ func (s *Store) Questions(ctx context.Context, f QuestionFilter) ([]Question, er
 	args := []any{f.Project, f.Project}
 
 	if f.Open {
-		where = append(where, "answered_at IS NULL",
+		where = append(where, "answered_at IS NULL", "withdrawn_at IS NULL",
 			"(issue_id = '' OR issue_id NOT IN (SELECT id FROM issues WHERE status = 'closed'))")
 	}
 

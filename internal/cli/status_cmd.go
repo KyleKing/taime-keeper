@@ -273,7 +273,7 @@ func (*app) headerText(b *strings.Builder, r *report.Report) {
 	}
 }
 
-// questionWidth is how much of a question a status row shows; tk status --json has the rest.
+// questionWidth is how much of a question a status row shows; tk show <issue> has the rest.
 const questionWidth = 100
 
 // goalTitleWidth is how much of a goal's title a status row shows.

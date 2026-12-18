@@ -62,6 +62,7 @@ func commands() map[string]command {
 		"show":      {cmdShow, "Show one issue; --similar for past work, --history for its events"},
 		"list":      {cmdList, "List issues; --ready, --blocked, or filter by status, type, label, parent"},
 		"status":    {cmdStatus, "Goals, ETA, questions, live sessions; --full adds forecast and calibration"},
+		"answer":    {cmdAnswer, "Answer a queued question by its number, or --remove one that is moot"},
 		"ask":       {cmdAsk, "Queue a question for the user without blocking"},
 		"handoff":   {cmdHandoff, "Leave state, next step, and open questions for the next session"},
 		"export":    {cmdExport, "Write issues (or --events) as JSONL"},
@@ -75,7 +76,6 @@ func commands() map[string]command {
 // Replacements for removed commands; delete once 0.6.0 ships. <id> and <rest> are
 // filled from the arguments the caller typed, so the error is the command to run next.
 var removed = map[string]string{
-	"answer":    "use the TUI to answer questions",
 	"blocked":   "use tk list --blocked",
 	"calibrate": "use tk status --full",
 	"comment":   `use tk update <id> --comment "<rest>"`,

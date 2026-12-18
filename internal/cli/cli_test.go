@@ -251,7 +251,7 @@ func TestRemovedCommandsPointToTheirReplacement(t *testing.T) { //nolint:paralle
 	h := newHarness(t)
 
 	for _, name := range []string{
-		"answer", "blocked", "calibrate", "comment", "defer", "dep", "estimate", "followup", "label", "link", "log",
+		"blocked", "calibrate", "comment", "defer", "dep", "estimate", "followup", "label", "link", "log",
 		"open", "questions", "ready", "reopen", "sessions", "similar",
 	} {
 		_, err := h.run(name)
@@ -339,8 +339,22 @@ func TestQuestionsAndHooks(t *testing.T) { //nolint:paralleltest // newHarness u
 	h.contains(h.ok("ask", g, "Which", "DB?", "--park"), "queued question #1")
 
 	h.contains(h.ok("status"), "Questions: 1 open", "#1 "+g+" Which DB?", "Waiting on you: 1")
-	h.answer("user:kyle", 1, "SQLite")
+	h.contains(h.ok("show", g), "question:   #1", "Which DB?")
+	h.contains(h.ok("answer", "1", "SQLite"), "answered question #1")
 	h.contains(h.ok("status"), "Questions: 0 open")
+
+	if out := h.ok("show", g); strings.Contains(out, "question:") {
+		t.Errorf("answered question still shown:\n%s", out)
+	}
+
+	if _, err := h.run("answer", "1", "again"); !errors.Is(err, cli.ErrUsage) {
+		t.Errorf("answering twice: %v", err)
+	}
+
+	h.ok("ask", g, "Moot", "one?")
+	h.contains(h.ok("answer", "2", "--remove", "merged", "already"), "removed question #2")
+	h.contains(h.ok("status"), "Questions: 0 open")
+	h.contains(h.ok("show", g, "--history", "--kind", "withdrawn"), "merged already")
 
 	// The answer is delivered once, on the next prompt.
 	h.stdin = `{"session_id":"sess-one"}`

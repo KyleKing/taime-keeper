@@ -258,6 +258,10 @@ func (s *Store) migrate(ctx context.Context) error {
 		}
 	}
 
+	if err := s.addColumn(ctx, "questions", "withdrawn_at", "TEXT"); err != nil {
+		return err
+	}
+
 	if err := s.backfillWaitOn(ctx); err != nil {
 		return err
 	}
