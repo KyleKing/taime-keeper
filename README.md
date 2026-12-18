@@ -135,7 +135,8 @@ before or after arguments, and most commands accept `--json`.
 | --- | --- |
 | Create | `create` (`-t followup --from <id\|url> [--until fri\|o/r#5\|<id>]` files something for later) |
 | Edit | `update <id>`: fields, `--due fri\|YYYY-MM-DD`, `--active/--wait/--basis`, `--label/--unlabel`, `--blocked-by/--related/--discovered-from/--rm-dep`, `--link`, `--unlink`, `--comment`, `--status deferred\|open [--until]` |
-| Status | `start`, `wait --on review\|ci\|human\|resource\|external`, `close` |
+| Next | `next` (open PRs an agent can move with the one action each needs, questions to ask a person, then new work), `start repo#N` (take a PR) |
+| Status | `start` (new work is refused while more than 20 ready PRs wait for an agent, unless `--new "<why>"`), `wait --on review\|ci\|human\|resource\|external`, `close` |
 | Next session | `handoff <id> --state --next [--question] [--link]` |
 | Views | `status [--full]` (goals, ETA, questions, live sessions, calibration), `list [--ready\|--blocked] [-t followup]`, `show <id> [--similar\|--history]` |
 | Checkouts | `checkouts [--root DIR]` (who holds or reserved each sibling checkout), `checkouts --reserve <dir>... [--for P] [--why T] [--until fri]`, `checkouts --unreserve <dir>...`; `start --force` overrides a refusal |
@@ -150,7 +151,8 @@ before or after arguments, and most commands accept `--json`.
 `origin` URL, so SSH and HTTPS clones and every worktree share a plan.
 `TK_PROJECT` overrides the key. `TK_SLOTS=<n>` sets the least parallel agents the
 forecast counts on. `TK_OFFLINE=1` skips every GitHub query
-(status, session start, and the TUI). `tk export` writes JSONL for backup.
+(next, start, status, session start, and the TUI). The last read of your open PRs is kept
+in `prs-*.json` beside the database. `tk export` writes JSONL for backup.
 
 ## Development
 

@@ -410,6 +410,10 @@ func cmdList(ctx context.Context, a *app, args []string) error {
 		return a.json(nonNil(issues))
 	}
 
+	if o.ready {
+		a.printf("%s", prLine(a.board(ctx, prMaxAge)))
+	}
+
 	a.listText(g, issues, &o)
 
 	return nil

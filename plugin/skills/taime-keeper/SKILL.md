@@ -30,18 +30,23 @@ it for one-off questions and tiny edits.
 ## Loop
 
 ```bash
-tk list --ready                  # what can start now, by priority
+tk next                          # open PRs to move, questions to ask, then new work
+tk start <repo#N>                # take a PR; it returns to tk next after its next push or review
 tk start <id>                    # claim it (records session, worktree, branch)
 # ... work ...
 tk update <id> --link <url>      # PRs (auto-linked after `gh pr create`), CI runs, artifacts
 tk wait <id> --on review         # parked: review | ci | human | resource | external
-tk list --ready                  # take the next item instead of idling
+tk next                          # take the next item instead of idling
 tk close <id> --reason "merged in #12; added tests"
 ```
 
 Discovered work: `tk create "..." --parent <goal> [--blocked-by <id>]
 [--active 20m --basis "..." --start]`: one call makes, estimates, and claims it. Progress notes: `tk update <id> --comment "..."` or
 `--append-notes "..."`. `tk update` takes any mix of flags in one call.
+
+Open PRs come first: while more than 20 ready ones wait for an agent, `tk start` refuses new work in a
+lane that could take one. Take the PR it names. `--new "<which>"` is for work the user
+asked for, a step the user has to do, customer harm, a broken deploy, or a lane no PR fits. File any other new idea with `tk create` and leave it.
 
 ## Estimating
 
@@ -83,7 +88,7 @@ materially; the history keeps the old value.
 ## Not idling
 
 - Before you wait on anything (review, CI, a long build, the user), move the
-  issue to `waiting` and pick up `tk list --ready` work, ideally in another worktree.
+  issue to `waiting` and pick up the next item from `tk next`, ideally in another worktree.
 - Questions that do not block everything: `tk ask <id> "question"` (add
   `--park` when that issue cannot continue without the answer). Keep working;
   the answer is injected into a later turn automatically.
@@ -163,7 +168,8 @@ disable it for a session).
 | `tk update <id> [--label x] [--unlabel y] [--blocked-by id] [--related id] [--discovered-from id] [--rm-dep id]` | Labels and ordering |
 | `tk update <id> [--link url]... [--unlink url]... [--link-kind k] [--link-title t] [--comment "..."]` | Links and comments |
 | `tk update <id> --status deferred\|open [--until X] [--note "..."]` | Set aside, return, reopen |
-| `tk start` / `tk wait --on X` / `tk close --reason` | Status |
+| `tk next [-n N]` | What to do next |
+| `tk start <id\|repo#N> [--new "why"]` / `tk wait --on X` / `tk close --reason` | Status |
 | `tk checkouts [--reserve <dir>... --why "..."]` | Which sibling checkouts are held or reserved; `tk start` refuses a held or reserved one unless `--force` |
 | `tk handoff <id> --state "..." --next "..."` | Next session |
 | `tk list [--ready [-n N] \| --blocked] [--status s] [-t type] [-l label] [--parent id]` | Find work |

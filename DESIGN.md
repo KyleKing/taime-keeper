@@ -16,6 +16,7 @@ internal/checkout who holds or reserved each sibling checkout (holders derived f
 internal/report   the shared Report value behind tk status, the briefing, and the TUI
 internal/tui      Bubble Tea reader; tui/gantt draws the timeline
 internal/scenario seeded mock plans for tests and demos
+internal/pulls    what each open PR needs next, from GitHub
 internal/plan     pure derivations: ready/blocked, progress, calibration, forecast
 internal/store    SQLite persistence; every mutation also appends an event
 internal/project  which plan a directory belongs to (git origin, worktree, branch)
@@ -160,6 +161,33 @@ deferred issues' GitHub triggers. A failed query
 warns on stderr and changes nothing. Merges usually land from a queue long
 after the agent parked the issue, so a hook on `gh pr merge` would miss most of
 them.
+
+## Open PRs before new work
+
+`internal/pulls` reads the gh user's open PRs in the project's repositories (a project keyed
+by a directory covers every checkout in it) and gives each one a next step and who takes it:
+an agent, a person, or nobody yet. `tk next` prints the three lists, and `tk status`, `tk list
+--ready`, and the briefing lead with a one-line summary. The snapshot is a file beside the
+database, because every session shares one GitHub budget: `tk next` reads GitHub, and the
+rest accept ten minutes of age.
+
+PRs had waited far longer on an agent than on CI or review, so `tk start` refuses new work
+while more ready PRs than `pulls.Limit` wait for one (drafts are listed and not counted).
+The limit orders work and never idles a lane:
+
+- A PR that an agent claimed, or that CI, review, the queue, or a person has, does not count
+- A lane whose repository has no PR to take may start new work
+- `--new "<why>"` starts work the user asked for, a step the user has to do, customer harm, a
+  broken deploy, or work for a lane no PR fits, and the reason goes in the history
+
+`tk start repo#N` claims a PR through the issue that links only that PR, making a chore when there is none. The
+claim hides the PR until its next push or review, or for 90 minutes, so a finished agent needs
+no cleanup step. A PR that only needs queueing is never hidden. A stack merges as one unit, so
+only its top PR says to queue it.
+
+A PR waits on a person when its issue is parked with `tk wait --on human`, when its
+description has an unticked checkbox that is not for after the merge, or when its review found
+nothing and a peer still has to approve.
 
 ## Follow-ups, deferral, and handoff
 

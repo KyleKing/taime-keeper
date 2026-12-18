@@ -16,6 +16,7 @@ import (
 	"time"
 
 	"github.com/kyleking/taime-keeper/internal/plan"
+	"github.com/kyleking/taime-keeper/internal/project"
 	"github.com/kyleking/taime-keeper/internal/store"
 )
 
@@ -104,6 +105,25 @@ func Scan(ctx context.Context, root string) ([]Dir, error) {
 	wg.Wait()
 
 	return dirs, nil
+}
+
+// Remotes answers each checkout's normalized origin (github.com/owner/name), "" for one without.
+func Remotes(ctx context.Context, dirs []Dir) []string {
+	out := make([]string, len(dirs))
+
+	var wg sync.WaitGroup
+
+	for k := range dirs {
+		wg.Go(func() {
+			if url := git(ctx, dirs[k].Path, "config", "--get", "remote.origin.url"); url != "" {
+				out[k] = project.NormalizeRemote(url)
+			}
+		})
+	}
+
+	wg.Wait()
+
+	return out
 }
 
 func git(ctx context.Context, dir string, args ...string) string {

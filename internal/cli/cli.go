@@ -37,10 +37,11 @@ type Env struct {
 
 // app is one invocation's state.
 type app struct {
-	proj    project.Context
 	st      *store.Store
+	proj    project.Context
 	rootDir string
 	actor   string
+	newWork string // why new work goes ahead of open PRs; see guardNewWork
 	env     Env
 	offline bool
 	force   bool
@@ -56,11 +57,12 @@ func commands() map[string]command {
 		"checkouts": {cmdCheckouts, "Who holds or reserved each sibling checkout; --reserve keeps agents out of one"},
 		"create":    {cmdCreate, "Create a milestone, goal, checkpoint, bug, chore, or followup"},
 		"update":    {cmdUpdate, "Edit an issue: fields, estimate, labels, deps, links, comment, defer or reopen"},
-		"start":     {cmdStart, "Claim an issue for this session and mark it in progress"},
+		"start":     {cmdStart, "Claim an issue or an open PR (repo#N) for this session and mark it in progress"},
 		"wait":      {cmdWait, "Park an issue on review, ci, human, resource, or external"},
 		"close":     {cmdClose, "Close an issue with a reason"},
 		"show":      {cmdShow, "Show one issue; --similar for past work, --history for its events"},
 		"list":      {cmdList, "List issues; --ready, --blocked, or filter by status, type, label, parent"},
+		"next":      {cmdNext, "What a lane does next: open PRs to move, questions to ask, then new work"},
 		"status":    {cmdStatus, "Goals, ETA, questions, live sessions; --full adds forecast and calibration"},
 		"answer":    {cmdAnswer, "Answer a queued question by its number, or --remove one that is moot"},
 		"ask":       {cmdAsk, "Queue a question for the user without blocking"},
@@ -150,7 +152,7 @@ Environment:
   TK_PROJECT   override the project key (default: normalized git origin)
   TK_ACTOR     who is acting (default: $CLAUDE_CODE_SESSION_ID, else user:$USER)
   TK_SLOTS     least parallel agents the forecast counts on (default: live sessions or in-progress issues)
-  TK_OFFLINE   set to skip GitHub queries (status, session start, and the TUI)
+  TK_OFFLINE   set to skip GitHub queries (next, start, status, session start, and the TUI)
 `)
 
 	return b.String()

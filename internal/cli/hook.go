@@ -454,7 +454,7 @@ then tk start <goal> as you begin each one. Skip tk for one-off questions and ti
 
 const primeRules = `This project tracks agent work in taime-keeper (tk); keep it current, the user reads it to see
 progress, ETA, and what is waiting. Rules:
-- Pick work with tk list --ready; claim it with tk start <id> before editing.
+- Pick work with tk next: open PRs come before new work. Claim with tk start <id|repo#N> before editing.
 - New goals/checkpoints get an estimate: run tk show <id> --similar, then
   tk update <id> --active <agent/machine time> --wait <review/CI/human time> --basis "like X but ..."
 - Parked on review, CI, a human, or CPU? tk wait <id> --on review|ci|human|resource, then take the
@@ -512,6 +512,7 @@ func (a *app) prime(ctx context.Context, merged, woken map[string]string) (strin
 	}
 
 	r.Merged, r.Woken = merged, woken
+	r.PRs = a.board(ctx, anyAge)
 
 	var b strings.Builder
 

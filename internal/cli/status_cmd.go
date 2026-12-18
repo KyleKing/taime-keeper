@@ -194,6 +194,7 @@ func cmdStatus(ctx context.Context, a *app, args []string) error {
 	}
 
 	r.Merged, r.Woken = merged, woken
+	r.PRs = a.board(ctx, prMaxAge)
 
 	switch {
 	case *asJSON:
@@ -271,6 +272,8 @@ func (*app) headerText(b *strings.Builder, r *report.Report) {
 
 		fmt.Fprintln(b, line)
 	}
+
+	b.WriteString(prLine(r.PRs))
 }
 
 // questionWidth is how much of a question a status row shows; tk show <issue> has the rest.
