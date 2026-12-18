@@ -266,6 +266,25 @@ func TestRemovedCommandsPointToTheirReplacement(t *testing.T) { //nolint:paralle
 	}
 }
 
+func TestStatus_QuestionsOnClosedIssuesDropOff(t *testing.T) { //nolint:paralleltest // newHarness uses t.Setenv
+	h := newHarness(t)
+	kept := strings.TrimSpace(h.ok("create", "Kept", "--active", "1h", "-q"))
+	done := strings.TrimSpace(h.ok("create", "Done", "--active", "1h", "-q"))
+
+	h.ok("ask", kept, "Which", "DB?")
+	h.ok("ask", done, "Which", "port?")
+	h.contains(h.ok("status"), "Questions: 2 open")
+
+	h.ok("close", done)
+
+	out := h.ok("status")
+	h.contains(out, "Questions: 1 open", "Which DB?")
+
+	if strings.Contains(out, "Which port?") {
+		t.Errorf("question on a closed issue still listed:\n%s", out)
+	}
+}
+
 func TestCreateStartsAndEstimatesInOneCall(t *testing.T) { //nolint:paralleltest // newHarness uses t.Setenv
 	h := newHarness(t)
 

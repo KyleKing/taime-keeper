@@ -140,8 +140,9 @@ render the same model rather than re-deriving it.
 
 Bare `tk status` answers the common question (which goals land on time):
 flagged issues, top-level milestones, what waits on the user, each open question
-with its number, the live sessions and what each holds (so an agent does not
-claim the same issue twice), and one line for the rest of the work. `--full`
+with its number (one on a closed issue is not listed, and returns if the issue
+reopens), the live sessions and what each holds (so an agent does not claim the
+same issue twice), and one line for the rest of the work. `--full`
 adds nested milestones, the forecast with its calibration, and the in-progress,
 waiting, ready, and blocked lists, which the briefing also uses. `--json` carries
 the same report, including `open_questions`, `live_sessions`, `holds`, and

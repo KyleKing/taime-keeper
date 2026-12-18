@@ -160,7 +160,7 @@ func (s *Store) GetQuestion(ctx context.Context, id int64) (Question, error) {
 // QuestionFilter narrows Questions.
 type QuestionFilter struct {
 	Project     string
-	Open        bool // unanswered only
+	Open        bool // unanswered, on an issue that is not closed
 	Undelivered bool // answered but not yet delivered to an agent
 }
 
@@ -170,7 +170,8 @@ func (s *Store) Questions(ctx context.Context, f QuestionFilter) ([]Question, er
 	args := []any{f.Project, f.Project}
 
 	if f.Open {
-		where = append(where, "answered_at IS NULL")
+		where = append(where, "answered_at IS NULL",
+			"(issue_id = '' OR issue_id NOT IN (SELECT id FROM issues WHERE status = 'closed'))")
 	}
 
 	if f.Undelivered {
