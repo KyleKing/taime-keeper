@@ -94,11 +94,16 @@ func ParseTrigger(v string) (Trigger, error) {
 }
 
 // ReadTrigger reads a trigger as typed: a GitHub PR or issue (URL or
-// owner/repo#N), a day (YYYY-MM-DD or a weekday, firing at its start), a tk
-// issue that resolve finds, or a delay from now (3d, 24h).
+// owner/repo#N), a moment (RFC 3339, or YYYY-MM-DDTHH:MM in local time), a day
+// (YYYY-MM-DD or a weekday, firing at its start), a tk issue that resolve
+// finds, or a delay from now (3d, 24h).
 func ReadTrigger(v string, now time.Time, resolve func(string) (string, error)) (Trigger, error) {
 	if r, ok := ParseRef(v); ok {
 		return Trigger{Ref: &r}, nil
+	}
+
+	if at, ok := parseMoment(v, time.Local); ok { //nolint:gosmopolitan // moments without an offset are the user's
+		return Trigger{At: at}, nil
 	}
 
 	if day, err := ParseDue(v, now); err == nil && day != "" {
@@ -116,7 +121,23 @@ func ReadTrigger(v string, now time.Time, resolve func(string) (string, error)) 
 	}
 
 	return Trigger{}, fmt.Errorf("%w %q (want a PR or issue URL, owner/repo#N, a tk issue id, YYYY-MM-DD, "+
-		"a weekday, or a delay like 3d)", ErrTrigger, v)
+		"YYYY-MM-DDTHH:MM, a weekday, or a delay like 3d)", ErrTrigger, v)
+}
+
+func parseMoment(v string, loc *time.Location) (time.Time, bool) {
+	if at, err := time.Parse(time.RFC3339, v); err == nil {
+		return at, true
+	}
+
+	for _, layout := range []string{"2006-01-02T15:04Z07:00", "2006-01-02T15:04Z"} {
+		if at, err := time.Parse(layout, v); err == nil {
+			return at, true
+		}
+	}
+
+	at, err := time.ParseInLocation("2006-01-02T15:04", v, loc)
+
+	return at, err == nil
 }
 
 // Text renders the trigger as the condition that ends the deferral.

@@ -732,18 +732,23 @@ func TestFollowupsAndDefer_ReopenWhenTheirTriggerFires(t *testing.T) { //nolint:
 	byDate := followup("Revisit the near-miss 24h window", "--from", goal, "--until", "fri")
 	byPR := followup("Mark irm#21812 after the reboot", "--from", goal, "--until", "o/r#5")
 	byIssue := followup("Delete PRE_MUTE_WINDOWS", "--until", rollout)
+	byMoment := followup("Check the drain", "--until", "2026-12-17T09:30")
 	now := followup("Kyle: rotate the key", "--from", "https://github.com/o/r/pull/3")
 
 	list := h.ok("list", "-t", "followup")
 	h.contains(list, now, "until Fri Dec 18", "until o/r#5 merges or closes", "until "+rollout+" closes",
-		"(from "+goal+")")
-	h.excludes(h.ok("list", "--ready"), byDate, byPR, byIssue)
+		"until Thu Dec 17 09:30", "(from "+goal+")")
+	h.excludes(h.ok("list", "--ready"), byDate, byPR, byIssue, byMoment)
 	h.contains(h.ok("list", "--ready"), now)
 	h.contains(h.ok("show", now), "pull/3")
-	h.contains(h.ok("status"), "Follow-ups: 1 due · "+now+" · 3 deferred")
+	h.contains(h.ok("status"), "Follow-ups: 1 due · "+now+" · 4 deferred")
 	h.contains(h.ok("status", "--json"), `"open_leaves": 2`, `"unestimated": 0`)
 
-	h.advance(42 * time.Hour)
+	h.advance(19 * time.Hour)
+	h.contains(h.ok("list", "--ready"), byMoment)
+	h.excludes(h.ok("list", "--ready"), byDate)
+
+	h.advance(23 * time.Hour)
 	h.contains(h.ok("list", "--ready"), byDate)
 	h.ok("close", rollout)
 	h.contains(h.ok("list", "--ready"), byIssue)
