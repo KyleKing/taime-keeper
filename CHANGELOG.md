@@ -1,3 +1,17 @@
+## v0.7.0 (2026-12-18)
+
+### Feat
+
+- **cli**: answer or remove a question by number and list open questions in tk show
+- **defer**: Accept an exact time for --until
+
+### Fix
+
+- **checkouts**: a finished session holds no checkout
+- **links**: reject malformed GitHub PR links and add tk update --unlink
+- **status**: drop open questions on closed issues from the list
+- **checkouts**: judge a claim by its own checkout, not the first reserved one
+
 ## v0.6.0 (2026-12-17)
 
 ### Feat
