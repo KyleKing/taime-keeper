@@ -861,6 +861,14 @@ func TestCheckouts_HoldsAndReservations(t *testing.T) { //nolint:paralleltest //
 	h.advance(2 * time.Hour)
 	h.contains(h.ok("checkouts", "--root", root), "agent-3 on "+other, "STALE: no activity for 2h")
 
+	h.stdin = `{"session_id":"agent-3","source":"startup"}`
+	h.ok("hook", "session-start")
+	h.ok("hook", "session-end")
+
+	if out := h.ok("checkouts", "--root", root); strings.Contains(out, "agent-3") {
+		t.Errorf("a finished session still holds lane-c:\n%s", out)
+	}
+
 	h.env["TK_ACTOR"] = "agent-4"
 	h.ok("start", goal)
 }

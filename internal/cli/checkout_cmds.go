@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"time"
 
@@ -56,6 +57,13 @@ func (a *app) actorIdle(ctx context.Context, actor string, since time.Time) stri
 	return "no activity for " + plan.Ago(now, last)
 }
 
+// sessionEnded is whether actor's session finished, so a claim it left behind holds no checkout.
+func (a *app) sessionEnded(ctx context.Context, actor string) bool {
+	sess, err := a.st.GetSession(ctx, actor)
+
+	return err == nil && sess.EndedAt != nil
+}
+
 // checkoutRows joins dirs with every project's claims, live sessions, and reservations.
 func (a *app) checkoutRows(ctx context.Context, dirs []checkout.Dir) ([]checkout.Row, error) {
 	claims, err := a.st.ListIssues(ctx, store.Filter{
@@ -64,6 +72,8 @@ func (a *app) checkoutRows(ctx context.Context, dirs []checkout.Dir) ([]checkout
 	if err != nil {
 		return nil, err //nolint:wrapcheck // store errors carry context
 	}
+
+	claims = slices.DeleteFunc(claims, func(i store.Issue) bool { return a.sessionEnded(ctx, i.Assignee) })
 
 	sessions, err := a.st.Sessions(ctx, "", a.now().Add(-liveWindow))
 	if err != nil {
