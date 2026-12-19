@@ -133,7 +133,8 @@ tk list -t followup                                                             
 ```
 
 `--from` takes an issue id or a URL. `--until` takes a day (`YYYY-MM-DD`,
-`fri`), a delay (`3d`), a GitHub PR or issue, or a tk issue id. When it fires
+`fri`), a delay (`3d`), a GitHub PR or issue (`irm#22140` works when one of the
+project's repositories is named irm), or a tk issue id. When it fires
 the follow-up returns to `tk list --ready` and `tk status`. Then promote it
 (`tk update <id> -t goal --active ...`) or drop it
 (`tk close <id> --reason "dropped: ..."`). Set existing work aside the same way

@@ -193,6 +193,10 @@ claim hides the PR until its next push or review, or for 90 minutes, so a finish
 no cleanup step. A PR that only needs queueing is never hidden. A stack merges as one unit, so
 only its top PR says to queue it.
 
+A PR that has waited on an agent for more than two hours ranks ahead of the rest of `tk next`,
+so a draft idle since yesterday no longer reads like one pushed ten minutes ago, and it says
+"unowned for Nh" when no live session holds an issue linking it.
+
 A PR waits on a person when its issue is parked with `tk wait --on human`, when its
 description has an unticked checkbox that is not for after the merge, or when its review found
 nothing and a peer still has to approve.

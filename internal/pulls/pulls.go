@@ -22,6 +22,8 @@ const (
 	ciGrace = time.Hour
 	// How long a claim hides a PR on which nothing has happened since.
 	claimLife = 90 * time.Minute
+	// How long a PR may wait on an agent before it ranks ahead of those that waited less.
+	staleAfter = 2 * time.Hour
 )
 
 // Claim is a tk issue an agent is working on.
@@ -36,6 +38,8 @@ type Plan struct {
 	Parked map[string]string
 	// Taken holds the newest claim on each PR whose issue is in progress.
 	Taken map[string]Claim
+	// Live holds each PR whose in-progress issue a live session holds.
+	Live map[string]bool
 }
 
 // PR is the state of one open pull request, as far as its next step depends on it.
@@ -83,6 +87,10 @@ type Row struct {
 	Holds []string `json:"holds,omitempty"`
 	PR    PR       `json:"pr"`
 	rank  int
+	// Stale is whether the PR has waited on an agent longer than staleAfter, which ranks it first.
+	Stale bool `json:"stale,omitempty"`
+	// Unowned is whether a stale PR has no live session holding it.
+	Unowned bool `json:"unowned,omitempty"`
 }
 
 // Board sorts every open PR by who moves it next.
@@ -154,6 +162,10 @@ func Sort(prs []PR, p Plan, now time.Time) *Board {
 	}
 
 	for k := range rows {
+		if (movers[k] == agent || movers[k] == ready) && now.Sub(rows[k].Since) > staleAfter {
+			rows[k].Stale, rows[k].Unowned = true, !p.Live[prs[k].URL]
+		}
+
 		switch movers[k] {
 		case person:
 			b.Ask = append(b.Ask, rows[k])
@@ -165,20 +177,37 @@ func Sort(prs []PR, p Plan, now time.Time) *Board {
 	}
 
 	for _, list := range [][]Row{b.Move, b.Ask, b.Wait} {
-		slices.SortStableFunc(list, func(x, y Row) int {
-			if x.rank != y.rank {
-				return x.rank - y.rank
-			}
-
-			if len(x.Holds) != len(y.Holds) {
-				return len(y.Holds) - len(x.Holds)
-			}
-
-			return x.Since.Compare(y.Since)
-		})
+		slices.SortStableFunc(list, byUrgency)
 	}
 
 	return b
+}
+
+// byUrgency orders stale PRs first, then by how close each is to merged, how many finished PRs it
+// holds up, and how long it has waited.
+func byUrgency(x, y Row) int {
+	if x.Stale != y.Stale {
+		return boolRank(x.Stale) - boolRank(y.Stale)
+	}
+
+	if x.rank != y.rank {
+		return x.rank - y.rank
+	}
+
+	if len(x.Holds) != len(y.Holds) {
+		return len(y.Holds) - len(x.Holds)
+	}
+
+	return x.Since.Compare(y.Since)
+}
+
+// boolRank puts true first.
+func boolRank(b bool) int {
+	if b {
+		return 0
+	}
+
+	return 1
 }
 
 // next answers the PR's own next step, ignoring the rest of its stack.

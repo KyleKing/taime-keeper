@@ -133,9 +133,9 @@ before or after arguments, and most commands accept `--json`.
 
 | Area | Commands |
 | --- | --- |
-| Create | `create` (`-t followup --from <id\|url> [--until fri\|o/r#5\|<id>]` files something for later) |
+| Create | `create` (`-t followup --from <id\|url> [--until fri\|o/r#5\|r#5\|<id>]` files something for later) |
 | Edit | `update <id>`: fields, `--due fri\|YYYY-MM-DD`, `--active/--wait/--basis`, `--label/--unlabel`, `--blocked-by/--related/--discovered-from/--rm-dep`, `--link`, `--unlink`, `--comment`, `--status deferred\|open [--until]` |
-| Next | `next` (open PRs an agent can move with the one action each needs, questions to ask a person, handed-off and lapsed claims, then new work), `start repo#N` (take a PR) |
+| Next | `next` (open PRs an agent can move with the one action each needs, those waiting over 2h first and marked when unowned, questions to ask a person, handed-off and lapsed claims, then new work), `start repo#N` (take a PR) |
 | Status | `start` (new work is refused while more than 20 ready PRs wait for an agent, unless `--new "<why>"`), `wait --on review\|ci\|human\|resource\|external`, `close` |
 | Next session | `handoff <id> --state --next [--question] [--link]` |
 | Views | `status [--full]` (goals, ETA, questions, live sessions, calibration), `list [--ready\|--blocked] [-t followup]`, `show <id> [--similar\|--history]` |

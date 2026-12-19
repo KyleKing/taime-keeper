@@ -180,7 +180,8 @@ func writeFile(path string, v any) error {
 
 // prPlan answers which PRs an agent has claimed and which wait on a person's answer.
 func (a *app) prPlan(ctx context.Context) pulls.Plan {
-	p := pulls.Plan{Parked: map[string]string{}, Taken: map[string]pulls.Claim{}}
+	p := pulls.Plan{Parked: map[string]string{}, Taken: map[string]pulls.Claim{}, Live: map[string]bool{}}
+	idle := map[string]string{}
 
 	held, err := a.st.ListIssues(ctx, store.Filter{
 		Project: a.proj.Key, Statuses: []store.Status{store.StatusInProgress, store.StatusWaiting},
@@ -205,6 +206,12 @@ func (a *app) prPlan(ctx context.Context) pulls.Plan {
 				if i.StateSince.After(p.Taken[url].At) {
 					p.Taken[url] = pulls.Claim{At: i.StateSince, Issue: i.ID}
 				}
+
+				if _, seen := idle[i.Assignee]; !seen {
+					idle[i.Assignee] = a.actorIdle(ctx, i.Assignee, i.StateSince)
+				}
+
+				p.Live[url] = p.Live[url] || idle[i.Assignee] == ""
 			case i.WaitOn == store.WaitHuman:
 				p.Parked[url] = parkedQuestion(i, open)
 			}
@@ -417,6 +424,10 @@ func (a *app) rowText(out *strings.Builder, r *pulls.Row) {
 
 	fmt.Fprintf(out, "  %-*s %-*s %s · %s", refWidth, r.PR.Ref(), agoWidth, plan.Ago(a.now(), r.Since), r.Action,
 		trunc(r.PR.Title, titleWidth))
+
+	if r.Unowned {
+		fmt.Fprintf(out, " · unowned for %s", plan.Ago(a.now(), r.Since))
+	}
 }
 
 // stepsText writes what to put in front of the person, one line each.

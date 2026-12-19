@@ -134,3 +134,27 @@ func TestSort_MergesAStackAsOneUnit(t *testing.T) {
 		t.Errorf("a ready PR should wait for its stack: %v", b.Wait)
 	}
 }
+
+func TestSort_StalePRsRankAheadOfFreshOnes(t *testing.T) {
+	t.Parallel()
+
+	draft := func(p *pulls.PR) {
+		p.Draft, p.HeadAt, p.ReviewedAt = true, now.Add(-19*time.Hour), time.Time{}
+	}
+
+	for _, live := range []bool{false, true} {
+		t.Run("held by a live session="+strconv.FormatBool(live), func(t *testing.T) {
+			t.Parallel()
+
+			b := pulls.Sort([]pulls.PR{pr(1), pr(2, draft)}, pulls.Plan{Live: map[string]bool{url(2): live}}, now)
+
+			if len(b.Move) != 2 || b.Move[0].PR.Number != 2 || !b.Move[0].Stale || b.Move[0].Unowned == live {
+				t.Errorf("a draft waiting 19h should lead a PR an hour into queueing, unowned=%v: %+v", !live, b.Move)
+			}
+
+			if b.Move[1].Stale {
+				t.Errorf("an hour-old PR is not stale: %+v", b.Move[1])
+			}
+		})
+	}
+}

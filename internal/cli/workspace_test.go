@@ -72,6 +72,13 @@ func TestWorkspace_SiblingCheckoutsShareOneBoard(t *testing.T) {
 	h.contains(in(irm, "show", after), "github.com/coverbasedev/hq")
 	h.contains(in(filepath.Join(outside, "tool-2"), "list"), "Tool docs")
 
+	h.contains(in(hq, "create", "Recheck upload", "-t", "followup", "--until", "irm#22140"),
+		"coverbasedev/irm#22140")
+
+	if out, err := h.run("create", "x", "-t", "followup", "--until", "nope#1"); err == nil {
+		t.Errorf("a repo#N outside the workspace should be refused:\n%s", out)
+	}
+
 	t.Setenv("TK_PROJECT", "override/key")
 	h.contains(in(irm, "where"), "project:  override/key")
 }
