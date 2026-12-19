@@ -473,7 +473,8 @@ progress, ETA, and what is waiting. Rules:
   returns to tk list --ready when that fires. Set an issue aside the same way:
   tk update <id> --status deferred --until ... --note "why".
 - Stopping or compacting with work unfinished: tk handoff <id> --state "..." --next "..."
-  [--question "..."] [--link <url>]. The next session that starts it reads it.
+  [--question "..."] [--link <url>]. The next session that starts it reads it. A claim whose session
+  goes quiet for TK_LEASE (30m) returns to ready with a handoff built from your last --comment.
 `
 
 // briefHandoffs is how many handoffs the SessionStart briefing shows in full.
