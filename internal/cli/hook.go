@@ -46,7 +46,7 @@ func cmdHook(ctx context.Context, a *app, args []string) error {
 	a.actor = in.SessionID
 
 	if in.Cwd != "" && in.Cwd != a.env.Dir {
-		a.proj = project.Detect(ctx, in.Cwd)
+		a.proj = project.Detect(ctx, in.Cwd, a.workspaces)
 	}
 
 	a.keepSessionProject(ctx)
@@ -177,7 +177,7 @@ func (a *app) deliverAnswers(ctx context.Context) string {
 		q := &qs[k]
 		if q.AskedBy != a.actor {
 			if asker, err := a.st.GetSession(ctx, q.AskedBy); err == nil && asker.EndedAt == nil &&
-				a.now().Sub(asker.LastSeen) < liveWindow {
+				a.now().Sub(asker.LastSeen) < a.lease() {
 				continue
 			}
 		}
@@ -352,6 +352,10 @@ func (a *app) noPlanReason(ctx context.Context, sess *store.Session, minTools in
 }
 
 func (a *app) hookStop(ctx context.Context, in *hookInput) error {
+	if _, err := a.touch(ctx); err != nil {
+		return err
+	}
+
 	if in.StopHookActive || a.env.Getenv("TK_STOP_HOOK") == "off" {
 		return nil
 	}
@@ -454,13 +458,13 @@ then tk start <goal> as you begin each one. Skip tk for one-off questions and ti
 
 const primeRules = `This project tracks agent work in taime-keeper (tk); keep it current, the user reads it to see
 progress, ETA, and what is waiting. Rules:
-- Pick work with tk list --ready; claim it with tk start <id> before editing.
+- Pick work with tk next: open PRs come before new work. Claim with tk start <id|repo#N> before editing.
 - New goals/checkpoints get an estimate: run tk show <id> --similar, then
   tk update <id> --active <agent/machine time> --wait <review/CI/human time> --basis "like X but ..."
 - Parked on review, CI, a human, or CPU? tk wait <id> --on review|ci|human|resource, then take the
   next ready item instead of idling. Questions that need not block: tk ask <id> "..." and continue.
 - Finish with tk close <id> --reason "..."; link PRs/artifacts with tk update <id> --link <url>. tk status
-  and session start close waiting issues whose linked PRs all merged.
+  and session start close claimed and waiting issues whose linked PRs all merged.
 - Goals with a deadline get one: tk update <id> --due fri (or YYYY-MM-DD). Late and at-risk ones lead
   tk status; say so to the user and re-plan rather than letting the date slip silently.
 - File discovered work: tk create "..." --parent <goal> (--blocked-by <id> when ordered). One call
@@ -469,7 +473,8 @@ progress, ETA, and what is waiting. Rules:
   returns to tk list --ready when that fires. Set an issue aside the same way:
   tk update <id> --status deferred --until ... --note "why".
 - Stopping or compacting with work unfinished: tk handoff <id> --state "..." --next "..."
-  [--question "..."] [--link <url>]. The next session that starts it reads it.
+  [--question "..."] [--link <url>]. The next session that starts it reads it. A claim whose session
+  goes quiet for TK_LEASE (30m) returns to ready with a handoff built from your last --comment.
 `
 
 // briefHandoffs is how many handoffs the SessionStart briefing shows in full.
@@ -512,6 +517,7 @@ func (a *app) prime(ctx context.Context, merged, woken map[string]string) (strin
 	}
 
 	r.Merged, r.Woken = merged, woken
+	r.PRs = a.board(ctx, anyAge)
 
 	var b strings.Builder
 

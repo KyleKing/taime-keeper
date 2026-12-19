@@ -90,7 +90,7 @@ a project's `.claude/settings.json`) and copy
 | `SessionStart` | Registers the session (worktree, branch). Injects a briefing: the working rules plus the `tk status` summary, scoped to the project. Exports `TK_ACTOR` so the agent's `tk` commands are attributed to the session. Records a forecast snapshot. |
 | `UserPromptSubmit` | Starts a turn and delivers answers to queued questions. |
 | `PostToolUse` | Heartbeat, tool counter, and a work counter for edits, commits, and PR changes. After `gh pr create` (or an artifact publish), links the URL to the session's in-progress issue and suggests `tk wait --on review`. Delivers answers mid-turn. |
-| `Stop` | If the turn made several edits, commits, or PR changes (`TK_STOP_MIN_TOOLS`, default 5) and recorded nothing in tk, blocks once and asks the agent to update the plan. `TK_STOP_NUDGE=1` also nudges a session holding nothing toward ready work. `TK_STOP_HOOK=off` disables it. |
+| `Stop` | Heartbeat. If the turn made several edits, commits, or PR changes (`TK_STOP_MIN_TOOLS`, default 5) and recorded nothing in tk, blocks once and asks the agent to update the plan. `TK_STOP_NUDGE=1` also nudges a session holding nothing toward ready work. `TK_STOP_HOOK=off` disables it. |
 | `SessionEnd` | Marks the session ended. |
 
 ## Quick start
@@ -133,24 +133,35 @@ before or after arguments, and most commands accept `--json`.
 
 | Area | Commands |
 | --- | --- |
-| Create | `create` (`-t followup --from <id\|url> [--until fri\|o/r#5\|<id>]` files something for later) |
+| Create | `create` (`-t followup --from <id\|url> [--until fri\|o/r#5\|r#5\|<id>]` files something for later) |
 | Edit | `update <id>`: fields, `--due fri\|YYYY-MM-DD`, `--active/--wait/--basis`, `--label/--unlabel`, `--blocked-by/--related/--discovered-from/--rm-dep`, `--link`, `--unlink`, `--comment`, `--status deferred\|open [--until]` |
-| Status | `start`, `wait --on review\|ci\|human\|resource\|external`, `close` |
+| Next | `next` (open PRs an agent can move with the one action each needs, those waiting over 2h first and marked when unowned, questions to ask a person, handed-off and lapsed claims, then new work), `start repo#N` (take a PR) |
+| Status | `start` (new work is refused while more than 20 ready PRs wait for an agent, unless `--new "<why>"`), `wait --on review\|ci\|human\|resource\|external`, `close` |
 | Next session | `handoff <id> --state --next [--question] [--link]` |
 | Views | `status [--full]` (goals, ETA, questions, live sessions, calibration), `list [--ready\|--blocked] [-t followup]`, `show <id> [--similar\|--history]` |
 | Checkouts | `checkouts [--root DIR]` (who holds or reserved each sibling checkout), `checkouts --reserve <dir>... [--for P] [--why T] [--until fri]`, `checkouts --unreserve <dir>...`; `start --force` overrides a refusal |
 | Questions | `ask [--park]` (people answer in the TUI) |
 | Export | `export [--events --since --kind --actor]` |
-| Setup | `init [--prefix]`, `where`, `prime`, `hook <event>` |
+| Setup | `init [--prefix] [--dry-run]` (in a folder outside any repo: makes it a workspace), `where`, `prime`, `hook <event>` |
 
 ## Where data lives
 
 `$TK_DB`, else `$XDG_DATA_HOME/taime-keeper/tk.db`, else
 `~/.local/share/taime-keeper/tk.db`. Projects are keyed by the normalized
-`origin` URL, so SSH and HTTPS clones and every worktree share a plan.
-`TK_PROJECT` overrides the key. `TK_SLOTS=<n>` sets the least parallel agents the
+`origin` URL, so SSH and HTTPS clones and every worktree share a plan. A folder
+registered with `tk init` outside any repository is a workspace: every checkout
+under it, of any repository, shares the folder's board, and each item keeps the
+repository it came from. `tk init` moves items already filed under those repositories
+onto the board, keeping their ids; `--dry-run` lists them first.
+`TK_PROJECT` overrides the key. A session's claims lapse back to ready, with a
+handoff from the last comment, once it fires no hook and runs no tk command for
+`TK_LEASE` (default 30m), unless the checkout is reserved. `tk status` splits
+the week's spent and planned time into goals (work under a milestone labeled
+`goal` or `reliability-update`) and maintenance (the rest), against
+`TK_GOAL_SHARE` (default 70) percent for goals. `TK_SLOTS=<n>` sets the least parallel agents the
 forecast counts on. `TK_OFFLINE=1` skips every GitHub query
-(status, session start, and the TUI). `tk export` writes JSONL for backup.
+(next, start, status, session start, and the TUI). The last read of your open PRs is kept
+in `prs-*.json` beside the database. `tk export` writes JSONL for backup.
 
 ## Development
 

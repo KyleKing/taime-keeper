@@ -11,6 +11,8 @@ import (
 	"github.com/kyleking/taime-keeper/internal/store"
 )
 
+const newUsage = "start new work ahead of open PRs; say which: " + newReasons
+
 const dueUsage = "the day it should be done by: YYYY-MM-DD or a weekday (fri is the next Friday, today included)"
 
 func cmdCreate(ctx context.Context, a *app, args []string) error {
@@ -27,7 +29,7 @@ func cmdCreate(ctx context.Context, a *app, args []string) error {
 	due := fs.String("due", "", dueUsage)
 	asJSON := fs.Bool("json", false, "print the issue as JSON")
 	quiet := fs.Bool("q", false, "print only the id")
-	start := fs.Bool("start", false, "start it right away (tk start)")
+	start := a.startFlags(fs)
 	from := fs.String("from", "", "followup only: the issue id or URL it came out of")
 	until := fs.String("until", "", "followup only: "+untilUsage)
 
@@ -39,17 +41,17 @@ func cmdCreate(ctx context.Context, a *app, args []string) error {
 	fs.Var(&related, "related", "id of a related issue (repeatable)")
 
 	pos, err := parse(fs, args)
+	if err == nil {
+		err = need(pos, `tk create "title"`)
+	}
+
 	if err != nil {
 		return err
 	}
 
-	if err := need(pos, `tk create "title"`); err != nil {
-		return err
-	}
-
 	in := store.NewIssue{
-		Project: a.proj.Key, Title: strings.Join(pos, " "), Description: *desc, Acceptance: *acc,
-		EstBasis: *basis, Labels: labels,
+		Project: a.proj.Key, Repo: a.proj.Repo, Title: strings.Join(pos, " "), Description: *desc,
+		Acceptance: *acc, EstBasis: *basis, Labels: labels,
 	}
 
 	if in.Type, err = store.ParseType(*typ); err != nil {
@@ -77,20 +79,30 @@ func cmdCreate(ctx context.Context, a *app, args []string) error {
 	}
 
 	deps, err := a.depEdits(ctx, nil, discoveredFrom, related)
+	if err == nil && *start {
+		err = a.guardNewWork(ctx, "")
+	}
+
 	if err != nil {
 		return err
 	}
 
 	issue, err := a.createIssue(ctx, in, *from, *until)
+	if err == nil {
+		issue, err = a.finishCreate(ctx, issue, deps, *start)
+	}
+
 	if err != nil {
 		return err
 	}
 
-	if issue, err = a.finishCreate(ctx, issue, deps, *start); err != nil {
-		return err
-	}
-
 	return a.printCreated(&issue, *asJSON, *quiet)
+}
+
+func (a *app) startFlags(fs *flag.FlagSet) *bool {
+	fs.StringVar(&a.newWork, "new", "", "with --start: "+newUsage)
+
+	return fs.Bool("start", false, "start it right away (tk start)")
 }
 
 func (a *app) finishCreate(ctx context.Context, issue store.Issue, deps []depEdit, start bool) (store.Issue, error) {
@@ -112,7 +124,7 @@ func (a *app) finishCreate(ctx context.Context, issue store.Issue, deps []depEdi
 func (a *app) startTransition() store.Transition {
 	return store.Transition{
 		Status: store.StatusInProgress, Assignee: a.actor,
-		Worktree: a.proj.Worktree, Branch: a.proj.Branch,
+		Worktree: a.proj.Worktree, Branch: a.proj.Branch, Reason: a.newWork,
 	}
 }
 
@@ -277,15 +289,9 @@ func (a *app) transition(ctx context.Context, name, usage string, args []string,
 }
 
 func (a *app) transitionOne(ctx context.Context, ref string, t store.Transition) error {
-	id, err := a.resolve(ctx, ref)
+	id, err := a.claimTarget(ctx, ref, t.Status)
 	if err != nil {
 		return err
-	}
-
-	if t.Status == store.StatusInProgress {
-		if err := a.claimCheckout(ctx); err != nil {
-			return err
-		}
 	}
 
 	issue, err := a.st.SetStatus(ctx, a.actor, id, t)
@@ -309,6 +315,28 @@ func (a *app) transitionOne(ctx context.Context, ref string, t store.Transition)
 	}
 
 	return nil
+}
+
+// claimTarget resolves ref, and for a claim also checks that the checkout and the open PRs allow it.
+func (a *app) claimTarget(ctx context.Context, ref string, to store.Status) (string, error) {
+	if to != store.StatusInProgress {
+		return a.resolve(ctx, ref)
+	}
+
+	if err := a.claimCheckout(ctx); err != nil {
+		return "", err
+	}
+
+	if id, err := a.claimPR(ctx, ref); id != "" || err != nil {
+		return id, err
+	}
+
+	id, err := a.resolve(ctx, ref)
+	if err != nil {
+		return "", err
+	}
+
+	return id, a.guardNewWork(ctx, id)
 }
 
 // warnUnlinked says why a waiting issue will not close on its own: only a PR link
@@ -350,6 +378,12 @@ func (a *app) afterClose(ctx context.Context, issue *store.Issue) {
 }
 
 func (a *app) suggestNext(ctx context.Context, why string) {
+	if b := a.board(ctx, prMaxAge); b != nil && len(b.Move) > 0 {
+		a.printf("  %s: %s (tk next)\n", why, nextText(&b.Move[0]))
+
+		return
+	}
+
 	g, err := a.graph(ctx, false)
 	if err != nil {
 		return
@@ -367,8 +401,11 @@ func (a *app) suggestNext(ctx context.Context, why string) {
 type flagSet struct{ *flag.FlagSet }
 
 func cmdStart(ctx context.Context, a *app, args []string) error {
-	return a.transition(ctx, "start", "<id>... [--force]", args, func(fs *flagSet) func() (store.Transition, error) {
+	const synopsis = "<id|repo#N>... [--new why] [--force]"
+
+	return a.transition(ctx, "start", synopsis, args, func(fs *flagSet) func() (store.Transition, error) {
 		force := fs.Bool("force", false, "claim even when another session holds this checkout or a person reserved it")
+		fs.StringVar(&a.newWork, "new", "", newUsage)
 
 		return func() (store.Transition, error) {
 			a.force = *force

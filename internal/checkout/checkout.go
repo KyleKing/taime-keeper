@@ -16,6 +16,7 @@ import (
 	"time"
 
 	"github.com/kyleking/taime-keeper/internal/plan"
+	"github.com/kyleking/taime-keeper/internal/project"
 	"github.com/kyleking/taime-keeper/internal/store"
 )
 
@@ -106,6 +107,25 @@ func Scan(ctx context.Context, root string) ([]Dir, error) {
 	return dirs, nil
 }
 
+// Remotes answers each checkout's normalized origin (github.com/owner/name), "" for one without.
+func Remotes(ctx context.Context, dirs []Dir) []string {
+	out := make([]string, len(dirs))
+
+	var wg sync.WaitGroup
+
+	for k := range dirs {
+		wg.Go(func() {
+			if url := git(ctx, dirs[k].Path, "config", "--get", "remote.origin.url"); url != "" {
+				out[k] = project.NormalizeRemote(url)
+			}
+		})
+	}
+
+	wg.Wait()
+
+	return out
+}
+
 func git(ctx context.Context, dir string, args ...string) string {
 	ctx, cancel := context.WithTimeout(ctx, gitTimeout)
 	defer cancel()
@@ -183,6 +203,22 @@ func Join(dirs []Dir, claims []store.Issue, sessions []store.Session, reserved [
 	sort.Slice(out, func(a, b int) bool { return out[a].Path < out[b].Path })
 
 	return out
+}
+
+// Reserved reports whether path is set aside by a reservation that has not lapsed. Reservations
+// keep the path with symlinks resolved, so path is resolved too.
+func Reserved(path string, reserved []store.Reservation, now time.Time) bool {
+	if r, err := filepath.EvalSymlinks(path); err == nil {
+		path = r
+	}
+
+	for k := range reserved {
+		if reserved[k].Path == path && !lapsed(reserved[k].Until, now) {
+			return true
+		}
+	}
+
+	return false
 }
 
 func lapsed(until string, now time.Time) bool {

@@ -272,6 +272,7 @@ func (a *app) showText(ctx context.Context, i *store.Issue) {
 	}
 
 	field("parent", i.Parent)
+	field("repo", i.Repo)
 	field("assignee", shortActor(i.Assignee))
 	field(keyWorktree, strings.TrimSpace(i.Worktree+" "+i.Branch))
 	field("basis", i.EstBasis)
@@ -408,6 +409,10 @@ func cmdList(ctx context.Context, a *app, args []string) error {
 
 	if o.asJSON {
 		return a.json(nonNil(issues))
+	}
+
+	if o.ready {
+		a.printf("%s", prLine(a.board(ctx, prMaxAge)))
 	}
 
 	a.listText(g, issues, &o)
@@ -677,35 +682,17 @@ func cmdWhere(_ context.Context, a *app, args []string) error {
 
 	path, _ := store.DefaultPath() //nolint:errcheck // Open already succeeded with it
 	info := map[string]string{
-		"db": path, "project": a.proj.Key, "prefix": a.proj.Prefix, keyWorktree: a.proj.Worktree,
-		keyBranch: a.proj.Branch, "actor": a.actor,
+		"db": path, "project": a.proj.Key, "prefix": a.proj.Prefix, "repo": a.proj.Repo,
+		keyWorktree: a.proj.Worktree, keyBranch: a.proj.Branch, "actor": a.actor,
 	}
 
 	if *asJSON {
 		return a.json(info)
 	}
 
-	for _, k := range []string{"db", "project", "prefix", keyWorktree, keyBranch, "actor"} {
+	for _, k := range []string{"db", "project", "prefix", "repo", keyWorktree, keyBranch, "actor"} {
 		a.printf("%-9s %s\n", k+":", info[k])
 	}
-
-	return nil
-}
-
-func cmdInit(ctx context.Context, a *app, args []string) error {
-	fs := a.flags("init", "[--prefix tk]")
-	prefix := fs.String("prefix", "", "id prefix for new issues (default derived from the repo name)")
-
-	if _, err := parse(fs, args); err != nil {
-		return err
-	}
-
-	proj, err := a.st.EnsureProject(ctx, a.proj.Key, *prefix, true)
-	if err != nil {
-		return err //nolint:wrapcheck // store errors carry context
-	}
-
-	a.printf("project %s, prefix %s\n", proj.Key, proj.Prefix)
 
 	return nil
 }

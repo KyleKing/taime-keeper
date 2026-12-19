@@ -50,7 +50,7 @@ func (a *app) actorIdle(ctx context.Context, actor string, since time.Time) stri
 		last = since
 	}
 
-	if now.Sub(last) < liveWindow {
+	if now.Sub(last) < a.lease() {
 		return ""
 	}
 
@@ -75,7 +75,7 @@ func (a *app) checkoutRows(ctx context.Context, dirs []checkout.Dir) ([]checkout
 
 	claims = slices.DeleteFunc(claims, func(i store.Issue) bool { return a.sessionEnded(ctx, i.Assignee) })
 
-	sessions, err := a.st.Sessions(ctx, "", a.now().Add(-liveWindow))
+	sessions, err := a.st.Sessions(ctx, "", a.now().Add(-a.lease()))
 	if err != nil {
 		return nil, err //nolint:wrapcheck // store errors carry context
 	}

@@ -696,7 +696,7 @@ func TestStatus_GoalsLeadWithDueDatesRiskAndMergedPRs(t *testing.T) {
 	out := h.ok("status")
 	lines := strings.Split(out, "\n")
 	h.contains(strings.Join(lines[1:4], "\n"), "LATE", late, "NO WORK TRACKED", empty, "AT RISK", tight)
-	h.contains(out, "Goals", "due Fri Dec 18", "no work tracked", "Closed 1 waiting issue(s)")
+	h.contains(out, "Goals", "due Fri Dec 18", "no work tracked", "Closed 1 issue(s) whose linked PRs all merged")
 
 	_, goals, _ := strings.Cut(out, "Goals")
 	if strings.Index(goals, "Tight goal") > strings.Index(goals, "Late goal") {

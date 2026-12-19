@@ -3,6 +3,8 @@ package cli
 import (
 	"context"
 	"fmt"
+	"path"
+	"regexp"
 	"strings"
 	"time"
 
@@ -11,9 +13,42 @@ import (
 )
 
 const untilUsage = "what reopens it: a day (YYYY-MM-DD, fri), a delay (3d), a PR or issue " +
-	"(URL or owner/repo#N, on merge or close), or a tk issue id (on close)"
+	"(URL, owner/repo#N, or repo#N in this project's repositories, on merge or close), or a tk issue id (on close)"
+
+var shortRefRE = regexp.MustCompile(`^([\w.-]+)#(\d+)$`)
+
+// fullRef names repo#N's owner from this project's repositories, and leaves anything else as typed.
+func (a *app) fullRef(ctx context.Context, v string) (string, error) {
+	m := shortRefRE.FindStringSubmatch(strings.TrimSpace(v))
+	if m == nil {
+		return v, nil
+	}
+
+	var owners []string
+
+	for _, r := range a.prRepos(ctx) {
+		if strings.EqualFold(path.Base(r), m[1]) {
+			owners = append(owners, r)
+		}
+	}
+
+	switch len(owners) {
+	case 0:
+		return "", fmt.Errorf("%w: no repository named %s in this project; write owner/%s#%s", ErrUsage,
+			m[1], m[1], m[2])
+	case 1:
+		return owners[0] + "#" + m[2], nil
+	default:
+		return "", fmt.Errorf("%w: %s is %s; write one of them", ErrUsage, m[1], strings.Join(owners, " or "))
+	}
+}
 
 func (a *app) readTrigger(ctx context.Context, v string) (plan.Trigger, error) {
+	v, err := a.fullRef(ctx, v)
+	if err != nil {
+		return plan.Trigger{}, err
+	}
+
 	t, err := plan.ReadTrigger(v, a.now(), func(ref string) (string, error) { return a.resolve(ctx, ref) })
 	if err != nil {
 		return plan.Trigger{}, fmt.Errorf("%w: --until: %w", ErrUsage, err)

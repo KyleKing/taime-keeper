@@ -156,3 +156,45 @@ func (s *Store) CountEventsSince(ctx context.Context, actor string, t time.Time)
 
 	return n, nil
 }
+
+// ActiveAt answers the active seconds each of project's issues had accrued at t, from the status
+// event before t that last changed it. An issue with no such event had accrued none.
+func (s *Store) ActiveAt(ctx context.Context, project string, t time.Time) (map[string]int64, error) {
+	rows, err := s.db.QueryContext(ctx, `SELECT e.issue_id, e.ts, e.new_value,
+			COALESCE(json_extract(e.data, '$.active_sec'), 0)
+		FROM events e JOIN issues i ON i.id = e.issue_id
+		WHERE i.project = ? AND e.kind IN ('claimed', 'status', 'closed', 'reopened') AND e.ts < ?
+			AND json_valid(e.data)
+			AND e.id = (SELECT max(x.id) FROM events x WHERE x.issue_id = e.issue_id
+				AND x.kind IN ('claimed', 'status', 'closed', 'reopened') AND x.ts < ?)`,
+		project, formatTime(t), formatTime(t))
+	if err != nil {
+		return nil, fmt.Errorf("reading active time at %s: %w", formatTime(t), err)
+	}
+	defer rows.Close() //nolint:errcheck // read-only cursor
+
+	out := map[string]int64{}
+
+	for rows.Next() {
+		var (
+			id, ts, status string
+			active         int64
+		)
+
+		if err := rows.Scan(&id, &ts, &status, &active); err != nil {
+			return nil, fmt.Errorf("reading active time: %w", err)
+		}
+
+		if Status(status) == StatusInProgress {
+			active += int64(t.Sub(parseTime(ts)).Seconds())
+		}
+
+		out[id] = active
+	}
+
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("reading active time: %w", err)
+	}
+
+	return out, nil
+}
