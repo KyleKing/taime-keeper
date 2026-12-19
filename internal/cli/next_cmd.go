@@ -309,6 +309,12 @@ func cmdNext(ctx context.Context, a *app, args []string) error {
 		return err
 	}
 
+	a.reconcile(ctx, true)
+
+	if _, err := a.releaseStaleClaims(ctx); err != nil {
+		return err
+	}
+
 	b := a.board(ctx, 0)
 	if b == nil {
 		b = &pulls.Board{At: a.now()}
@@ -325,9 +331,29 @@ func cmdNext(ctx context.Context, a *app, args []string) error {
 		return err
 	}
 
-	a.printf("%s", a.newWorkText(b, g.Ready()))
+	ready := g.Ready()
+	a.printf("%s%s", a.handedOffText(ready), a.newWorkText(b, ready))
 
 	return nil
+}
+
+// handedOffText lists ready issues another session left, lapsed claims included, so any lane picks them up.
+func (a *app) handedOffText(ready []store.Issue) string {
+	var b strings.Builder
+
+	for k := range ready {
+		if ready[k].Handoff == nil {
+			continue
+		}
+
+		if b.Len() == 0 {
+			b.WriteString("\nHanded off, ready for any lane; take one with tk start <id>\n")
+		}
+
+		fmt.Fprintf(&b, "  %s\n%s", a.line(&ready[k]), handoffText(ready[k].Handoff, nil, a.now()))
+	}
+
+	return b.String()
 }
 
 // boardText writes the PRs an agent moves, then the questions for a person, then what only waits.

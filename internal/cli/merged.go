@@ -17,14 +17,14 @@ import (
 // ghTimeout bounds the one GitHub query a status check makes.
 const ghTimeout = 10 * time.Second
 
-// reconcile applies what changed outside tk: it closes waiting issues whose
-// linked PRs have all merged, then reopens deferred issues whose trigger fired.
+// reconcile applies what changed outside tk: it closes in-progress and waiting
+// issues whose linked PRs have all merged, then reopens deferred issues whose trigger fired.
 // Offline, or with TK_OFFLINE set, it skips the GitHub query, so only time and
 // tk-issue triggers fire.
 // It answers the close reasons and the wake reasons by issue id; a failed query
 // is a warning, so status still renders offline.
 func (a *app) reconcile(ctx context.Context, online bool) (map[string]string, map[string]string) {
-	prs := a.waitingPRs(ctx)
+	prs := a.heldPRs(ctx)
 
 	var states map[plan.Ref]string
 
@@ -50,10 +50,10 @@ func mapValues[K comparable, V any](m map[K]V) []V {
 	return out
 }
 
-// waitingPRs answers the PRs linked to each waiting issue.
-func (a *app) waitingPRs(ctx context.Context) map[string][]plan.Ref {
+// heldPRs answers the PRs linked to each in-progress or waiting issue.
+func (a *app) heldPRs(ctx context.Context) map[string][]plan.Ref {
 	waiting, err := a.st.ListIssues(ctx, store.Filter{
-		Project: a.proj.Key, Statuses: []store.Status{store.StatusWaiting},
+		Project: a.proj.Key, Statuses: []store.Status{store.StatusInProgress, store.StatusWaiting},
 	})
 	if err != nil {
 		a.warnf("checking linked PRs: %v", err)
@@ -88,7 +88,7 @@ func (a *app) deferredRefs(ctx context.Context) []plan.Ref {
 	return g.Refs()
 }
 
-// closeMerged closes each waiting issue whose linked PRs all merged.
+// closeMerged closes each in-progress or waiting issue whose linked PRs all merged.
 func (a *app) closeMerged(ctx context.Context, prs map[string][]plan.Ref, states map[plan.Ref]string,
 ) map[string]string {
 	closed := map[string]string{}

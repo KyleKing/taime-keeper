@@ -205,6 +205,22 @@ func Join(dirs []Dir, claims []store.Issue, sessions []store.Session, reserved [
 	return out
 }
 
+// Reserved reports whether path is set aside by a reservation that has not lapsed. Reservations
+// keep the path with symlinks resolved, so path is resolved too.
+func Reserved(path string, reserved []store.Reservation, now time.Time) bool {
+	if r, err := filepath.EvalSymlinks(path); err == nil {
+		path = r
+	}
+
+	for k := range reserved {
+		if reserved[k].Path == path && !lapsed(reserved[k].Until, now) {
+			return true
+		}
+	}
+
+	return false
+}
+
 func lapsed(until string, now time.Time) bool {
 	end, ok := plan.DueEnd(until)
 

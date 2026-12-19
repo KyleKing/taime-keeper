@@ -177,7 +177,7 @@ func (a *app) deliverAnswers(ctx context.Context) string {
 		q := &qs[k]
 		if q.AskedBy != a.actor {
 			if asker, err := a.st.GetSession(ctx, q.AskedBy); err == nil && asker.EndedAt == nil &&
-				a.now().Sub(asker.LastSeen) < liveWindow {
+				a.now().Sub(asker.LastSeen) < a.lease() {
 				continue
 			}
 		}
@@ -352,6 +352,10 @@ func (a *app) noPlanReason(ctx context.Context, sess *store.Session, minTools in
 }
 
 func (a *app) hookStop(ctx context.Context, in *hookInput) error {
+	if _, err := a.touch(ctx); err != nil {
+		return err
+	}
+
 	if in.StopHookActive || a.env.Getenv("TK_STOP_HOOK") == "off" {
 		return nil
 	}
@@ -460,7 +464,7 @@ progress, ETA, and what is waiting. Rules:
 - Parked on review, CI, a human, or CPU? tk wait <id> --on review|ci|human|resource, then take the
   next ready item instead of idling. Questions that need not block: tk ask <id> "..." and continue.
 - Finish with tk close <id> --reason "..."; link PRs/artifacts with tk update <id> --link <url>. tk status
-  and session start close waiting issues whose linked PRs all merged.
+  and session start close claimed and waiting issues whose linked PRs all merged.
 - Goals with a deadline get one: tk update <id> --due fri (or YYYY-MM-DD). Late and at-risk ones lead
   tk status; say so to the user and re-plan rather than letting the date slip silently.
 - File discovered work: tk create "..." --parent <goal> (--blocked-by <id> when ordered). One call

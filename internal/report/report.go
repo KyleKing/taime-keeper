@@ -19,7 +19,7 @@ type Report struct {
 	Counts    map[string]int `json:"counts"`
 	// Released maps an issue whose claim was just released to why its holder looked gone.
 	Released map[string]string `json:"released_claims,omitempty"`
-	// Merged maps a waiting issue closed because its linked PRs merged to the close reason.
+	// Merged maps an in-progress or waiting issue closed because its linked PRs merged to the close reason.
 	Merged map[string]string `json:"closed_merged,omitempty"`
 	// Woken maps a deferred issue reopened because its trigger fired to why.
 	Woken      map[string]string `json:"reopened_deferred,omitempty"`
@@ -46,7 +46,7 @@ type Report struct {
 // ReleasedIssues answers the issues whose claims were just released.
 func (r *Report) ReleasedIssues() []store.Issue { return r.issuesIn(r.Released) }
 
-// MergedIssues answers the waiting issues closed because their PRs merged.
+// MergedIssues answers the issues closed because their PRs merged.
 func (r *Report) MergedIssues() []store.Issue { return r.issuesIn(r.Merged) }
 
 // WokenIssues answers the deferred issues reopened because a trigger fired.

@@ -95,8 +95,8 @@ materially; the history keeps the old value.
 - `tk status` shows goals first, then open questions and the live sessions with
   what each holds, so you do not claim the same issue twice. `tk status --full`
   adds the forecast, calibration, and every list.
-- Leave merged PRs to tk: `tk status` and session start close waiting issues
-  whose linked PRs all merged.
+- Leave merged PRs to tk: `tk status` and session start close in-progress and
+  waiting issues whose linked PRs all merged.
 
 ## Due dates
 
@@ -153,7 +153,9 @@ tk handoff <id> --state "parser done, tz test red" --next "fix the tz test" \
 ```
 
 It replaces any earlier handoff, releases your claim, and is shown by `tk start`,
-`tk show`, and the session briefing. Keep it to what the next agent cannot
+`tk show`, `tk next`, and the session briefing. A claim whose session fires no hook
+for `TK_LEASE` (30m) lapses on its own, with a handoff built from your last
+`tk update <id> --comment`, so comment as you go. Keep it to what the next agent cannot
 rediscover in a minute: no transcript, no diff narration. The Stop hook reminds you if
 a turn with several edits or commits recorded nothing (set `TK_STOP_HOOK=off` to
 disable it for a session).

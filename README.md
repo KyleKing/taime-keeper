@@ -90,7 +90,7 @@ a project's `.claude/settings.json`) and copy
 | `SessionStart` | Registers the session (worktree, branch). Injects a briefing: the working rules plus the `tk status` summary, scoped to the project. Exports `TK_ACTOR` so the agent's `tk` commands are attributed to the session. Records a forecast snapshot. |
 | `UserPromptSubmit` | Starts a turn and delivers answers to queued questions. |
 | `PostToolUse` | Heartbeat, tool counter, and a work counter for edits, commits, and PR changes. After `gh pr create` (or an artifact publish), links the URL to the session's in-progress issue and suggests `tk wait --on review`. Delivers answers mid-turn. |
-| `Stop` | If the turn made several edits, commits, or PR changes (`TK_STOP_MIN_TOOLS`, default 5) and recorded nothing in tk, blocks once and asks the agent to update the plan. `TK_STOP_NUDGE=1` also nudges a session holding nothing toward ready work. `TK_STOP_HOOK=off` disables it. |
+| `Stop` | Heartbeat. If the turn made several edits, commits, or PR changes (`TK_STOP_MIN_TOOLS`, default 5) and recorded nothing in tk, blocks once and asks the agent to update the plan. `TK_STOP_NUDGE=1` also nudges a session holding nothing toward ready work. `TK_STOP_HOOK=off` disables it. |
 | `SessionEnd` | Marks the session ended. |
 
 ## Quick start
@@ -135,7 +135,7 @@ before or after arguments, and most commands accept `--json`.
 | --- | --- |
 | Create | `create` (`-t followup --from <id\|url> [--until fri\|o/r#5\|<id>]` files something for later) |
 | Edit | `update <id>`: fields, `--due fri\|YYYY-MM-DD`, `--active/--wait/--basis`, `--label/--unlabel`, `--blocked-by/--related/--discovered-from/--rm-dep`, `--link`, `--unlink`, `--comment`, `--status deferred\|open [--until]` |
-| Next | `next` (open PRs an agent can move with the one action each needs, questions to ask a person, then new work), `start repo#N` (take a PR) |
+| Next | `next` (open PRs an agent can move with the one action each needs, questions to ask a person, handed-off and lapsed claims, then new work), `start repo#N` (take a PR) |
 | Status | `start` (new work is refused while more than 20 ready PRs wait for an agent, unless `--new "<why>"`), `wait --on review\|ci\|human\|resource\|external`, `close` |
 | Next session | `handoff <id> --state --next [--question] [--link]` |
 | Views | `status [--full]` (goals, ETA, questions, live sessions, calibration), `list [--ready\|--blocked] [-t followup]`, `show <id> [--similar\|--history]` |
@@ -153,7 +153,9 @@ registered with `tk init` outside any repository is a workspace: every checkout
 under it, of any repository, shares the folder's board, and each item keeps the
 repository it came from. `tk init` moves items already filed under those repositories
 onto the board, keeping their ids; `--dry-run` lists them first.
-`TK_PROJECT` overrides the key. `TK_SLOTS=<n>` sets the least parallel agents the
+`TK_PROJECT` overrides the key. A session's claims lapse back to ready, with a
+handoff from the last comment, once it fires no hook and runs no tk command for
+`TK_LEASE` (default 30m), unless the checkout is reserved. `TK_SLOTS=<n>` sets the least parallel agents the
 forecast counts on. `TK_OFFLINE=1` skips every GitHub query
 (next, start, status, session start, and the TUI). The last read of your open PRs is kept
 in `prs-*.json` beside the database. `tk export` writes JSONL for backup.

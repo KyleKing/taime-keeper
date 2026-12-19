@@ -4,18 +4,40 @@ import (
 	"context"
 	"fmt"
 	"math"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
 
+	"github.com/kyleking/taime-keeper/internal/checkout"
 	"github.com/kyleking/taime-keeper/internal/plan"
 	"github.com/kyleking/taime-keeper/internal/report"
 	"github.com/kyleking/taime-keeper/internal/store"
 )
 
-// liveWindow is how recently a session must have been seen to count as a
-// parallel slot.
-const liveWindow = 30 * time.Minute
+// leaseEnv names the variable that sets how long a session stays live, and keeps its claims,
+// after its last hook or tk command.
+const leaseEnv = "TK_LEASE"
+
+const defaultLease = 30 * time.Minute
+
+// lease answers TK_LEASE, or 30 minutes when it is unset.
+func (a *app) lease() time.Duration {
+	v := a.env.Getenv(leaseEnv)
+	if v == "" {
+		return defaultLease
+	}
+
+	m, err := plan.ParseMinutes(v)
+	if err != nil || m < 1 {
+		a.warnf("%s=%q is not a duration like 30m or 2h; using %s", leaseEnv, v,
+			plan.FormatMinutes(int(defaultLease.Minutes())))
+
+		return defaultLease
+	}
+
+	return time.Duration(m) * time.Minute
+}
 
 // slotsEnv names the environment variable that sets the least parallel agents the
 // forecast counts on, for agents whose work tk cannot see (parked on CI, or claimed
@@ -44,9 +66,11 @@ func (a *app) configuredSlots() int {
 	return n
 }
 
-// releaseStaleClaims reopens in-progress issues whose holder has not touched tk
-// within liveWindow, or whose session ended, so a finished agent stops holding
-// a parallel slot. It answers why each one was released.
+// releaseStaleClaims reopens in-progress issues whose holder has not touched tk within the
+// lease, or whose session ended, so the work returns to ready for any session and a finished
+// agent stops holding a parallel slot. Each gets a handoff from its last comment and state.
+// Claims in a reserved checkout stay, because a person works there. It answers why each one
+// was released.
 func (a *app) releaseStaleClaims(ctx context.Context) (map[string]string, error) {
 	held, err := a.st.ListIssues(ctx, store.Filter{
 		Project: a.proj.Key, Statuses: []store.Status{store.StatusInProgress},
@@ -55,18 +79,62 @@ func (a *app) releaseStaleClaims(ctx context.Context) (map[string]string, error)
 		return nil, err //nolint:wrapcheck // store errors carry context
 	}
 
+	reserved, err := a.st.Reservations(ctx)
+	if err != nil {
+		return nil, err //nolint:wrapcheck // store errors carry context
+	}
+
+	held = slices.DeleteFunc(held, func(i store.Issue) bool {
+		return checkout.Reserved(i.Worktree, reserved, a.now())
+	})
+
 	released := map[string]string{}
 
 	for id, why := range a.staleClaims(ctx, held) {
-		t := store.Transition{Status: store.StatusOpen, Reason: "claim released: " + why}
-		if _, err := a.st.SetStatus(ctx, a.actor, id, t); err != nil {
-			return nil, err //nolint:wrapcheck // store errors carry context
+		if err := a.release(ctx, id, why); err != nil {
+			return nil, err
 		}
 
 		released[id] = why
 	}
 
 	return released, nil
+}
+
+// release reopens a lapsed claim and leaves the next session a handoff built from it.
+func (a *app) release(ctx context.Context, id, why string) error {
+	t := store.Transition{Status: store.StatusOpen, Reason: "claim released: " + why}
+
+	i, err := a.st.SetStatus(ctx, a.actor, id, t)
+	if err != nil {
+		return err //nolint:wrapcheck // store errors carry context
+	}
+
+	_, err = a.st.SetHandoff(ctx, a.actor, id, lapsedHandoff(&i, why, a.now()), nil)
+
+	return err //nolint:wrapcheck // store errors carry context
+}
+
+// lapsedHandoff says who held the issue, where, and for how long, with its last comment as the next step.
+func lapsedHandoff(i *store.Issue, why string, now time.Time) store.Handoff {
+	where := strings.TrimSpace(i.Worktree + " " + i.Branch)
+	if where == "" {
+		where = "no checkout recorded"
+	}
+
+	h := store.Handoff{
+		State: fmt.Sprintf("claim lapsed (%s): %s worked it %s in %s", why, shortActor(i.Assignee),
+			plan.FormatMinutes(plan.Minutes(i.ActiveSec)), where),
+		Next: "no comment was left; read tk show " + i.ID + " --history, then carry on or close it",
+	}
+
+	if n := len(i.Comments); n > 0 {
+		c := i.Comments[n-1]
+		h.Next = fmt.Sprintf("carry on from its last comment (%s, %s ago): %s", shortActor(c.Author),
+			plan.Ago(now, c.CreatedAt), c.Text)
+	}
+
+	return h
 }
 
 func (a *app) staleClaims(ctx context.Context, held []store.Issue) map[string]string {
@@ -127,7 +195,7 @@ func (a *app) buildReport(ctx context.Context, slots int, released map[string]st
 		Released: released, Graph: g,
 	}
 
-	if r.Sessions, err = a.st.Sessions(ctx, a.proj.Key, now.Add(-liveWindow)); err != nil {
+	if r.Sessions, err = a.st.Sessions(ctx, a.proj.Key, now.Add(-a.lease())); err != nil {
 		return nil, err //nolint:wrapcheck // store errors carry context
 	}
 
@@ -242,7 +310,7 @@ func (a *app) summaryText(r *report.Report) string {
 	pf("\n")
 
 	if len(r.Merged) > 0 {
-		pf("Closed %d waiting issue(s) whose linked PRs all merged.\n", len(r.Merged))
+		pf("Closed %d issue(s) whose linked PRs all merged.\n", len(r.Merged))
 	}
 
 	if len(r.Woken) > 0 {

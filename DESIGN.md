@@ -120,8 +120,8 @@ There is deliberately no distribution modeling at estimate time.
    blockers, and parent-to-children edges, where each leaf costs its remaining
    active + wait.
 4. **Projection**: max(critical path, total remaining active / slots), where
-   slots is the most of live sessions (seen in the last 30 minutes), in-progress
-   issues, and `TK_SLOTS`, or `--slots` outright. Claims idle for 30 minutes, or held by an ended session, are
+   slots is the most of live sessions (seen within the lease), in-progress
+   issues, and `TK_SLOTS`, or `--slots` outright. Lapsed claims (see Leases) are
    released first and take no slot. `tk status` says which bound binds.
 
 Waits overlap with other work, so they lengthen the critical path but do not
@@ -155,7 +155,7 @@ directly, so no command exists only for a human.
 
 ## Merged PRs
 
-`tk status` and SessionStart close every waiting issue whose linked PRs have
+`tk status` and SessionStart close every in-progress or waiting issue whose linked PRs have
 all merged, from one `gh api graphql` query (10 s timeout) that also answers
 deferred issues' GitHub triggers. A failed query
 warns on stderr and changes nothing. Merges usually land from a queue long
@@ -211,6 +211,18 @@ state, next step, and open questions, with links stored as ordinary issue links.
 Writing one releases the writer's claim. Only the latest is kept on the issue;
 earlier ones stay in `events`. The briefing shows handoffs on issues the
 session holds (after a compact or resume) and on ready issues.
+
+## Leases
+
+A claim is a lease held by its session. Every hook the session fires and every
+tk command it runs renews it; after `TK_LEASE` (default 30m) with neither, or
+once the session ends, `tk status`, `tk next`, and SessionStart return its
+in-progress issues to ready. Each gets a handoff written from its holder,
+checkout, active time, and last comment, so `tk next` and the briefing offer it
+to any session on the board. A claim in a reserved checkout never lapses,
+because the person working there fires no hooks. A session's own claims never
+lapse under it, so subagents that share a coordinator's session id hold their
+work as long as the coordinator runs; closing on merge is what clears those.
 
 ## Workspaces
 
