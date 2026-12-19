@@ -374,7 +374,7 @@ func (a *app) summaryText(r *report.Report) string {
 
 // headerText writes the project line and one line per late or at-risk issue.
 func (*app) headerText(b *strings.Builder, r *report.Report) {
-	fmt.Fprintf(b, "%s  (%s)\n", r.Project, localTime(r.Generated).Format("2006-01-02 15:04"))
+	fmt.Fprintf(b, "%s  (%s)\n", r.Project, localTime(r.Generated).Format("2006-01-02 15:04 MST"))
 
 	for k := range r.AtRisk {
 		g := &r.AtRisk[k]

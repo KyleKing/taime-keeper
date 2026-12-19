@@ -25,6 +25,8 @@ func TestStatus_WeekSplitsGoalsFromMaintenance(t *testing.T) { //nolint:parallel
 	h.advance(3 * time.Hour)
 	h.ok("close", goal)
 
-	h.contains(h.ok("status"),
+	stamp := h.now.Local().Format("2006-01-02 15:04 MST") //nolint:gosmopolitan // the header is local
+
+	h.contains(h.ok("status"), "("+stamp+")",
 		"This week: 4h30m spent, 67% goals · 1h30m planned, 67% goals (target 60% goals, 40% maintenance)")
 }
