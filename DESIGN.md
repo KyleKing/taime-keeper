@@ -139,6 +139,14 @@ day, then age) and `plan.AtRisk` lists every flagged issue, worst first. Both
 return structs, so `tk status`, the SessionStart briefing, and any other view
 render the same model rather than re-deriving it.
 
+`plan.Graph.Split` divides the week (from Monday, local time) into goals and
+maintenance. An issue is goal work when it, or a milestone above it, carries
+a label in `plan.GoalLabels`; everything else, from chores and CVE bumps to the
+"outside the update" milestone, is maintenance. Spent time is the active time
+each issue accrued since Monday, replayed from the `active_sec` its status
+events record; planned time is the active estimate of leaves still open or
+closed this week. `tk status` prints both shares against `TK_GOAL_SHARE`.
+
 Bare `tk status` answers the common question (which goals land on time):
 flagged issues, top-level milestones, what waits on the user, each open question
 with its number (one on a closed issue is not listed, and returns if the issue

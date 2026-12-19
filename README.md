@@ -155,7 +155,10 @@ repository it came from. `tk init` moves items already filed under those reposit
 onto the board, keeping their ids; `--dry-run` lists them first.
 `TK_PROJECT` overrides the key. A session's claims lapse back to ready, with a
 handoff from the last comment, once it fires no hook and runs no tk command for
-`TK_LEASE` (default 30m), unless the checkout is reserved. `TK_SLOTS=<n>` sets the least parallel agents the
+`TK_LEASE` (default 30m), unless the checkout is reserved. `tk status` splits
+the week's spent and planned time into goals (work under a milestone labeled
+`goal` or `reliability-update`) and maintenance (the rest), against
+`TK_GOAL_SHARE` (default 70) percent for goals. `TK_SLOTS=<n>` sets the least parallel agents the
 forecast counts on. `TK_OFFLINE=1` skips every GitHub query
 (next, start, status, session start, and the TUI). The last read of your open PRs is kept
 in `prs-*.json` beside the database. `tk export` writes JSONL for backup.

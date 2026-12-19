@@ -38,7 +38,9 @@ type Report struct {
 	// Checkouts lists the sibling checkouts that are held or reserved, without branch or dirty state.
 	Checkouts []checkout.Row `json:"checkouts,omitempty"`
 	// PRs is what each open pull request needs next; nil when unknown.
-	PRs       *pulls.Board    `json:"prs,omitempty"`
+	PRs *pulls.Board `json:"prs,omitempty"`
+	// Split is this week's spent and planned time, goals against maintenance.
+	Split     plan.Split      `json:"week_split"`
 	Followups []store.Issue   `json:"followups_due"`
 	Deferred  []plan.Deferral `json:"deferred"`
 }

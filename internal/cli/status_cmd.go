@@ -21,6 +21,28 @@ const leaseEnv = "TK_LEASE"
 
 const defaultLease = 30 * time.Minute
 
+// goalShareEnv names the variable that sets the percent of the week meant for goals.
+const goalShareEnv = "TK_GOAL_SHARE"
+
+const defaultGoalShare = 70
+
+// goalShare answers TK_GOAL_SHARE, or 70 when it is unset.
+func (a *app) goalShare() int {
+	v := a.env.Getenv(goalShareEnv)
+	if v == "" {
+		return defaultGoalShare
+	}
+
+	n, err := strconv.Atoi(strings.TrimSuffix(v, "%"))
+	if err != nil || n < 0 || n > 100 {
+		a.warnf("%s=%q is not a percent from 0 to 100; using %d", goalShareEnv, v, defaultGoalShare)
+
+		return defaultGoalShare
+	}
+
+	return n
+}
+
 // lease answers TK_LEASE, or 30 minutes when it is unset.
 func (a *app) lease() time.Duration {
 	v := a.env.Getenv(leaseEnv)
@@ -234,6 +256,15 @@ func (a *app) buildReport(ctx context.Context, slots int, released map[string]st
 
 	r.Checkouts = a.heldCheckouts(ctx)
 
+	since := plan.WeekStart(now)
+
+	activeAt, err := a.st.ActiveAt(ctx, a.proj.Key, since)
+	if err != nil {
+		return nil, err //nolint:wrapcheck // store errors carry context
+	}
+
+	r.Split = g.Split(since, now, activeAt, a.goalShare())
+
 	r.Questions, err = a.st.Questions(ctx, store.QuestionFilter{Project: a.proj.Key, Open: true})
 
 	return r, err //nolint:wrapcheck // store errors carry context
@@ -307,7 +338,7 @@ func (a *app) summaryText(r *report.Report) string {
 		pf(" · all done %s", etaText(r.Generated, f.ETA))
 	}
 
-	pf("\n")
+	pf("\n%s", splitText(&r.Split))
 
 	if len(r.Merged) > 0 {
 		pf("Closed %d issue(s) whose linked PRs all merged.\n", len(r.Merged))
@@ -475,6 +506,21 @@ func followupsText(b *strings.Builder, r *report.Report) {
 	fmt.Fprintf(b, " · %d deferred (tk list -t followup)\n", len(r.Deferred))
 }
 
+// splitText writes this week's share of spent and planned time on goals, against the target.
+func splitText(s *plan.Split) string {
+	part := func(what string, m map[plan.Category]float64) string {
+		share, ok := plan.GoalShare(m)
+		if !ok {
+			return "nothing " + what
+		}
+
+		return fmt.Sprintf("%s %s, %d%% goals", plan.FormatMinutes(int(m[plan.Goals]+m[plan.Maintenance])), what, share)
+	}
+
+	return fmt.Sprintf("This week: %s · %s (target %d%% goals, %d%% maintenance)\n", part("spent", s.SpentMin),
+		part("planned", s.PlannedMin), s.GoalTarget, 100-s.GoalTarget) //nolint:mnd // percent
+}
+
 // etaWeek is how far ahead an ETA still reads well as a weekday and time.
 const etaWeek = 6 * 24 * time.Hour
 
@@ -499,7 +545,7 @@ func (a *app) statusText(r *report.Report, n int) string {
 	fmt.Fprintf(&b, "%d open · %d in progress · %d waiting · %d ready · %d blocked · %d deferred · %d closed\n",
 		r.Counts["open"], r.Counts["in_progress"], r.Counts["waiting"], r.Counts["ready"], r.Counts["blocked"],
 		r.Counts["deferred"], r.Counts["closed"])
-	fmt.Fprintf(&b, "%s\n", forecastText(r.Forecast))
+	fmt.Fprintf(&b, "%s\n%s", forecastText(r.Forecast), splitText(&r.Split))
 
 	a.section(&b, "In progress", r.InProgress, n, func(i *store.Issue) string {
 		where := i.Branch

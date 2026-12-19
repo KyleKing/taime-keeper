@@ -150,12 +150,13 @@ Flags go before or after arguments. Most commands accept --json.
 Run 'tk <command> -h' for a command's flags.
 
 Environment:
-  TK_DB        database path (default $XDG_DATA_HOME/taime-keeper/tk.db)
-  TK_PROJECT   override the project key (default: the workspace from tk init, else the git origin)
-  TK_ACTOR     who is acting (default: $CLAUDE_CODE_SESSION_ID, else user:$USER)
-  TK_LEASE     how long a quiet session keeps its claims (default 30m)
-  TK_SLOTS     least parallel agents the forecast counts on (default: live sessions or in-progress issues)
-  TK_OFFLINE   set to skip GitHub queries (next, start, status, session start, and the TUI)
+  TK_DB          database path (default $XDG_DATA_HOME/taime-keeper/tk.db)
+  TK_PROJECT     override the project key (default: the workspace from tk init, else the git origin)
+  TK_ACTOR       who is acting (default: $CLAUDE_CODE_SESSION_ID, else user:$USER)
+  TK_GOAL_SHARE  percent of the week meant for goals in tk status (default 70)
+  TK_LEASE       how long a quiet session keeps its claims (default 30m)
+  TK_SLOTS       least parallel agents the forecast counts on (default: live sessions or in-progress issues)
+  TK_OFFLINE     set to skip GitHub queries (next, start, status, session start, and the TUI)
 `)
 
 	return b.String()
