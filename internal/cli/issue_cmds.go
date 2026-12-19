@@ -50,8 +50,8 @@ func cmdCreate(ctx context.Context, a *app, args []string) error {
 	}
 
 	in := store.NewIssue{
-		Project: a.proj.Key, Title: strings.Join(pos, " "), Description: *desc, Acceptance: *acc,
-		EstBasis: *basis, Labels: labels,
+		Project: a.proj.Key, Repo: a.proj.Repo, Title: strings.Join(pos, " "), Description: *desc,
+		Acceptance: *acc, EstBasis: *basis, Labels: labels,
 	}
 
 	if in.Type, err = store.ParseType(*typ); err != nil {

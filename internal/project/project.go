@@ -1,5 +1,7 @@
-// Package project works out which plan a directory belongs to. Every clone
-// and worktree of one repository shares a plan, so the key is the normalized
+// Package project works out which plan a directory belongs to. A directory
+// under a workspace (a folder registered with tk init) belongs to that
+// workspace, whatever repositories sit in it. Otherwise every clone and
+// worktree of one repository shares a plan, so the key is the normalized
 // origin URL when there is one, else the repository's common git directory,
 // else the directory itself.
 package project
@@ -15,14 +17,16 @@ import (
 
 // Context is where a command or hook is running.
 type Context struct {
-	Key      string `json:"key"`
-	Prefix   string `json:"prefix"`
+	Key    string `json:"key"`
+	Prefix string `json:"prefix"`
+	// Repo is the normalized origin of the checkout, or "" outside one with an origin.
+	Repo     string `json:"repo,omitempty"`
 	Worktree string `json:"worktree"`
 	Branch   string `json:"branch"`
 }
 
-// Detect resolves dir. $TK_PROJECT overrides the key.
-func Detect(ctx context.Context, dir string) Context {
+// Detect resolves dir against the registered workspaces. $TK_PROJECT overrides the key.
+func Detect(ctx context.Context, dir string, workspaces []string) Context {
 	c := Context{Worktree: dir}
 
 	if top := git(ctx, dir, "rev-parse", "--show-toplevel"); top != "" {
@@ -30,7 +34,8 @@ func Detect(ctx context.Context, dir string) Context {
 		c.Branch = git(ctx, dir, "rev-parse", "--abbrev-ref", "HEAD")
 
 		if url := git(ctx, dir, "config", "--get", "remote.origin.url"); url != "" {
-			c.Key = NormalizeRemote(url)
+			c.Repo = NormalizeRemote(url)
+			c.Key = c.Repo
 		} else if common := git(ctx, dir, "rev-parse", "--path-format=absolute", "--git-common-dir"); common != "" {
 			c.Key = strings.TrimSuffix(filepath.ToSlash(common), "/.git")
 		}
@@ -40,6 +45,10 @@ func Detect(ctx context.Context, dir string) Context {
 		c.Key = filepath.ToSlash(c.Worktree)
 	}
 
+	if ws := Workspace(c.Worktree, workspaces); ws != "" {
+		c.Key = ws
+	}
+
 	if env := os.Getenv("TK_PROJECT"); env != "" {
 		c.Key = env
 	}
@@ -47,6 +56,36 @@ func Detect(ctx context.Context, dir string) Context {
 	c.Prefix = DefaultPrefix(c.Key)
 
 	return c
+}
+
+// Workspace answers the innermost workspace that holds dir, or "".
+func Workspace(dir string, workspaces []string) string {
+	best := ""
+
+	for _, ws := range workspaces {
+		if Within(dir, ws) && len(ws) > len(best) {
+			best = ws
+		}
+	}
+
+	return best
+}
+
+// Within reports whether path is root or lies under it, through any symlinks (git reports
+// /private/tmp for a checkout under /tmp on macOS).
+func Within(path, root string) bool {
+	rel, err := filepath.Rel(resolved(root), resolved(path))
+
+	return err == nil && rel != ".." && !strings.HasPrefix(rel, ".."+string(filepath.Separator))
+}
+
+func resolved(path string) string {
+	path = filepath.FromSlash(path)
+	if r, err := filepath.EvalSymlinks(path); err == nil {
+		return r
+	}
+
+	return path
 }
 
 func git(ctx context.Context, dir string, args ...string) string {

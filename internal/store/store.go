@@ -114,7 +114,7 @@ func (s *Store) Close() error {
 // Now answers the store's clock, truncated to the second it persists.
 func (s *Store) Now() time.Time { return s.now().UTC().Truncate(time.Second) }
 
-const schemaVersion = 4
+const schemaVersion = 5
 
 const schema = `
 CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);
@@ -122,7 +122,8 @@ CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS projects (
   key        TEXT PRIMARY KEY,
   prefix     TEXT NOT NULL,
-  created_at TEXT NOT NULL
+  created_at TEXT NOT NULL,
+  workspace  INTEGER NOT NULL DEFAULT 0
 );
 
 CREATE TABLE IF NOT EXISTS issues (
@@ -153,7 +154,8 @@ CREATE TABLE IF NOT EXISTS issues (
   close_reason        TEXT NOT NULL DEFAULT '',
   due                 TEXT NOT NULL DEFAULT '',
   until               TEXT NOT NULL DEFAULT '',
-  handoff             TEXT NOT NULL DEFAULT ''
+  handoff             TEXT NOT NULL DEFAULT '',
+  repo                TEXT NOT NULL DEFAULT ''
 );
 CREATE INDEX IF NOT EXISTS issues_project_status ON issues(project, status);
 
@@ -252,7 +254,11 @@ func (s *Store) migrate(ctx context.Context) error {
 		return err
 	}
 
-	for _, column := range []string{"due", "until", "handoff"} {
+	if err := s.addColumn(ctx, "projects", "workspace", "INTEGER NOT NULL DEFAULT 0"); err != nil {
+		return err
+	}
+
+	for _, column := range []string{"due", "until", "handoff", "repo"} {
 		if err := s.addColumn(ctx, "issues", column, "TEXT NOT NULL DEFAULT ''"); err != nil {
 			return err
 		}

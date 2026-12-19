@@ -132,6 +132,7 @@ type Issue struct {
 	CreatedBy    string     `json:"created_by,omitempty"`
 	CloseReason  string     `json:"close_reason,omitempty"`
 	Until        string     `json:"until,omitempty"` // a deferred issue's trigger, in plan.ParseTrigger's stored form
+	Repo         string     `json:"repo,omitempty"`  // normalized origin of the checkout it came from, when known
 	Parent       string     `json:"parent,omitempty"`
 	Handoff      *Handoff   `json:"handoff,omitempty"`
 	Labels       []string   `json:"labels,omitempty"`
@@ -202,9 +203,10 @@ type Comment struct {
 }
 
 // Project is a repository, keyed so every worktree and clone of it shares one
-// plan.
+// plan, or a workspace: a folder whose checkouts, of any repository, share one.
 type Project struct {
 	CreatedAt time.Time `json:"created_at"`
 	Key       string    `json:"key"`
 	Prefix    string    `json:"prefix"`
+	Workspace bool      `json:"workspace,omitempty"`
 }

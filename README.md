@@ -142,13 +142,17 @@ before or after arguments, and most commands accept `--json`.
 | Checkouts | `checkouts [--root DIR]` (who holds or reserved each sibling checkout), `checkouts --reserve <dir>... [--for P] [--why T] [--until fri]`, `checkouts --unreserve <dir>...`; `start --force` overrides a refusal |
 | Questions | `ask [--park]` (people answer in the TUI) |
 | Export | `export [--events --since --kind --actor]` |
-| Setup | `init [--prefix]`, `where`, `prime`, `hook <event>` |
+| Setup | `init [--prefix] [--dry-run]` (in a folder outside any repo: makes it a workspace), `where`, `prime`, `hook <event>` |
 
 ## Where data lives
 
 `$TK_DB`, else `$XDG_DATA_HOME/taime-keeper/tk.db`, else
 `~/.local/share/taime-keeper/tk.db`. Projects are keyed by the normalized
-`origin` URL, so SSH and HTTPS clones and every worktree share a plan.
+`origin` URL, so SSH and HTTPS clones and every worktree share a plan. A folder
+registered with `tk init` outside any repository is a workspace: every checkout
+under it, of any repository, shares the folder's board, and each item keeps the
+repository it came from. `tk init` moves items already filed under those repositories
+onto the board, keeping their ids; `--dry-run` lists them first.
 `TK_PROJECT` overrides the key. `TK_SLOTS=<n>` sets the least parallel agents the
 forecast counts on. `TK_OFFLINE=1` skips every GitHub query
 (next, start, status, session start, and the TUI). The last read of your open PRs is kept

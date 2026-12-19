@@ -22,8 +22,8 @@ func (s *Store) EnsureProject(ctx context.Context, key, prefix string, override 
 	err := s.tx(ctx, func(tx *sql.Tx) error {
 		var created string
 
-		err := tx.QueryRowContext(ctx, `SELECT prefix, created_at FROM projects WHERE key = ?`, key).
-			Scan(&p.Prefix, &created)
+		err := tx.QueryRowContext(ctx, `SELECT prefix, created_at, workspace FROM projects WHERE key = ?`, key).
+			Scan(&p.Prefix, &created, &p.Workspace)
 
 		switch {
 		case errors.Is(err, sql.ErrNoRows):
@@ -70,6 +70,7 @@ type NewIssue struct {
 	EstBasis     string
 	Parent       string
 	Due          string
+	Repo         string
 	Type         Type
 	Labels       []string
 	BlockedBy    []string
@@ -145,9 +146,9 @@ func (s *Store) CreateIssue(ctx context.Context, actor string, in NewIssue) (Iss
 
 		_, err = tx.ExecContext(ctx, `INSERT INTO issues(id, project, title, description, acceptance_criteria,
 			notes, priority, issue_type, est_active_min, est_wait_min, est_basis, state_since, created_at,
-			created_by, updated_at, due) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+			created_by, updated_at, due, repo) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
 			id, in.Project, in.Title, in.Description, in.Acceptance, in.Notes, in.Priority, string(in.Type),
-			intPtr(in.EstActiveMin), intPtr(in.EstWaitMin), in.EstBasis, now, now, actor, now, in.Due)
+			intPtr(in.EstActiveMin), intPtr(in.EstWaitMin), in.EstBasis, now, now, actor, now, in.Due, in.Repo)
 		if err != nil {
 			return fmt.Errorf("inserting issue: %w", err)
 		}
@@ -217,7 +218,7 @@ func fmtEstimate(active, wait *int) string {
 const issueColumns = `id, project, title, description, acceptance_criteria, notes, status, wait_on, priority,
 	issue_type, assignee, worktree, branch, est_active_min, est_wait_min, est_basis, active_sec, wait_sec,
 	state_since, created_at, created_by, updated_at, started_at, closed_at, close_reason, due, until, handoff,
-	(SELECT depends_on_id FROM dependencies d WHERE d.issue_id = issues.id AND d.type = 'parent-child' LIMIT 1)`
+	repo, (SELECT depends_on_id FROM dependencies d WHERE d.issue_id = issues.id AND d.type = 'parent-child' LIMIT 1)`
 
 type scanner interface{ Scan(dest ...any) error }
 
@@ -234,7 +235,7 @@ func scanIssue(row scanner) (Issue, error) {
 	err := row.Scan(&i.ID, &i.Project, &i.Title, &i.Description, &i.Acceptance, &i.Notes, &status, &i.WaitOn,
 		&i.Priority, &typ, &i.Assignee, &i.Worktree, &i.Branch, &estActive, &estWait, &i.EstBasis,
 		&i.ActiveSec, &i.WaitSec, &stateSince, &created, &i.CreatedBy, &updated, &started, &closed,
-		&i.CloseReason, &i.Due, &i.Until, &handoff, &parent)
+		&i.CloseReason, &i.Due, &i.Until, &handoff, &i.Repo, &parent)
 	if err != nil {
 		return Issue{}, err //nolint:wrapcheck // callers wrap with the query's context
 	}

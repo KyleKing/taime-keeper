@@ -46,7 +46,7 @@ func cmdHook(ctx context.Context, a *app, args []string) error {
 	a.actor = in.SessionID
 
 	if in.Cwd != "" && in.Cwd != a.env.Dir {
-		a.proj = project.Detect(ctx, in.Cwd)
+		a.proj = project.Detect(ctx, in.Cwd, a.workspaces)
 	}
 
 	a.keepSessionProject(ctx)

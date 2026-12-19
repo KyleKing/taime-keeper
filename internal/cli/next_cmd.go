@@ -458,8 +458,8 @@ func (a *app) claimPR(ctx context.Context, ref string) (string, error) {
 	}
 
 	i, err := a.st.CreateIssue(ctx, a.actor, store.NewIssue{
-		Project: a.proj.Key, Title: "Land " + pr.Ref() + ": " + pr.Title, Type: store.TypeChore,
-		Priority: prPriority,
+		Project: a.proj.Key, Repo: "github.com/" + strings.ToLower(pr.Repo), Type: store.TypeChore,
+		Title: "Land " + pr.Ref() + ": " + pr.Title, Priority: prPriority,
 	})
 	if err != nil {
 		return "", err //nolint:wrapcheck // store errors carry context

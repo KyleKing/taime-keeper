@@ -19,7 +19,7 @@ internal/scenario seeded mock plans for tests and demos
 internal/pulls    what each open PR needs next, from GitHub
 internal/plan     pure derivations: ready/blocked, progress, calibration, forecast
 internal/store    SQLite persistence; every mutation also appends an event
-internal/project  which plan a directory belongs to (git origin, worktree, branch)
+internal/project  which plan a directory belongs to (workspace, git origin, worktree, branch)
 plugin/           Claude Code plugin: hooks.json + the taime-keeper skill
 ```
 
@@ -65,8 +65,8 @@ Based on beads, ported to SQLite (beads itself now runs on Dolt).
 
 | Table | Purpose |
 | --- | --- |
-| `projects` | key (normalized origin URL) and id prefix |
-| `issues` | beads fields (title, description, acceptance criteria, notes, status, priority 0-4, type, assignee, timestamps, close reason) plus `wait_on`, `worktree`, `branch`, `est_active_min`, `est_wait_min`, `est_basis`, `active_sec`, `wait_sec`, `state_since`, `due`, `until`, `handoff` |
+| `projects` | key (normalized origin URL, or a folder path) and id prefix; a folder registered with `tk init` is a workspace |
+| `issues` | beads fields (title, description, acceptance criteria, notes, status, priority 0-4, type, assignee, timestamps, close reason) plus `repo`, `wait_on`, `worktree`, `branch`, `est_active_min`, `est_wait_min`, `est_basis`, `active_sec`, `wait_sec`, `state_since`, `due`, `until`, `handoff` |
 | `dependencies` | `(issue_id, depends_on_id, type)` with type `blocks`, `parent-child`, `related`, `discovered-from` |
 | `labels`, `comments`, `links` | annotations; links are typed (`pr`, `ci`, `artifact`, `commit`, `doc`) |
 | `events` | append-only audit log (see below) |
@@ -212,6 +212,24 @@ Writing one releases the writer's claim. Only the latest is kept on the issue;
 earlier ones stay in `events`. The briefing shows handoffs on issues the
 session holds (after a compact or resume) and on ready issues.
 
+## Workspaces
+
+Lanes of several repositories sit side by side under one folder (`hq-0-cero`,
+`irm-1-review`, ...), and one coordinator plans across them. Keying by origin
+gave each repository its own board, so an item filed from an irm lane never
+reached the coordinator's. A folder registered with `tk init` outside any
+repository is a workspace, and any directory under it resolves to the folder's
+board; `TK_PROJECT` still wins. Each issue records `repo`, the origin of the
+checkout it was filed from, so a board that spans repositories still says
+which one `repo#N` and a PR belong to.
+
+`tk init` in the folder is also the migration: every project used inside it (a
+folder under it, a repository cloned in it, or one whose claims or sessions ran
+there) moves onto the board, ids unchanged, with a `moved` event per issue. A
+project also used outside the folder moves only the issues claimed inside it,
+and the command names the rest. Earlier events keep the project they were
+written under, since `events` is never rewritten.
+
 ## Checkouts
 
 Agents work in sibling checkouts of one repository (`hq-0-cero`, `hq-1-uno`, ...)
@@ -238,7 +256,7 @@ state lives in `issues`, history in `events`, written in the same
 transaction. Kinds include `created`, `updated` (with `field`), `claimed`,
 `status`, `closed`, `reopened`, `estimated` (old and new estimate, basis, and
 the elapsed time at the moment of re-estimating), `dep_added`, `linked`,
-`unlinked`, `commented`, `asked`, `answered`, `handoff`, `session_start`,
+`unlinked`, `commented`, `asked`, `answered`, `handoff`, `moved`, `session_start`,
 `session_end`, and `snapshot`.
 
 `snapshot` events record the forecast (remaining, critical path, ETA, slots,

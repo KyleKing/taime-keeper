@@ -43,8 +43,10 @@ type app struct {
 	actor   string
 	newWork string // why new work goes ahead of open PRs; see guardNewWork
 	env     Env
-	offline bool
-	force   bool
+	// workspaces are the folders registered with tk init that own every checkout under them.
+	workspaces []string
+	offline    bool
+	force      bool
 }
 
 type command struct {
@@ -71,7 +73,7 @@ func commands() map[string]command {
 		"prime":     {cmdPrime, "Print the agent briefing the SessionStart hook injects"},
 		"hook":      {cmdHook, "Claude Code hook handler: hook <event> (reads JSON on stdin)"},
 		"where":     {cmdWhere, "Show the database path, project key, prefix, and actor"},
-		"init":      {cmdInit, "Register this project, optionally with --prefix"},
+		"init":      {cmdInit, "Register this repo, or this folder as a workspace for every checkout in it"},
 	}
 }
 
@@ -149,7 +151,7 @@ Run 'tk <command> -h' for a command's flags.
 
 Environment:
   TK_DB        database path (default $XDG_DATA_HOME/taime-keeper/tk.db)
-  TK_PROJECT   override the project key (default: normalized git origin)
+  TK_PROJECT   override the project key (default: the workspace from tk init, else the git origin)
   TK_ACTOR     who is acting (default: $CLAUDE_CODE_SESSION_ID, else user:$USER)
   TK_SLOTS     least parallel agents the forecast counts on (default: live sessions or in-progress issues)
   TK_OFFLINE   set to skip GitHub queries (next, start, status, session start, and the TUI)
@@ -207,9 +209,16 @@ func newApp(ctx context.Context, env Env) (*app, error) {
 		return nil, err //nolint:wrapcheck // already wrapped
 	}
 
+	workspaces, err := st.Workspaces(ctx)
+	if err != nil {
+		_ = st.Close() //nolint:errcheck // the workspace error is the one worth reporting
+
+		return nil, err //nolint:wrapcheck // already wrapped
+	}
+
 	a := &app{
-		env: env, st: st, proj: project.Detect(ctx, env.Dir), actor: actorFrom(env.Getenv),
-		offline: env.Getenv("TK_OFFLINE") != "",
+		env: env, st: st, proj: project.Detect(ctx, env.Dir, workspaces), actor: actorFrom(env.Getenv),
+		offline: env.Getenv("TK_OFFLINE") != "", workspaces: workspaces,
 	}
 
 	p, err := st.EnsureProject(ctx, a.proj.Key, a.proj.Prefix, false)

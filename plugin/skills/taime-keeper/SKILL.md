@@ -108,11 +108,12 @@ untracked (no work under it) issue. When one shows, tell the user and re-plan
 
 ## Coordinated work across repositories
 
-The plan belongs to a project key (the git origin by default), so a subagent
-working in another repository's checkout sees a different, empty plan. When a
-coordinator dispatches work into other repositories, read the key with
-`tk where` and have each subagent export `TK_PROJECT=<that key>` before any
-`tk` command. Subagents share the coordinator's session, so `tk status` counts
+The plan belongs to a project key: the workspace folder when one holds the
+checkout, else the git origin. Run `tk init` once in the folder that holds every
+lane (outside any repository) so each checkout under it, of any repository, shares
+one board; items keep their repository, shown by `tk show`. Without a workspace, a
+subagent in another repository's checkout sees a different, empty plan, so have it
+export `TK_PROJECT=<key from tk where>` before any `tk` command. Subagents share the coordinator's session, so `tk status` counts
 them as parallel slots by the issues in progress. Set `TK_SLOTS=<n>` for the
 agents you run in parallel when most wait on CI.
 

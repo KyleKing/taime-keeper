@@ -42,7 +42,7 @@ func TestDetect(t *testing.T) {
 	t.Setenv("TK_PROJECT", "")
 
 	dir := t.TempDir()
-	if got := project.Detect(context.Background(), dir); got.Key != dir || got.Worktree != dir {
+	if got := project.Detect(context.Background(), dir, nil); got.Key != dir || got.Worktree != dir {
 		t.Errorf("plain dir: %+v", got)
 	}
 
@@ -60,14 +60,14 @@ func TestDetect(t *testing.T) {
 		}
 	}
 
-	got := project.Detect(context.Background(), dir)
+	got := project.Detect(context.Background(), dir, nil)
 	if got.Key != "github.com/o/some-repo" || got.Prefix != "sr" {
 		t.Errorf("git dir: %+v", got)
 	}
 
 	t.Setenv("TK_PROJECT", "override")
 
-	if got := project.Detect(context.Background(), dir); got.Key != "override" {
+	if got := project.Detect(context.Background(), dir, nil); got.Key != "override" {
 		t.Errorf("override: %+v", got)
 	}
 }
