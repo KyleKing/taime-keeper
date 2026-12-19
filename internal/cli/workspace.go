@@ -40,8 +40,8 @@ onto its board, keeping their ids and repository.`)
 	return a.initWorkspace(ctx, proj, *dryRun)
 }
 
-// adoption is a project used inside a workspace: the items and sessions that move onto the
-// workspace's board, and the items that stay because the project is also used outside it.
+// adoption is what of a project moves onto a workspace's board, and what stays because the
+// project is also used outside it.
 type adoption struct {
 	key      string
 	repo     string
@@ -51,9 +51,8 @@ type adoption struct {
 	outside  []string
 }
 
-// adoptions answers every other project used inside ws: a folder under it, a repository with a
-// checkout under it, or one whose issues or sessions ran under it. A project also used outside
-// ws keeps the items not claimed inside it.
+// adoptions answers every other project used inside ws: a folder under it, a repository cloned in
+// it, or one whose issues or sessions ran there. One also used outside keeps its unclaimed items.
 func (a *app) adoptions(ctx context.Context, ws string) ([]adoption, error) {
 	keys, err := a.st.ProjectKeys(ctx)
 	if err != nil {

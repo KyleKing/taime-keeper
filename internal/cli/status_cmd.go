@@ -26,7 +26,6 @@ const goalShareEnv = "TK_GOAL_SHARE"
 
 const defaultGoalShare = 70
 
-// goalShare answers TK_GOAL_SHARE, or 70 when it is unset.
 func (a *app) goalShare() int {
 	v := a.env.Getenv(goalShareEnv)
 	if v == "" {
@@ -43,7 +42,6 @@ func (a *app) goalShare() int {
 	return n
 }
 
-// lease answers TK_LEASE, or 30 minutes when it is unset.
 func (a *app) lease() time.Duration {
 	v := a.env.Getenv(leaseEnv)
 	if v == "" {
@@ -88,11 +86,8 @@ func (a *app) configuredSlots() int {
 	return n
 }
 
-// releaseStaleClaims reopens in-progress issues whose holder has not touched tk within the
-// lease, or whose session ended, so the work returns to ready for any session and a finished
-// agent stops holding a parallel slot. Each gets a handoff from its last comment and state.
-// Claims in a reserved checkout stay, because a person works there. It answers why each one
-// was released.
+// releaseStaleClaims reopens, with a handoff, in-progress issues whose holder outlived its lease or
+// ended; a reserved checkout's claims stay, since the person there fires no hooks.
 func (a *app) releaseStaleClaims(ctx context.Context) (map[string]string, error) {
 	held, err := a.st.ListIssues(ctx, store.Filter{
 		Project: a.proj.Key, Statuses: []store.Status{store.StatusInProgress},

@@ -10,9 +10,8 @@ import (
 // Category is which share of the week an issue's time counts toward.
 type Category string
 
-// Categories. Goal work sits under a milestone (or is an issue) labeled with one of GoalLabels;
-// everything else (chores, bugs, CVEs, alarm causes, fixes, and the "outside the update"
-// milestone) is maintenance.
+// Categories. Goal work carries, or sits under a milestone carrying, one of GoalLabels; everything
+// else (chores, bugs, CVEs, alarm causes, the "outside the update" milestone) is maintenance.
 const (
 	Goals       Category = "goals"
 	Maintenance Category = "maintenance"

@@ -63,10 +63,8 @@ func (s *Store) ProjectLocations(ctx context.Context) (map[string][]string, erro
 	return out, nil
 }
 
-// Move puts issues, with their questions, and sessions into project to, keeping each issue's id.
-// An issue with no repository takes repo. With whole set, the questions of from that name no
-// issue move too. Each moved issue records a moved event; earlier events keep the project they
-// were written under.
+// Move puts issues (ids kept, an empty repo filled), their questions, and sessions into project to;
+// whole names a project whose issue-less questions move too. Earlier events keep their project.
 func (s *Store) Move(ctx context.Context, actor, to, repo string, issues, sessions []string, whole string) error {
 	return s.tx(ctx, func(tx *sql.Tx) error {
 		for _, id := range issues {
