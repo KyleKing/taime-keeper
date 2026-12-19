@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"math"
+	"path/filepath"
 	"slices"
 	"strconv"
 	"strings"
@@ -155,19 +156,21 @@ func lapsedHandoff(i *store.Issue, why string, now time.Time) store.Handoff {
 }
 
 func (a *app) staleClaims(ctx context.Context, held []store.Issue) map[string]string {
-	byHolder := map[string]string{}
+	byHolder := map[[2]string]string{}
 	stale := map[string]string{}
 
 	for k := range held {
 		i := &held[k]
-		if i.Assignee == a.actor {
+		if i.Assignee == a.actor && (i.Worktree == "" || i.Worktree == a.proj.Worktree) {
 			continue
 		}
 
-		why, seen := byHolder[i.Assignee]
+		key := [2]string{i.Assignee, i.Worktree}
+
+		why, seen := byHolder[key]
 		if !seen {
 			why = a.holderIdle(ctx, i)
-			byHolder[i.Assignee] = why
+			byHolder[key] = why
 		}
 
 		if why != "" {
@@ -178,8 +181,25 @@ func (a *app) staleClaims(ctx context.Context, held []store.Issue) map[string]st
 	return stale
 }
 
+// holderIdle judges a claim by its checkout's activity when the session has run hooks there, because
+// subagents share the coordinator's session id and would otherwise keep each other's claims live.
 func (a *app) holderIdle(ctx context.Context, i *store.Issue) string {
-	return a.actorIdle(ctx, i.Assignee, i.StateSince)
+	why := a.actorIdle(ctx, i.Assignee, i.StateSince)
+	if why != "" || i.Worktree == "" {
+		return why
+	}
+
+	seen, ok, err := a.st.WorktreeLastSeen(ctx, i.Assignee, i.Worktree)
+	if err != nil || !ok {
+		return ""
+	}
+
+	seen = latest(seen, i.StateSince)
+	if a.now().Sub(seen) < a.lease() {
+		return ""
+	}
+
+	return "no activity in " + filepath.Base(i.Worktree) + " for " + plan.Ago(a.now(), seen)
 }
 
 func latest(a, b time.Time) time.Time {

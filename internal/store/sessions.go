@@ -41,6 +41,10 @@ func (s *Store) TouchSession(ctx context.Context, sess Session) (bool, error) {
 		n, _ := res.RowsAffected() //nolint:errcheck // sqlite always reports rows affected
 		created = n > 0
 
+		if err := touchWorktree(ctx, tx, sess.ID, sess.Worktree, now); err != nil {
+			return err
+		}
+
 		if created {
 			return nil
 		}
@@ -59,16 +63,62 @@ func (s *Store) TouchSession(ctx context.Context, sess Session) (bool, error) {
 	return created, err
 }
 
+func touchWorktree(ctx context.Context, tx *sql.Tx, id, worktree, now string) error {
+	if worktree == "" {
+		return nil
+	}
+
+	_, err := tx.ExecContext(ctx, `INSERT INTO session_worktrees(session_id, worktree, last_seen) VALUES (?, ?, ?)
+		ON CONFLICT(session_id, worktree) DO UPDATE SET last_seen = excluded.last_seen`, id, worktree, now)
+	if err != nil {
+		return fmt.Errorf("recording session checkout: %w", err)
+	}
+
+	return nil
+}
+
+// WorktreeLastSeen answers when session last ran a hook from worktree, and false when it never did.
+// Subagents share their parent's session id, so this is what tells their checkout's claims apart.
+func (s *Store) WorktreeLastSeen(ctx context.Context, session, worktree string) (time.Time, bool, error) {
+	var seen string
+
+	err := s.db.QueryRowContext(ctx, `SELECT last_seen FROM session_worktrees WHERE session_id = ? AND worktree = ?`,
+		session, worktree).Scan(&seen)
+	if errors.Is(err, sql.ErrNoRows) {
+		return time.Time{}, false, nil
+	}
+
+	if err != nil {
+		return time.Time{}, false, fmt.Errorf("reading session checkout: %w", err)
+	}
+
+	return parseTime(seen), true, nil
+}
+
 // SessionPrompt marks the start of a user turn: it resets the turn's tool
 // counter, which the Stop hook uses to decide whether the turn did work.
 func (s *Store) SessionPrompt(ctx context.Context, id string) error {
-	_, err := s.db.ExecContext(ctx, `UPDATE sessions SET last_prompt_at = ?, last_seen = ?, tool_calls = 0,
-		work_calls = 0 WHERE id = ?`, formatTime(s.Now()), formatTime(s.Now()), id)
+	err := s.tx(ctx, func(tx *sql.Tx) error {
+		_, err := tx.ExecContext(ctx, `UPDATE sessions SET last_prompt_at = ?, last_seen = ?, tool_calls = 0,
+			work_calls = 0 WHERE id = ?`, formatTime(s.Now()), formatTime(s.Now()), id)
+		if err != nil {
+			return err //nolint:wrapcheck // wrapped below
+		}
+
+		return seenInWorktree(ctx, tx, id, formatTime(s.Now()))
+	})
 	if err != nil {
 		return fmt.Errorf("recording prompt: %w", err)
 	}
 
 	return nil
+}
+
+func seenInWorktree(ctx context.Context, tx *sql.Tx, id, now string) error {
+	_, err := tx.ExecContext(ctx, `UPDATE session_worktrees SET last_seen = ? WHERE session_id = ?
+		AND worktree = (SELECT worktree FROM sessions WHERE id = ?)`, now, id, id)
+
+	return err //nolint:wrapcheck // callers wrap
 }
 
 // SessionToolCall counts one tool call in the current turn, and a work call
@@ -79,8 +129,15 @@ func (s *Store) SessionToolCall(ctx context.Context, id string, work bool) error
 		worked = 1
 	}
 
-	_, err := s.db.ExecContext(ctx, `UPDATE sessions SET tool_calls = tool_calls + 1,
-		work_calls = work_calls + ?, last_seen = ? WHERE id = ?`, worked, formatTime(s.Now()), id)
+	err := s.tx(ctx, func(tx *sql.Tx) error {
+		_, err := tx.ExecContext(ctx, `UPDATE sessions SET tool_calls = tool_calls + 1,
+			work_calls = work_calls + ?, last_seen = ? WHERE id = ?`, worked, formatTime(s.Now()), id)
+		if err != nil {
+			return err //nolint:wrapcheck // wrapped below
+		}
+
+		return seenInWorktree(ctx, tx, id, formatTime(s.Now()))
+	})
 	if err != nil {
 		return fmt.Errorf("counting tool call: %w", err)
 	}
