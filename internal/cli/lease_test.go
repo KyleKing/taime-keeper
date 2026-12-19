@@ -38,6 +38,9 @@ func TestLease_QuietSessionsReturnTheirClaims(t *testing.T) {
 			shipped := strings.TrimSpace(h.ok("create", "Ship it", "--start", "-q"))
 			h.ok("update", shipped, "--link", "https://github.com/o/r/pull/7")
 
+			noted := strings.TrimSpace(h.ok("create", "Noted only", "--start", "-q"))
+			h.ok("update", noted, "--comment", "up for review at https://github.com/o/r/pull/7")
+
 			manual := t.TempDir()
 			h.dir = manual
 			kept := strings.TrimSpace(h.ok("create", "By hand", "--start", "-q"))
@@ -62,9 +65,10 @@ func TestLease_QuietSessionsReturnTheirClaims(t *testing.T) {
 
 			h.contains(out, "Handed off, ready for any lane", parser, "claim lapsed (no activity for 31m)",
 				"lane-a worked it 51m", "parser done, tz test red")
-			h.excludes(out, kept, shipped)
+			h.excludes(out, kept, shipped, noted)
 			h.contains(h.ok("show", kept), "in_progress")
 			h.contains(h.ok("show", shipped), "closed", "linked PRs merged: o/r#7")
+			h.contains(h.ok("show", noted), "closed", "linked PRs merged: o/r#7")
 		})
 	}
 }
