@@ -2,6 +2,7 @@ package cli
 
 import (
 	"context"
+	"errors"
 	"flag"
 	"fmt"
 	"slices"
@@ -327,7 +328,7 @@ func (a *app) claimTarget(ctx context.Context, ref string, to store.Status) (str
 		return "", err
 	}
 
-	if id, err := a.claimPR(ctx, ref); id != "" || err != nil {
+	if id, err := a.claimPR(ctx, ref); id != "" || (err != nil && !errors.Is(err, store.ErrNotFound)) {
 		return id, err
 	}
 

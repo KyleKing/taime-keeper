@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"os/exec"
+	"regexp"
 	"slices"
 	"strconv"
 	"strings"
@@ -50,7 +51,9 @@ func mapValues[K comparable, V any](m map[K]V) []V {
 	return out
 }
 
-// heldPRs answers the PRs linked to each in-progress or waiting issue.
+var commentPRRE = regexp.MustCompile(`https://github\.com/[\w.-]+/[\w.-]+/pull/\d+`)
+
+// heldPRs answers the PRs linked to, or named by URL in a comment on, each in-progress or waiting issue.
 func (a *app) heldPRs(ctx context.Context) map[string][]plan.Ref {
 	waiting, err := a.st.ListIssues(ctx, store.Filter{
 		Project: a.proj.Key, Statuses: []store.Status{store.StatusInProgress, store.StatusWaiting},
@@ -69,8 +72,20 @@ func (a *app) heldPRs(ctx context.Context) map[string][]plan.Ref {
 			continue
 		}
 
+		var urls []string
+
 		for _, l := range full.Links {
-			if r, ok := plan.ParseRef(l.URL); ok && l.Kind == "pr" {
+			if l.Kind == "pr" {
+				urls = append(urls, l.URL)
+			}
+		}
+
+		for _, c := range full.Comments {
+			urls = append(urls, commentPRRE.FindAllString(c.Text, -1)...)
+		}
+
+		for _, url := range urls {
+			if r, ok := plan.ParseRef(url); ok && !slices.Contains(prs[full.ID], r) {
 				prs[full.ID] = append(prs[full.ID], r)
 			}
 		}

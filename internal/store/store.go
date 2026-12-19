@@ -236,6 +236,13 @@ CREATE TABLE IF NOT EXISTS sessions (
   ended_at        TEXT
 );
 
+CREATE TABLE IF NOT EXISTS session_worktrees (
+  session_id TEXT NOT NULL,
+  worktree   TEXT NOT NULL,
+  last_seen  TEXT NOT NULL,
+  PRIMARY KEY (session_id, worktree)
+);
+
 CREATE TABLE IF NOT EXISTS reservations (
   path       TEXT PRIMARY KEY,
   person     TEXT NOT NULL,

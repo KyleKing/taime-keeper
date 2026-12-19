@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"io"
 	"math/big"
+	"regexp"
 	"strconv"
 	"strings"
 	"time"
@@ -265,8 +266,9 @@ func scanIssue(row scanner) (Issue, error) {
 	return i, nil
 }
 
-// ResolveID answers the full id for a user-typed reference: an exact id, or
-// a bare suffix within the project ("a3f" for "tk-a3f").
+// ResolveID answers the full id for a user-typed reference: an exact id, a
+// bare suffix within the project ("a3f" for "tk-a3f"), or the issue that links
+// a PR named "repo#N", "owner/repo#N", or by URL.
 func (s *Store) ResolveID(ctx context.Context, project, ref string) (string, error) {
 	ref = strings.TrimSpace(ref)
 
@@ -279,6 +281,10 @@ func (s *Store) ResolveID(ctx context.Context, project, ref string) (string, err
 
 	if !errors.Is(err, sql.ErrNoRows) {
 		return "", fmt.Errorf("resolving %q: %w", ref, err)
+	}
+
+	if id, ok, err := s.resolvePR(ctx, project, ref); ok || err != nil {
+		return id, err
 	}
 
 	rows, err := s.db.QueryContext(ctx, `SELECT id FROM issues WHERE project = ? AND id LIKE ?`, project, "%-"+ref)
@@ -308,6 +314,68 @@ func (s *Store) ResolveID(ctx context.Context, project, ref string) (string, err
 		return matches[0], nil
 	default:
 		return "", fmt.Errorf("%w: %q matches %v", ErrInvalid, ref, matches)
+	}
+}
+
+var prRefRE = regexp.MustCompile(`^(?:https://github\.com/([\w.-]+)/([\w.-]+)/pull/|(?:([\w.-]+)/)?([\w.-]+)#)(\d+)$`)
+
+// resolvePR finds the issue in project that links the PR ref names, preferring one still open.
+// It answers false when ref does not name a PR.
+func (s *Store) resolvePR(ctx context.Context, project, ref string) (string, bool, error) {
+	m := prRefRE.FindStringSubmatch(ref)
+	if m == nil {
+		return "", false, nil
+	}
+
+	owner, repo := m[1], m[2]
+	if repo == "" {
+		owner, repo = m[3], m[4]
+	}
+
+	suffix := "/" + repo + "/pull/" + m[5]
+	if owner != "" {
+		suffix = "/" + owner + suffix
+	}
+
+	rows, err := s.db.QueryContext(ctx, `SELECT DISTINCT i.id, i.status FROM links l JOIN issues i ON i.id = l.issue_id
+		WHERE i.project = ? AND l.kind = 'pr' AND lower(l.url) LIKE ? ORDER BY i.id`,
+		project, "%"+strings.ToLower(suffix))
+	if err != nil {
+		return "", false, fmt.Errorf("resolving %q: %w", ref, err)
+	}
+	defer rows.Close() //nolint:errcheck // read-only cursor
+
+	var open, closed []string
+
+	for rows.Next() {
+		var id, status string
+		if err := rows.Scan(&id, &status); err != nil {
+			return "", false, fmt.Errorf("resolving %q: %w", ref, err)
+		}
+
+		if status == string(StatusClosed) {
+			closed = append(closed, id)
+		} else {
+			open = append(open, id)
+		}
+	}
+
+	if err := rows.Err(); err != nil {
+		return "", false, fmt.Errorf("resolving %q: %w", ref, err)
+	}
+
+	matches := open
+	if len(matches) == 0 {
+		matches = closed
+	}
+
+	switch len(matches) {
+	case 0:
+		return "", false, nil
+	case 1:
+		return matches[0], true, nil
+	default:
+		return "", false, fmt.Errorf("%w: %q matches %v", ErrInvalid, ref, matches)
 	}
 }
 
