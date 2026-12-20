@@ -114,7 +114,7 @@ func (s *Store) Close() error {
 // Now answers the store's clock, truncated to the second it persists.
 func (s *Store) Now() time.Time { return s.now().UTC().Truncate(time.Second) }
 
-const schemaVersion = 5
+const schemaVersion = 6
 
 const schema = `
 CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);
@@ -242,6 +242,31 @@ CREATE TABLE IF NOT EXISTS session_worktrees (
   last_seen  TEXT NOT NULL,
   PRIMARY KEY (session_id, worktree)
 );
+
+CREATE TABLE IF NOT EXISTS transcript_sessions (
+  path       TEXT PRIMARY KEY,
+  session_id TEXT NOT NULL,
+  size       INTEGER NOT NULL,
+  mtime_ns   INTEGER NOT NULL,
+  cwd        TEXT NOT NULL DEFAULT '',
+  started_at TEXT NOT NULL,
+  ended_at   TEXT NOT NULL,
+  tool_calls INTEGER NOT NULL DEFAULT 0,
+  failures   INTEGER NOT NULL DEFAULT 0,
+  retries    INTEGER NOT NULL DEFAULT 0,
+  record     TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS transcript_sessions_id ON transcript_sessions(session_id);
+CREATE INDEX IF NOT EXISTS transcript_sessions_ended ON transcript_sessions(ended_at);
+
+CREATE TABLE IF NOT EXISTS transcript_refs (
+  path TEXT NOT NULL REFERENCES transcript_sessions(path) ON DELETE CASCADE,
+  kind TEXT NOT NULL,
+  ref  TEXT NOT NULL,
+  rule TEXT NOT NULL DEFAULT '',
+  PRIMARY KEY (path, kind, ref)
+);
+CREATE INDEX IF NOT EXISTS transcript_refs_ref ON transcript_refs(kind, ref);
 
 CREATE TABLE IF NOT EXISTS reservations (
   path       TEXT PRIMARY KEY,
