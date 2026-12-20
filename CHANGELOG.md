@@ -1,3 +1,10 @@
+## v0.9.0 (2026-12-20)
+
+### Feat
+
+- **cli**: add tk sessions and tk session show over the transcript index
+- **store**: index Claude Code transcripts into session records
+
 ## v0.8.0 (2026-12-20)
 
 ### Feat
