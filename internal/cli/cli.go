@@ -65,6 +65,8 @@ func commands() map[string]command {
 		"show":      {cmdShow, "Show one issue; --similar for past work, --history for its events"},
 		"list":      {cmdList, "List issues; --ready, --blocked, or filter by status, type, label, parent"},
 		"next":      {cmdNext, "What a lane does next: open PRs to move, questions to ask, then new work"},
+		"session":   {cmdSession, "Show one indexed Claude Code session: requests, answers, tool calls, failures, PRs"},
+		"sessions":  {cmdSessions, "List Claude Code sessions from their transcripts; --json for the records"},
 		"status":    {cmdStatus, "Goals, ETA, questions, live sessions; --full adds forecast and calibration"},
 		"answer":    {cmdAnswer, "Answer a queued question by its number, or --remove one that is moot"},
 		"ask":       {cmdAsk, "Queue a question for the user without blocking"},
@@ -94,7 +96,6 @@ var removed = map[string]string{
 	"questions": "use tk status",
 	"ready":     "use tk list --ready",
 	"reopen":    "use tk update <id> --status open",
-	"sessions":  "use tk status",
 	"similar":   "use tk show <id> --similar",
 }
 

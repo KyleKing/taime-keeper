@@ -252,7 +252,7 @@ func TestRemovedCommandsPointToTheirReplacement(t *testing.T) { //nolint:paralle
 
 	for _, name := range []string{
 		"blocked", "calibrate", "comment", "defer", "dep", "estimate", "followup", "label", "link", "log",
-		"open", "questions", "ready", "reopen", "sessions", "similar",
+		"open", "questions", "ready", "reopen", "similar",
 	} {
 		_, err := h.run(name)
 		if !errors.Is(err, cli.ErrUsage) || !strings.Contains(err.Error(), "tk "+name+" was removed: use ") {

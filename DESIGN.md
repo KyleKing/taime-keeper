@@ -19,6 +19,7 @@ internal/scenario seeded mock plans for tests and demos
 internal/pulls    what each open PR needs next, from GitHub
 internal/plan     pure derivations: ready/blocked, progress, calibration, forecast
 internal/store    SQLite persistence; every mutation also appends an event
+internal/transcripts the incremental index of Claude Code transcripts and the rules that match a session to its PRs
 internal/project  which plan a directory belongs to (workspace, git origin, worktree, branch)
 plugin/           Claude Code plugin: hooks.json + the taime-keeper skill
 ```
@@ -72,6 +73,7 @@ Based on beads, ported to SQLite (beads itself now runs on Dolt).
 | `events` | append-only audit log (see below) |
 | `questions` | async question queue with delivery tracking |
 | `sessions` | hook-observed agent sessions: worktree, branch, last seen, tool and work calls this turn |
+| `transcript_sessions`, `transcript_refs` | one derived record per transcript file under `~/.claude/projects` (see Session records) and the PR URLs, branches, and commit SHAs it touched |
 | `reservations` | a checkout path set aside for a person, with a reason and a last day |
 
 Types are `milestone`, `goal`, `checkpoint`, `bug`, `chore`, `followup` (`task`,
@@ -299,6 +301,32 @@ Commands the agent runs use `TK_ACTOR`, which the SessionStart hook writes to
 `CLAUDE_ENV_FILE`, falling back to `CLAUDE_CODE_SESSION_ID`, then
 `user:$USER`. The Stop check is "events by this actor since the turn
 started", so attribution matters.
+
+## Session records
+
+`sessions` knows what the hooks saw. Sessions that never ran a hook, and everything a session did
+between hooks, are in Claude Code's transcripts, which total tens of gigabytes. `tk sessions` and
+`tk session show` first run `transcripts.Index`, which stats every `<projects>/*/*.jsonl` and
+rereads only a file whose size or modification time differs from the indexed one, so an unchanged
+tree costs a stat per file. A record outlives its transcript: rows are never pruned when Claude
+Code deletes the file.
+
+The reader is `aragonite/transcript.ReadRecord`, the only Claude Code transcript parser in the
+family (wavez's benchmark reads the same package). A record holds the person's requests, the
+question-tool answers, tool calls by name, failures, retries (a call repeating the tool and input
+of a failed one), the time span, and the PRs, branches, and commit SHAs the shell touched. It holds
+no assistant text and no tool output, so a secret a tool printed never reaches the database, and the
+index makes no network or model call.
+
+`tk session show` names each PR with every rule that matched it:
+
+- `tk-link`: a PR link on an issue the session claimed or linked it to
+- `pr-create`: the URL printed by a `gh pr create` the session ran
+- `url`: the URL appeared in any other shell command or its output (a `gh pr list` names many)
+- `branch`: an issue linking the PR has a branch the session created or pushed
+
+A commit SHA seen in a push or commit is shown as evidence only, because tk holds no PR's commit
+list to match it against.
 
 ## Concurrency
 

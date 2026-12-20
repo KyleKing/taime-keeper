@@ -44,6 +44,11 @@ Gantt, `h`/`l` scroll it, `0` refits it, `/` filters the log, `:` opens the
 command palette, `ctrl+l` reloads and checks GitHub, `?` lists every key, and
 `q` quits.
 
+`tk sessions` lists Claude Code sessions from their transcripts, and `tk session show <id-prefix>`
+gives one session's requests, question answers, tool calls, failures, retries, and the PRs it
+touched with the rule that matched each (both take `--json`). Only new or grown transcripts are
+read, and the index keeps derived facts rather than transcript text.
+
 Answering a question in the Inbox is the only write the TUI makes. The agent
 receives the answer on its next turn. Agents and scripts use the commands
 below, not the TUI, and `tk answer` no longer exists.
