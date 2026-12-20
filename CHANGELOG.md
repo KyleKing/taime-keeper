@@ -1,3 +1,21 @@
+## v0.8.0 (2026-12-20)
+
+### Feat
+
+- merge subagent leases and workspace boards
+- **show**: resolve repo#N to the issue that links the PR
+- **next**: rank PRs waiting over two hours first and accept repo#N in --until
+- **status**: split the week's time into goals and maintenance against a target
+- **status**: lapse quiet sessions' claims back to ready with a handoff
+- **init**: share one board across every checkout in a workspace folder
+- **next**: put open PRs that need an agent ahead of new work
+
+### Fix
+
+- **status**: show the time zone in the header
+- **merged**: close on merge for PR URLs named in comments
+- **lease**: lapse a subagent's claim by its checkout's activity
+
 ## v0.7.0 (2026-12-18)
 
 ### Feat
