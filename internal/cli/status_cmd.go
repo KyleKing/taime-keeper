@@ -4,18 +4,61 @@ import (
 	"context"
 	"fmt"
 	"math"
+	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
 
+	"github.com/kyleking/taime-keeper/internal/checkout"
 	"github.com/kyleking/taime-keeper/internal/plan"
 	"github.com/kyleking/taime-keeper/internal/report"
 	"github.com/kyleking/taime-keeper/internal/store"
 )
 
-// liveWindow is how recently a session must have been seen to count as a
-// parallel slot.
-const liveWindow = 30 * time.Minute
+// leaseEnv names the variable that sets how long a session stays live, and keeps its claims,
+// after its last hook or tk command.
+const leaseEnv = "TK_LEASE"
+
+const defaultLease = 30 * time.Minute
+
+// goalShareEnv names the variable that sets the percent of the week meant for goals.
+const goalShareEnv = "TK_GOAL_SHARE"
+
+const defaultGoalShare = 70
+
+func (a *app) goalShare() int {
+	v := a.env.Getenv(goalShareEnv)
+	if v == "" {
+		return defaultGoalShare
+	}
+
+	n, err := strconv.Atoi(strings.TrimSuffix(v, "%"))
+	if err != nil || n < 0 || n > 100 {
+		a.warnf("%s=%q is not a percent from 0 to 100; using %d", goalShareEnv, v, defaultGoalShare)
+
+		return defaultGoalShare
+	}
+
+	return n
+}
+
+func (a *app) lease() time.Duration {
+	v := a.env.Getenv(leaseEnv)
+	if v == "" {
+		return defaultLease
+	}
+
+	m, err := plan.ParseMinutes(v)
+	if err != nil || m < 1 {
+		a.warnf("%s=%q is not a duration like 30m or 2h; using %s", leaseEnv, v,
+			plan.FormatMinutes(int(defaultLease.Minutes())))
+
+		return defaultLease
+	}
+
+	return time.Duration(m) * time.Minute
+}
 
 // slotsEnv names the environment variable that sets the least parallel agents the
 // forecast counts on, for agents whose work tk cannot see (parked on CI, or claimed
@@ -44,9 +87,8 @@ func (a *app) configuredSlots() int {
 	return n
 }
 
-// releaseStaleClaims reopens in-progress issues whose holder has not touched tk
-// within liveWindow, or whose session ended, so a finished agent stops holding
-// a parallel slot. It answers why each one was released.
+// releaseStaleClaims reopens, with a handoff, in-progress issues whose holder outlived its lease or
+// ended; a reserved checkout's claims stay, since the person there fires no hooks.
 func (a *app) releaseStaleClaims(ctx context.Context) (map[string]string, error) {
 	held, err := a.st.ListIssues(ctx, store.Filter{
 		Project: a.proj.Key, Statuses: []store.Status{store.StatusInProgress},
@@ -55,12 +97,20 @@ func (a *app) releaseStaleClaims(ctx context.Context) (map[string]string, error)
 		return nil, err //nolint:wrapcheck // store errors carry context
 	}
 
+	reserved, err := a.st.Reservations(ctx)
+	if err != nil {
+		return nil, err //nolint:wrapcheck // store errors carry context
+	}
+
+	held = slices.DeleteFunc(held, func(i store.Issue) bool {
+		return checkout.Reserved(i.Worktree, reserved, a.now())
+	})
+
 	released := map[string]string{}
 
 	for id, why := range a.staleClaims(ctx, held) {
-		t := store.Transition{Status: store.StatusOpen, Reason: "claim released: " + why}
-		if _, err := a.st.SetStatus(ctx, a.actor, id, t); err != nil {
-			return nil, err //nolint:wrapcheck // store errors carry context
+		if err := a.release(ctx, id, why); err != nil {
+			return nil, err
 		}
 
 		released[id] = why
@@ -69,20 +119,58 @@ func (a *app) releaseStaleClaims(ctx context.Context) (map[string]string, error)
 	return released, nil
 }
 
+// release reopens a lapsed claim and leaves the next session a handoff built from it.
+func (a *app) release(ctx context.Context, id, why string) error {
+	t := store.Transition{Status: store.StatusOpen, Reason: "claim released: " + why}
+
+	i, err := a.st.SetStatus(ctx, a.actor, id, t)
+	if err != nil {
+		return err //nolint:wrapcheck // store errors carry context
+	}
+
+	_, err = a.st.SetHandoff(ctx, a.actor, id, lapsedHandoff(&i, why, a.now()), nil)
+
+	return err //nolint:wrapcheck // store errors carry context
+}
+
+// lapsedHandoff says who held the issue, where, and for how long, with its last comment as the next step.
+func lapsedHandoff(i *store.Issue, why string, now time.Time) store.Handoff {
+	where := strings.TrimSpace(i.Worktree + " " + i.Branch)
+	if where == "" {
+		where = "no checkout recorded"
+	}
+
+	h := store.Handoff{
+		State: fmt.Sprintf("claim lapsed (%s): %s worked it %s in %s", why, shortActor(i.Assignee),
+			plan.FormatMinutes(plan.Minutes(i.ActiveSec)), where),
+		Next: "no comment was left; read tk show " + i.ID + " --history, then carry on or close it",
+	}
+
+	if n := len(i.Comments); n > 0 {
+		c := i.Comments[n-1]
+		h.Next = fmt.Sprintf("carry on from its last comment (%s, %s ago): %s", shortActor(c.Author),
+			plan.Ago(now, c.CreatedAt), c.Text)
+	}
+
+	return h
+}
+
 func (a *app) staleClaims(ctx context.Context, held []store.Issue) map[string]string {
-	byHolder := map[string]string{}
+	byHolder := map[[2]string]string{}
 	stale := map[string]string{}
 
 	for k := range held {
 		i := &held[k]
-		if i.Assignee == a.actor {
+		if i.Assignee == a.actor && (i.Worktree == "" || i.Worktree == a.proj.Worktree) {
 			continue
 		}
 
-		why, seen := byHolder[i.Assignee]
+		key := [2]string{i.Assignee, i.Worktree}
+
+		why, seen := byHolder[key]
 		if !seen {
 			why = a.holderIdle(ctx, i)
-			byHolder[i.Assignee] = why
+			byHolder[key] = why
 		}
 
 		if why != "" {
@@ -93,8 +181,25 @@ func (a *app) staleClaims(ctx context.Context, held []store.Issue) map[string]st
 	return stale
 }
 
+// holderIdle judges a claim by its checkout's activity when the session has run hooks there, because
+// subagents share the coordinator's session id and would otherwise keep each other's claims live.
 func (a *app) holderIdle(ctx context.Context, i *store.Issue) string {
-	return a.actorIdle(ctx, i.Assignee, i.StateSince)
+	why := a.actorIdle(ctx, i.Assignee, i.StateSince)
+	if why != "" || i.Worktree == "" {
+		return why
+	}
+
+	seen, ok, err := a.st.WorktreeLastSeen(ctx, i.Assignee, i.Worktree)
+	if err != nil || !ok {
+		return ""
+	}
+
+	seen = latest(seen, i.StateSince)
+	if a.now().Sub(seen) < a.lease() {
+		return ""
+	}
+
+	return "no activity in " + filepath.Base(i.Worktree) + " for " + plan.Ago(a.now(), seen)
 }
 
 func latest(a, b time.Time) time.Time {
@@ -127,7 +232,7 @@ func (a *app) buildReport(ctx context.Context, slots int, released map[string]st
 		Released: released, Graph: g,
 	}
 
-	if r.Sessions, err = a.st.Sessions(ctx, a.proj.Key, now.Add(-liveWindow)); err != nil {
+	if r.Sessions, err = a.st.Sessions(ctx, a.proj.Key, now.Add(-a.lease())); err != nil {
 		return nil, err //nolint:wrapcheck // store errors carry context
 	}
 
@@ -166,6 +271,15 @@ func (a *app) buildReport(ctx context.Context, slots int, released map[string]st
 
 	r.Checkouts = a.heldCheckouts(ctx)
 
+	since := plan.WeekStart(now)
+
+	activeAt, err := a.st.ActiveAt(ctx, a.proj.Key, since)
+	if err != nil {
+		return nil, err //nolint:wrapcheck // store errors carry context
+	}
+
+	r.Split = g.Split(since, now, activeAt, a.goalShare())
+
 	r.Questions, err = a.st.Questions(ctx, store.QuestionFilter{Project: a.proj.Key, Open: true})
 
 	return r, err //nolint:wrapcheck // store errors carry context
@@ -194,6 +308,7 @@ func cmdStatus(ctx context.Context, a *app, args []string) error {
 	}
 
 	r.Merged, r.Woken = merged, woken
+	r.PRs = a.board(ctx, prMaxAge)
 
 	switch {
 	case *asJSON:
@@ -238,10 +353,10 @@ func (a *app) summaryText(r *report.Report) string {
 		pf(" · all done %s", etaText(r.Generated, f.ETA))
 	}
 
-	pf("\n")
+	pf("\n%s", splitText(&r.Split))
 
 	if len(r.Merged) > 0 {
-		pf("Closed %d waiting issue(s) whose linked PRs all merged.\n", len(r.Merged))
+		pf("Closed %d issue(s) whose linked PRs all merged.\n", len(r.Merged))
 	}
 
 	if len(r.Woken) > 0 {
@@ -259,7 +374,7 @@ func (a *app) summaryText(r *report.Report) string {
 
 // headerText writes the project line and one line per late or at-risk issue.
 func (*app) headerText(b *strings.Builder, r *report.Report) {
-	fmt.Fprintf(b, "%s  (%s)\n", r.Project, localTime(r.Generated).Format("2006-01-02 15:04"))
+	fmt.Fprintf(b, "%s  (%s)\n", r.Project, localTime(r.Generated).Format("2006-01-02 15:04 MST"))
 
 	for k := range r.AtRisk {
 		g := &r.AtRisk[k]
@@ -271,6 +386,8 @@ func (*app) headerText(b *strings.Builder, r *report.Report) {
 
 		fmt.Fprintln(b, line)
 	}
+
+	b.WriteString(prLine(r.PRs))
 }
 
 // questionWidth is how much of a question a status row shows; tk show <issue> has the rest.
@@ -404,6 +521,21 @@ func followupsText(b *strings.Builder, r *report.Report) {
 	fmt.Fprintf(b, " · %d deferred (tk list -t followup)\n", len(r.Deferred))
 }
 
+// splitText writes this week's share of spent and planned time on goals, against the target.
+func splitText(s *plan.Split) string {
+	part := func(what string, m map[plan.Category]float64) string {
+		share, ok := plan.GoalShare(m)
+		if !ok {
+			return "nothing " + what
+		}
+
+		return fmt.Sprintf("%s %s, %d%% goals", plan.FormatMinutes(int(m[plan.Goals]+m[plan.Maintenance])), what, share)
+	}
+
+	return fmt.Sprintf("This week: %s · %s (target %d%% goals, %d%% maintenance)\n", part("spent", s.SpentMin),
+		part("planned", s.PlannedMin), s.GoalTarget, 100-s.GoalTarget) //nolint:mnd // percent
+}
+
 // etaWeek is how far ahead an ETA still reads well as a weekday and time.
 const etaWeek = 6 * 24 * time.Hour
 
@@ -428,7 +560,7 @@ func (a *app) statusText(r *report.Report, n int) string {
 	fmt.Fprintf(&b, "%d open · %d in progress · %d waiting · %d ready · %d blocked · %d deferred · %d closed\n",
 		r.Counts["open"], r.Counts["in_progress"], r.Counts["waiting"], r.Counts["ready"], r.Counts["blocked"],
 		r.Counts["deferred"], r.Counts["closed"])
-	fmt.Fprintf(&b, "%s\n", forecastText(r.Forecast))
+	fmt.Fprintf(&b, "%s\n%s", forecastText(r.Forecast), splitText(&r.Split))
 
 	a.section(&b, "In progress", r.InProgress, n, func(i *store.Issue) string {
 		where := i.Branch

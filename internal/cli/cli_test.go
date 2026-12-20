@@ -696,7 +696,7 @@ func TestStatus_GoalsLeadWithDueDatesRiskAndMergedPRs(t *testing.T) {
 	out := h.ok("status")
 	lines := strings.Split(out, "\n")
 	h.contains(strings.Join(lines[1:4], "\n"), "LATE", late, "NO WORK TRACKED", empty, "AT RISK", tight)
-	h.contains(out, "Goals", "due Fri Dec 18", "no work tracked", "Closed 1 waiting issue(s)")
+	h.contains(out, "Goals", "due Fri Dec 18", "no work tracked", "Closed 1 issue(s) whose linked PRs all merged")
 
 	_, goals, _ := strings.Cut(out, "Goals")
 	if strings.Index(goals, "Tight goal") > strings.Index(goals, "Late goal") {
@@ -937,5 +937,23 @@ func TestStart_IgnoresAnEarlierReservedCheckout(t *testing.T) { //nolint:paralle
 	_, err := h.run("start", goal)
 	if !errors.Is(err, cli.ErrCheckoutTaken) || !strings.Contains(err.Error(), "lane-0 is reserved for kyle") {
 		t.Fatalf("start in reserved lane-0 = %v, want it named as reserved for kyle", err)
+	}
+}
+
+func TestPRRef_ShowAndStartFindTheIssueLinkingIt(t *testing.T) { //nolint:paralleltest // newHarness uses t.Setenv
+	h := newHarness(t)
+	id := strings.TrimSpace(h.ok("create", "Ship hq change", "-q"))
+	h.ok("update", id, "--link", "https://github.com/acme/hq/pull/5578")
+	h.ok("create", "Other", "-q")
+
+	for _, ref := range []string{"hq#5578", "acme/hq#5578", "https://github.com/acme/hq/pull/5578"} {
+		h.contains(h.ok("show", ref), "Ship hq change")
+	}
+
+	h.ok("start", "hq#5578")
+	h.contains(h.ok("show", id), "in_progress")
+
+	if _, err := h.run("show", "hq#1"); err == nil {
+		t.Error("show hq#1 found an issue no PR link names")
 	}
 }

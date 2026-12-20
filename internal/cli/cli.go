@@ -37,13 +37,16 @@ type Env struct {
 
 // app is one invocation's state.
 type app struct {
-	proj    project.Context
 	st      *store.Store
+	proj    project.Context
 	rootDir string
 	actor   string
+	newWork string // why new work goes ahead of open PRs; see guardNewWork
 	env     Env
-	offline bool
-	force   bool
+	// workspaces are the folders registered with tk init that own every checkout under them.
+	workspaces []string
+	offline    bool
+	force      bool
 }
 
 type command struct {
@@ -56,11 +59,12 @@ func commands() map[string]command {
 		"checkouts": {cmdCheckouts, "Who holds or reserved each sibling checkout; --reserve keeps agents out of one"},
 		"create":    {cmdCreate, "Create a milestone, goal, checkpoint, bug, chore, or followup"},
 		"update":    {cmdUpdate, "Edit an issue: fields, estimate, labels, deps, links, comment, defer or reopen"},
-		"start":     {cmdStart, "Claim an issue for this session and mark it in progress"},
+		"start":     {cmdStart, "Claim an issue or an open PR (repo#N) for this session and mark it in progress"},
 		"wait":      {cmdWait, "Park an issue on review, ci, human, resource, or external"},
 		"close":     {cmdClose, "Close an issue with a reason"},
 		"show":      {cmdShow, "Show one issue; --similar for past work, --history for its events"},
 		"list":      {cmdList, "List issues; --ready, --blocked, or filter by status, type, label, parent"},
+		"next":      {cmdNext, "What a lane does next: open PRs to move, questions to ask, then new work"},
 		"status":    {cmdStatus, "Goals, ETA, questions, live sessions; --full adds forecast and calibration"},
 		"answer":    {cmdAnswer, "Answer a queued question by its number, or --remove one that is moot"},
 		"ask":       {cmdAsk, "Queue a question for the user without blocking"},
@@ -69,7 +73,7 @@ func commands() map[string]command {
 		"prime":     {cmdPrime, "Print the agent briefing the SessionStart hook injects"},
 		"hook":      {cmdHook, "Claude Code hook handler: hook <event> (reads JSON on stdin)"},
 		"where":     {cmdWhere, "Show the database path, project key, prefix, and actor"},
-		"init":      {cmdInit, "Register this project, optionally with --prefix"},
+		"init":      {cmdInit, "Register this repo, or this folder as a workspace for every checkout in it"},
 	}
 }
 
@@ -146,11 +150,13 @@ Flags go before or after arguments. Most commands accept --json.
 Run 'tk <command> -h' for a command's flags.
 
 Environment:
-  TK_DB        database path (default $XDG_DATA_HOME/taime-keeper/tk.db)
-  TK_PROJECT   override the project key (default: normalized git origin)
-  TK_ACTOR     who is acting (default: $CLAUDE_CODE_SESSION_ID, else user:$USER)
-  TK_SLOTS     least parallel agents the forecast counts on (default: live sessions or in-progress issues)
-  TK_OFFLINE   set to skip GitHub queries (status, session start, and the TUI)
+  TK_DB          database path (default $XDG_DATA_HOME/taime-keeper/tk.db)
+  TK_PROJECT     override the project key (default: the workspace from tk init, else the git origin)
+  TK_ACTOR       who is acting (default: $CLAUDE_CODE_SESSION_ID, else user:$USER)
+  TK_GOAL_SHARE  percent of the week meant for goals in tk status (default 70)
+  TK_LEASE       how long a quiet session keeps its claims (default 30m)
+  TK_SLOTS       least parallel agents the forecast counts on (default: live sessions or in-progress issues)
+  TK_OFFLINE     set to skip GitHub queries (next, start, status, session start, and the TUI)
 `)
 
 	return b.String()
@@ -205,9 +211,16 @@ func newApp(ctx context.Context, env Env) (*app, error) {
 		return nil, err //nolint:wrapcheck // already wrapped
 	}
 
+	workspaces, err := st.Workspaces(ctx)
+	if err != nil {
+		_ = st.Close() //nolint:errcheck // the workspace error is the one worth reporting
+
+		return nil, err //nolint:wrapcheck // already wrapped
+	}
+
 	a := &app{
-		env: env, st: st, proj: project.Detect(ctx, env.Dir), actor: actorFrom(env.Getenv),
-		offline: env.Getenv("TK_OFFLINE") != "",
+		env: env, st: st, proj: project.Detect(ctx, env.Dir, workspaces), actor: actorFrom(env.Getenv),
+		offline: env.Getenv("TK_OFFLINE") != "", workspaces: workspaces,
 	}
 
 	p, err := st.EnsureProject(ctx, a.proj.Key, a.proj.Prefix, false)

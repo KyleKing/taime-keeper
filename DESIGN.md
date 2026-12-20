@@ -16,9 +16,10 @@ internal/checkout who holds or reserved each sibling checkout (holders derived f
 internal/report   the shared Report value behind tk status, the briefing, and the TUI
 internal/tui      Bubble Tea reader; tui/gantt draws the timeline
 internal/scenario seeded mock plans for tests and demos
+internal/pulls    what each open PR needs next, from GitHub
 internal/plan     pure derivations: ready/blocked, progress, calibration, forecast
 internal/store    SQLite persistence; every mutation also appends an event
-internal/project  which plan a directory belongs to (git origin, worktree, branch)
+internal/project  which plan a directory belongs to (workspace, git origin, worktree, branch)
 plugin/           Claude Code plugin: hooks.json + the taime-keeper skill
 ```
 
@@ -64,8 +65,8 @@ Based on beads, ported to SQLite (beads itself now runs on Dolt).
 
 | Table | Purpose |
 | --- | --- |
-| `projects` | key (normalized origin URL) and id prefix |
-| `issues` | beads fields (title, description, acceptance criteria, notes, status, priority 0-4, type, assignee, timestamps, close reason) plus `wait_on`, `worktree`, `branch`, `est_active_min`, `est_wait_min`, `est_basis`, `active_sec`, `wait_sec`, `state_since`, `due`, `until`, `handoff` |
+| `projects` | key (normalized origin URL, or a folder path) and id prefix; a folder registered with `tk init` is a workspace |
+| `issues` | beads fields (title, description, acceptance criteria, notes, status, priority 0-4, type, assignee, timestamps, close reason) plus `repo`, `wait_on`, `worktree`, `branch`, `est_active_min`, `est_wait_min`, `est_basis`, `active_sec`, `wait_sec`, `state_since`, `due`, `until`, `handoff` |
 | `dependencies` | `(issue_id, depends_on_id, type)` with type `blocks`, `parent-child`, `related`, `discovered-from` |
 | `labels`, `comments`, `links` | annotations; links are typed (`pr`, `ci`, `artifact`, `commit`, `doc`) |
 | `events` | append-only audit log (see below) |
@@ -119,8 +120,8 @@ There is deliberately no distribution modeling at estimate time.
    blockers, and parent-to-children edges, where each leaf costs its remaining
    active + wait.
 4. **Projection**: max(critical path, total remaining active / slots), where
-   slots is the most of live sessions (seen in the last 30 minutes), in-progress
-   issues, and `TK_SLOTS`, or `--slots` outright. Claims idle for 30 minutes, or held by an ended session, are
+   slots is the most of live sessions (seen within the lease), in-progress
+   issues, and `TK_SLOTS`, or `--slots` outright. Lapsed claims (see Leases) are
    released first and take no slot. `tk status` says which bound binds.
 
 Waits overlap with other work, so they lengthen the critical path but do not
@@ -138,6 +139,14 @@ day, then age) and `plan.AtRisk` lists every flagged issue, worst first. Both
 return structs, so `tk status`, the SessionStart briefing, and any other view
 render the same model rather than re-deriving it.
 
+`plan.Graph.Split` divides the week (from Monday, local time) into goals and
+maintenance. An issue is goal work when it, or a milestone above it, carries
+a label in `plan.GoalLabels`; everything else, from chores and CVE bumps to the
+"outside the update" milestone, is maintenance. Spent time is the active time
+each issue accrued since Monday, replayed from the `active_sec` its status
+events record; planned time is the active estimate of leaves still open or
+closed this week. `tk status` prints both shares against `TK_GOAL_SHARE`.
+
 Bare `tk status` answers the common question (which goals land on time):
 flagged issues, top-level milestones, what waits on the user, each open question
 with its number (one on a closed issue is not listed, and returns if the issue
@@ -154,12 +163,43 @@ directly, so no command exists only for a human.
 
 ## Merged PRs
 
-`tk status` and SessionStart close every waiting issue whose linked PRs have
+`tk status` and SessionStart close every in-progress or waiting issue whose linked PRs have
 all merged, from one `gh api graphql` query (10 s timeout) that also answers
 deferred issues' GitHub triggers. A failed query
 warns on stderr and changes nothing. Merges usually land from a queue long
 after the agent parked the issue, so a hook on `gh pr merge` would miss most of
 them.
+
+## Open PRs before new work
+
+`internal/pulls` reads the gh user's open PRs in the project's repositories (a project keyed
+by a directory covers every checkout in it) and gives each one a next step and who takes it:
+an agent, a person, or nobody yet. `tk next` prints the three lists, and `tk status`, `tk list
+--ready`, and the briefing lead with a one-line summary. The snapshot is a file beside the
+database, because every session shares one GitHub budget: `tk next` reads GitHub, and the
+rest accept ten minutes of age.
+
+PRs had waited far longer on an agent than on CI or review, so `tk start` refuses new work
+while more ready PRs than `pulls.Limit` wait for one (drafts are listed and not counted).
+The limit orders work and never idles a lane:
+
+- A PR that an agent claimed, or that CI, review, the queue, or a person has, does not count
+- A lane whose repository has no PR to take may start new work
+- `--new "<why>"` starts work the user asked for, a step the user has to do, customer harm, a
+  broken deploy, or work for a lane no PR fits, and the reason goes in the history
+
+`tk start repo#N` claims a PR through the issue that links only that PR, making a chore when there is none. The
+claim hides the PR until its next push or review, or for 90 minutes, so a finished agent needs
+no cleanup step. A PR that only needs queueing is never hidden. A stack merges as one unit, so
+only its top PR says to queue it.
+
+A PR that has waited on an agent for more than two hours ranks ahead of the rest of `tk next`,
+so a draft idle since yesterday no longer reads like one pushed ten minutes ago, and it says
+"unowned for Nh" when no live session holds an issue linking it.
+
+A PR waits on a person when its issue is parked with `tk wait --on human`, when its
+description has an unticked checkbox that is not for after the merge, or when its review found
+nothing and a peer still has to approve.
 
 ## Follow-ups, deferral, and handoff
 
@@ -183,6 +223,36 @@ state, next step, and open questions, with links stored as ordinary issue links.
 Writing one releases the writer's claim. Only the latest is kept on the issue;
 earlier ones stay in `events`. The briefing shows handoffs on issues the
 session holds (after a compact or resume) and on ready issues.
+
+## Leases
+
+A claim is a lease held by its session. Every hook the session fires and every
+tk command it runs renews it; after `TK_LEASE` (default 30m) with neither, or
+once the session ends, `tk status`, `tk next`, and SessionStart return its
+in-progress issues to ready. Each gets a handoff written from its holder,
+checkout, active time, and last comment, so `tk next` and the briefing offer it
+to any session on the board. A claim in a reserved checkout never lapses,
+because the person working there fires no hooks. A session's own claims never
+lapse under it, so subagents that share a coordinator's session id hold their
+work as long as the coordinator runs; closing on merge is what clears those.
+
+## Workspaces
+
+Lanes of several repositories sit side by side under one folder (`hq-0-cero`,
+`irm-1-review`, ...), and one coordinator plans across them. Keying by origin
+gave each repository its own board, so an item filed from an irm lane never
+reached the coordinator's. A folder registered with `tk init` outside any
+repository is a workspace, and any directory under it resolves to the folder's
+board; `TK_PROJECT` still wins. Each issue records `repo`, the origin of the
+checkout it was filed from, so a board that spans repositories still says
+which one `repo#N` and a PR belong to.
+
+`tk init` in the folder is also the migration: every project used inside it (a
+folder under it, a repository cloned in it, or one whose claims or sessions ran
+there) moves onto the board, ids unchanged, with a `moved` event per issue. A
+project also used outside the folder moves only the issues claimed inside it,
+and the command names the rest. Earlier events keep the project they were
+written under, since `events` is never rewritten.
 
 ## Checkouts
 
@@ -210,7 +280,7 @@ state lives in `issues`, history in `events`, written in the same
 transaction. Kinds include `created`, `updated` (with `field`), `claimed`,
 `status`, `closed`, `reopened`, `estimated` (old and new estimate, basis, and
 the elapsed time at the moment of re-estimating), `dep_added`, `linked`,
-`unlinked`, `commented`, `asked`, `answered`, `handoff`, `session_start`,
+`unlinked`, `commented`, `asked`, `answered`, `handoff`, `moved`, `session_start`,
 `session_end`, and `snapshot`.
 
 `snapshot` events record the forecast (remaining, critical path, ETA, slots,

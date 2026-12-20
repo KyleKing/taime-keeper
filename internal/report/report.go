@@ -7,6 +7,7 @@ import (
 
 	"github.com/kyleking/taime-keeper/internal/checkout"
 	"github.com/kyleking/taime-keeper/internal/plan"
+	"github.com/kyleking/taime-keeper/internal/pulls"
 	"github.com/kyleking/taime-keeper/internal/store"
 )
 
@@ -18,7 +19,7 @@ type Report struct {
 	Counts    map[string]int `json:"counts"`
 	// Released maps an issue whose claim was just released to why its holder looked gone.
 	Released map[string]string `json:"released_claims,omitempty"`
-	// Merged maps a waiting issue closed because its linked PRs merged to the close reason.
+	// Merged maps an in-progress or waiting issue closed because its linked PRs merged to the close reason.
 	Merged map[string]string `json:"closed_merged,omitempty"`
 	// Woken maps a deferred issue reopened because its trigger fired to why.
 	Woken      map[string]string `json:"reopened_deferred,omitempty"`
@@ -35,7 +36,11 @@ type Report struct {
 	// Holds maps each actor holding in-progress work, live session or not, to the ids it holds.
 	Holds map[string][]string `json:"holds"`
 	// Checkouts lists the sibling checkouts that are held or reserved, without branch or dirty state.
-	Checkouts []checkout.Row  `json:"checkouts,omitempty"`
+	Checkouts []checkout.Row `json:"checkouts,omitempty"`
+	// PRs is what each open pull request needs next; nil when unknown.
+	PRs *pulls.Board `json:"prs,omitempty"`
+	// Split is this week's spent and planned time, goals against maintenance.
+	Split     plan.Split      `json:"week_split"`
 	Followups []store.Issue   `json:"followups_due"`
 	Deferred  []plan.Deferral `json:"deferred"`
 }
@@ -43,7 +48,7 @@ type Report struct {
 // ReleasedIssues answers the issues whose claims were just released.
 func (r *Report) ReleasedIssues() []store.Issue { return r.issuesIn(r.Released) }
 
-// MergedIssues answers the waiting issues closed because their PRs merged.
+// MergedIssues answers the issues closed because their PRs merged.
 func (r *Report) MergedIssues() []store.Issue { return r.issuesIn(r.Merged) }
 
 // WokenIssues answers the deferred issues reopened because a trigger fired.

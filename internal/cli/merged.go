@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"os/exec"
+	"regexp"
 	"slices"
 	"strconv"
 	"strings"
@@ -17,14 +18,14 @@ import (
 // ghTimeout bounds the one GitHub query a status check makes.
 const ghTimeout = 10 * time.Second
 
-// reconcile applies what changed outside tk: it closes waiting issues whose
-// linked PRs have all merged, then reopens deferred issues whose trigger fired.
+// reconcile applies what changed outside tk: it closes in-progress and waiting
+// issues whose linked PRs have all merged, then reopens deferred issues whose trigger fired.
 // Offline, or with TK_OFFLINE set, it skips the GitHub query, so only time and
 // tk-issue triggers fire.
 // It answers the close reasons and the wake reasons by issue id; a failed query
 // is a warning, so status still renders offline.
 func (a *app) reconcile(ctx context.Context, online bool) (map[string]string, map[string]string) {
-	prs := a.waitingPRs(ctx)
+	prs := a.heldPRs(ctx)
 
 	var states map[plan.Ref]string
 
@@ -50,10 +51,12 @@ func mapValues[K comparable, V any](m map[K]V) []V {
 	return out
 }
 
-// waitingPRs answers the PRs linked to each waiting issue.
-func (a *app) waitingPRs(ctx context.Context) map[string][]plan.Ref {
+var commentPRRE = regexp.MustCompile(`https://github\.com/[\w.-]+/[\w.-]+/pull/\d+`)
+
+// heldPRs answers the PRs linked to, or named by URL in a comment on, each in-progress or waiting issue.
+func (a *app) heldPRs(ctx context.Context) map[string][]plan.Ref {
 	waiting, err := a.st.ListIssues(ctx, store.Filter{
-		Project: a.proj.Key, Statuses: []store.Status{store.StatusWaiting},
+		Project: a.proj.Key, Statuses: []store.Status{store.StatusInProgress, store.StatusWaiting},
 	})
 	if err != nil {
 		a.warnf("checking linked PRs: %v", err)
@@ -69,8 +72,20 @@ func (a *app) waitingPRs(ctx context.Context) map[string][]plan.Ref {
 			continue
 		}
 
+		var urls []string
+
 		for _, l := range full.Links {
-			if r, ok := plan.ParseRef(l.URL); ok && l.Kind == "pr" {
+			if l.Kind == "pr" {
+				urls = append(urls, l.URL)
+			}
+		}
+
+		for _, c := range full.Comments {
+			urls = append(urls, commentPRRE.FindAllString(c.Text, -1)...)
+		}
+
+		for _, url := range urls {
+			if r, ok := plan.ParseRef(url); ok && !slices.Contains(prs[full.ID], r) {
 				prs[full.ID] = append(prs[full.ID], r)
 			}
 		}
@@ -88,7 +103,7 @@ func (a *app) deferredRefs(ctx context.Context) []plan.Ref {
 	return g.Refs()
 }
 
-// closeMerged closes each waiting issue whose linked PRs all merged.
+// closeMerged closes each in-progress or waiting issue whose linked PRs all merged.
 func (a *app) closeMerged(ctx context.Context, prs map[string][]plan.Ref, states map[plan.Ref]string,
 ) map[string]string {
 	closed := map[string]string{}
