@@ -141,6 +141,13 @@ the follow-up returns to `tk list --ready` and `tk status`. Then promote it
 with `tk update <id> --status deferred --until ... --note "why"`; return it with
 `--status open`, which also reopens a closed issue.
 
+tk lives only on Kyle's machine, and coworkers never see it. When you defer or
+take work that a shared ticket or PR also tracks, set that external state in the
+same turn: give it an assignee, a status that matches (for example Backlog when
+deferred), and a one-line comment with who decides and by when. An open,
+unassigned ticket backed only by a tk note invites a coworker to pick it up
+(DEV-13227, Dec 21).
+
 ## Ending a turn or session
 
 Before you stop after real work: close what is done, park what waits, file
